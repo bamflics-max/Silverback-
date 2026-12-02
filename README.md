@@ -36,6 +36,28 @@ The boombox plays whatever is in the `music` folder. Put audio files there (MP4,
 
 They play in that order and loop round. Press the red key on the boombox's top to start and stop it.
 
+## Night raid (a second game, same movement)
+
+A squad shooter test in the same engine: you fly in on a helicopter, land outside a warlord's fort in the desert, and go in on your hands.
+
+1. In the Quest browser go to **https://bamflics-max.github.io/Silverback-/raid/**
+2. Press **Enter VR**. You ride in sitting in the helicopter's open door; it lands and you are put on the sand beside it.
+
+- **Move:** the same arm movement as the street. Walls, towers, crates, the villa's balcony and roof can all be climbed.
+- **Turn:** right stick, 45 degrees at a time.
+- **Skip the ride:** A or X. **Ride in again:** B or Y. **Back to the landing:** press the left stick in.
+- A small number under the middle of your view is frames per second. On a Quest 2 it should read 72.
+
+In: the ride in, the fort (villa, towers, gatehouse, yard, bunker, tents), solid dunes, sweeping searchlights. Not yet: other apes, guns in your hands, night-vision goggles. The gloves are placeholders until the ape is designed.
+
+Your eyes sit 1.1 m above the ground here, the height the fort was built for. That is 2.25 times Gorilla Tag's 0.49 m, with reach, speed and gravity scaled by the same amount, so the movement feels the same as Gorilla Tag's.
+
+To keep a Quest 2 at full frame rate, light from lamps that never change is worked out once and stored with the shapes; only the two searchlights are worked out per pixel.
+
+The props around the yard (tents, crates, cooking gear, the wrecked tank and others) are from [Quaternius](https://quaternius.com)'s free packs, released under CC0. `raid/src/pack_convert.py` turns them into the compact form in `pack_data.js`.
+
+Source for the raid's own parts is in `raid/src`; it is built with `src/build_page.py` on top of the shared parts in `src`.
+
 ## How it's made
 
 - three.js r128 and WebXR, in one page (`index.html`) with no build tools needed to play.

@@ -1,0 +1,7 @@
+{
+ "title": "Night raid",
+ "what": "night raid",
+ "sub": "Desert compound · play it on a Quest",
+ "spots": [["ride","Fly in"],["lz","Landing"],["wall","Wall"],["yard","Yard"],["tower","Tower"]],
+ "parts": ["part1_base.js","part2_scene.js","part2c_street.js","part2d_town.js","part2e_roofs.js","part_ops.js","part_raid.js","part_villa.js","packs/pack_data.js","part_packs.js","part4_xr.js","part_raid_xr.js","part3_run.js"]
+}
