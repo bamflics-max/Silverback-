@@ -28,7 +28,9 @@ Gunshots: The Free Firearm Sound Library (public domain, CC0), one close recordi
 
 ## Other models
 
-Tables: Quaternius, Modular Dungeon pack (CC0). Your own gorilla hands and body: made for Silverback.
+Tables: Quaternius, Modular Dungeon pack (CC0).
+
+Your ape: "Gorilla Tag type Chimp Player Model" by CartoonsFR, CC BY 4.0 (sketchfab.com/3d-models/gorilla-tag-type-chimp-player-model-3cd55335037b4519a77f389c8a530232). Changed for Idol Hands (`models/ape.glb`): the ears turn out to the sides and the neck is a little fuller and longer; the face is untouched. In the game its fur is colored brown, the insides of its ears are skin-toned, and its arms are posed to your hands.
 
 ## Notes
 

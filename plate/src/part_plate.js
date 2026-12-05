@@ -58,8 +58,9 @@ function pgMakeGun(def, sx, sy, sz) {                       /* load one gun, fin
     var sc = def.len / s.x * PG.k, inner = new THREE.Group(), obj = new THREE.Group(), sgn = def.left ? 1 : -1;
     top.position.sub(pgV1.set(b.min.x + def.grip[0] * s.x, b.min.y + def.grip[1] * s.y, (b.min.z + b.max.z) / 2));
     inner.add(top); inner.rotation.y = def.left ? -Math.PI / 2 : Math.PI / 2; inner.scale.setScalar(sc); obj.add(inner);
+    obj.updateMatrixWorld(true); var box = new THREE.Box3().setFromObject(obj);                                 /* the gun's own extent, for a second hand to take hold anywhere on it */
     function P(uv) { return new THREE.Vector3(0, (uv[1] - def.grip[1]) * s.y * sc, sgn * (uv[0] - def.grip[0]) * s.x * sc); }
-    var gun = { def: def, obj: obj, muz: P(def.muz), fore: def.fore ? P(def.fore) : null, mag: P(def.mag), mid: P([0.5, 0.5]), thick: s.z * sc, top: (1 - def.grip[1]) * s.y * sc,
+    var gun = { def: def, obj: obj, box: box, muz: P(def.muz), fore: def.fore ? P(def.fore) : null, mag: P(def.mag), mid: P([0.5, 0.5]), thick: s.z * sc, top: (1 - def.grip[1]) * s.y * sc,
       state: 'rest', hand: null, sup: null, ammo: def.cap, magIn: true, kick: 0, cool: 0, trig: false, rel: false, pump: 0, vel: new THREE.Vector3(), flashT: 0, home: new THREE.Vector3(), homeQ: new THREE.Quaternion() };
     if (gun.fore) gun.foreInv = new THREE.Quaternion().setFromUnitVectors(PG_F, pgV1.copy(gun.fore).normalize()).invert();
     obj.quaternion.setFromAxisAngle(PG_Y, Math.PI / 2).multiply(PG_FLAT);                                      /* on the table: barrel to the left, top away from you */
@@ -117,11 +118,23 @@ function pgNewMag(h, g) { var i, m = null; for (i = 0; i < PG.mags.length; i++) 
 function pgGrab(h, o) {
   var k = PG.k, A = PG.anchors, g = o.pgGun, best = null, bd = 1e9;
   if (g && !g.magIn && h.cur.distanceTo(A.chest) < 0.3 * k) { pgNewMag(h, g); return; }                    /* a fresh magazine from your chest, when the gun in your other hand has none */
-  if (g && g.fore && !g.sup && h.cur.distanceTo(pgPoint(g, g.fore, pgV1)) < 0.24 * k) { g.sup = h; h.pgSup = g; buzz(h, 0.3); return; }      /* a second hand on the front of a long gun */
+  if (g && !g.sup && pgSupport(h, g)) return;                                                                  /* a second hand on the gun, wherever it takes hold */
   if (PG.chest && h.cur.distanceTo(A.chest) < 0.28 * k) { g = PG.chest; PG.chest = null; pgTake(h, g); return; }
   if (PG.hip && h.cur.distanceTo(A.hip) < 0.28 * k) { g = PG.hip; PG.hip = null; pgTake(h, g); return; }
   PG.guns.forEach(function (c) { if (c.state !== 'rest' && c.state !== 'free') return; var d = Math.min(h.cur.distanceTo(c.obj.position), h.cur.distanceTo(pgPoint(c, c.mid, pgV1))); if (d < bd) { bd = d; best = c; } });
   if (best && bd < 0.34 * k) pgTake(h, best);
+}
+/* Only the trigger hand snaps (round the grip). The other hand holds on wherever it touches the gun: that spot is kept in the gun's own frame, */
+/* and if it is far enough along the barrel, the gun turns so that spot stays toward your real hand (two-handed aim).                         */
+function pgSupport(h, g) {
+  var k = PG.k, L = pgV1.copy(h.cur).sub(g.obj.position).applyQuaternion(pgQ1.copy(g.obj.quaternion).invert());
+  if (!g.box || g.box.distanceToPoint(L) > 0.09 * k) return false;
+  g.box.clampPoint(L, L); L.x *= 0.5;                                                                           /* on the gun, a little in from its sides */
+  g.supL = (g.supL || new THREE.Vector3()).copy(L);
+  g.supQ = (g.supQ || new THREE.Quaternion()).copy(g.obj.quaternion).invert().multiply(pgQ2.setFromAxisAngle(PG_Y, XRG.yaw).multiply(h.q));      /* the hand keeps the turn it took hold with */
+  g.supSteer = L.z < -0.12 * k;
+  if (g.supSteer) g.supInv = (g.supInv || new THREE.Quaternion()).setFromUnitVectors(PG_F, pgV2.copy(L).normalize()).invert();
+  g.sup = h; h.pgSup = g; buzz(h, 0.3); return true;
 }
 function pgLetGo(h) {
   var g = h.pgGun, k = PG.k, A = PG.anchors;
@@ -176,12 +189,12 @@ function pgGun(g, dt) {
     pgAim(h, pgQ1);
     if (g.sup) {
       var s = g.sup;
-      if (!s.tracked || s.cur.distanceTo(h.cur) > g.fore.length() + 0.4 * k) { s.pgSup = null; g.sup = null; }      /* the second hand wandered off */
-      else {
+      if (!s.tracked || s.cur.distanceTo(h.cur) > g.supL.length() + 0.4 * k) { s.pgSup = null; g.sup = null; }      /* the second hand wandered off */
+      else if (g.supSteer) {
         pgV2.subVectors(s.cur, h.cur);
         if (pgV2.lengthSq() > 1e-5) {                                                                           /* the gun lies along the line from one hand to the other; the first hand sets which way is up */
           pgV2.normalize(); pgV4.copy(pgV2).negate(); pgV3.set(0, 1, 0).applyQuaternion(pgQ1); pgV5.crossVectors(pgV3, pgV4);
-          if (pgV5.lengthSq() > 1e-6) { pgV5.normalize(); pgV3.crossVectors(pgV4, pgV5); pgM.makeBasis(pgV5, pgV3, pgV4); pgQ1.setFromRotationMatrix(pgM).multiply(g.foreInv); }
+          if (pgV5.lengthSq() > 1e-6) { pgV5.normalize(); pgV3.crossVectors(pgV4, pgV5); pgM.makeBasis(pgV5, pgV3, pgV4); pgQ1.setFromRotationMatrix(pgM).multiply(g.supInv); }
         }
       }
     }

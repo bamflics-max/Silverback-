@@ -58,6 +58,10 @@ The props around the yard (tents, crates, cooking gear, the wrecked tank and oth
 
 Source for the raid's own parts is in `raid/src`; it is built with `src/build_page.py` on top of the shared parts in `src`.
 
+## Base plate (Idol Hands)
+
+A flat test ground for Idol Hands' guns: **https://bamflics-max.github.io/Silverback-/plate/**, then **Enter VR**. You are the Idol Hands ape (`models/ape.glb`, CartoonsFR's chimp, CC BY 4.0, credited in `models/CREDITS.md`). Squeeze grip on a gun to pick it up: your trigger hand snaps round its grip. Your other hand can take hold anywhere on the gun and stays where it grabbed; held far enough along the barrel, it steers the aim. Trigger fires; A or X drops the magazine; a new one comes from your chest.
+
 ## How it's made
 
 - three.js r128 and WebXR, in one page (`index.html`) with no build tools needed to play.
