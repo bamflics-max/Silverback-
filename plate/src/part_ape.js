@@ -27,7 +27,7 @@ function apeLin(h) { return new THREE.Color(h).convertSRGBToLinear(); }
 /* This page draws without colour conversion; the ape was made (and approved) seen with it, so its two materials convert at the end themselves. */
 function apeFur(map, U, part) {                              /* the fur map is a grey grain, tinted by the fur colour; the hands (main fur) and the inner ears (other fur) get skin */
   map.encoding = THREE.LinearEncoding; map.needsUpdate = true;
-  var m = new THREE.MeshStandardMaterial({ map: map, roughness: 0.95, metalness: 0, skinning: true, side: THREE.DoubleSide });      /* two-sided, as CartoonsFR made it: no see-through gaps */
+  var m = new THREE.MeshStandardMaterial({ map: map, roughness: 0.95, metalness: 0, skinning: true });      /* your own body is one-sided: the folded-away head leaves nothing in your view (other players' apes will be two-sided, as CartoonsFR made it) */
   m.onBeforeCompile = function (sh) {
     sh.uniforms.uFur = U.uFur; sh.uniforms.uHand = U.uHand; sh.uniforms.uEar = U.uEar;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHand; varying float vPy;')
@@ -51,7 +51,7 @@ function apeFur(map, U, part) {                              /* the fur map is a
   return m;
 }
 function apeFace(map) {                                      /* the face exactly as CartoonsFR made it */
-  var m = new THREE.MeshStandardMaterial({ map: map, roughness: 1, metalness: 0, skinning: true, side: THREE.DoubleSide });
+  var m = new THREE.MeshStandardMaterial({ map: map, roughness: 1, metalness: 0, skinning: true });
   m.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <encodings_fragment>', 'gl_FragColor = LinearTosRGB( gl_FragColor );'); };
   m.customProgramCacheKey = function () { return 'ape-face'; };
   return m;
