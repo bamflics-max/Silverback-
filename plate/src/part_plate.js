@@ -1,0 +1,298 @@
+/* The base plate: a flat test ground for Idol Hands. Every gun lies on a table with its name; a row of test dummies and three steel targets stand down the range. */
+/* On a phone it is a look test. In a headset you can pick the guns up, shoot, reload and carry them. All gun numbers here are first test values.                */
+var L_PL = lightSet([0.62, 0.64, 0.68], [0.4, 0.39, 0.38]);
+var PLATE_TABLES = [{ kind: 'pistol', x: -7.0, name: 'PISTOLS' }, { kind: 'smg', x: -3.5, name: 'SMGS' }, { kind: 'rifle', x: 0, name: 'RIFLES' }, { kind: 'shotgun', x: 3.5, name: 'SHOTGUNS' }, { kind: 'heavy', x: 7.0, name: 'SNIPER AND LMG' }];
+var PLATE_SPOTS = { pistol: [[-0.8, 0], [0, 0], [0.8, 0]], smg: [[-0.62, -0.28], [0.62, -0.28], [-0.62, 0.3], [0.62, 0.3]], rifle: [[0, -0.4], [0, 0], [0, 0.4]], shotgun: [[0, -0.4], [0, 0], [0, 0.4]], heavy: [[0, -0.3], [0, 0.3]] };
+var PG_CUT = [0, 0.13, 0.23, 0.33, 0.43], PG_ARMOR = ['NO ARMOR', 'MK I', 'MK II', 'MK III', 'MK IV'], PG_HEAD = 2.5;      /* how much each armor Mark cuts; a headshot's multiplier */
+var PG_STEEL = [[-9, 0.95, -10, 0.3], [9, 1.0, -25, 0.4], [-1.5, 1.2, -50, 0.55]], PG_DUMZ = -12, PG_DS = 0.6;      /* the dummies are ape-sized: you are low to the ground in this game, eyes about 0.65 m up */
+function plateSign(w, h, text, ink, back, size) {
+  return signTex(w, h, function (g) { g.fillStyle = back; g.fillRect(0, 0, w, h); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = size + 'px ' + SIGN; g.fillText(text, w / 2, h / 2 + size * 0.06); }, { levels: 8, seed: 5 });
+}
+function plateTextures() {
+  TEX.xPlate = pixTex(64, 64, function (put, w, h) { var x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var edge = x === 0 || y === 0, fine = x % 16 === 0 || y % 16 === 0, k = 0.94 + bay(x, y) * 0.1; put(x, y, edge ? [58, 61, 67] : fine ? [84 * k, 87 * k, 93 * k] : [98 * k, 101 * k, 107 * k]); } });
+  PLATE_GUNS.forEach(function (gn) { TEX['xCard_' + gn.id] = plateSign(128, 24, gn.name.toUpperCase(), '#15181d', '#e9e6dc', 18); });
+  PLATE_TABLES.forEach(function (t) { TEX['xHead_' + t.kind] = plateSign(160, 28, t.name, '#15181d', '#e8b53a', 20); });
+  ['10 M', '25 M', '50 M'].forEach(function (s, i) { TEX['xDist' + i] = plateSign(64, 24, s, '#15181d', '#e9e6dc', 17); });
+  PG_ARMOR.forEach(function (s, i) { TEX['xArm' + i] = plateSign(96, 24, s, '#eef1f4', '#15181d', 17); });
+}
+var extMatsMap = extMats;
+extMats = function () {
+  var m = extMatsMap();
+  m.xPlate = roomMat({ tex: TEX.xPlate, tile: 2 });
+  PLATE_GUNS.forEach(function (gn) { m['xCard_' + gn.id] = roomMat({ tex: TEX['xCard_' + gn.id], glow: 0.35, offset: true }); });
+  PLATE_TABLES.forEach(function (t) { m['xHead_' + t.kind] = roomMat({ tex: TEX['xHead_' + t.kind], glow: 0.35, two: true }); });
+  [0, 1, 2].forEach(function (i) { m['xDist' + i] = roomMat({ tex: TEX['xDist' + i], glow: 0.3, two: true }); });
+  PG_ARMOR.forEach(function (s, i) { m['xArm' + i] = roomMat({ tex: TEX['xArm' + i], glow: 0.35, two: true }); });
+  return m;
+};
+function b64buf(t) { var b = atob(t), a = new Uint8Array(b.length), i; for (i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }
+
+/* ================= the guns ================= */
+/* A gun's own frame: the middle of its handle is the origin, the barrel points along -Z, +Y is up. You are 1.3 times life size in this world, so the guns are too. */
+var PG = { k: typeof XRG !== 'undefined' ? XRG.k : 1.3, guns: [], test: false, snd: {}, sndReady: false, dummies: [], steel: [], tracers: [], pops: [], mags: [], chest: null, hip: null, hint: {}, top: 0.67, on: false,
+  anchors: { chest: new THREE.Vector3(), hip: new THREE.Vector3(), yaw: 0 } };
+var pgV1 = new THREE.Vector3(), pgV2 = new THREE.Vector3(), pgV3 = new THREE.Vector3(), pgV4 = new THREE.Vector3(), pgV5 = new THREE.Vector3(), pgQ1 = new THREE.Quaternion(), pgQ2 = new THREE.Quaternion(), pgM = new THREE.Matrix4();
+var PG_X = new THREE.Vector3(1, 0, 0), PG_Y = new THREE.Vector3(0, 1, 0), PG_Z = new THREE.Vector3(0, 0, 1), PG_F = new THREE.Vector3(0, 0, -1);
+var PG_FLAT = new THREE.Quaternion().setFromAxisAngle(PG_Z, -Math.PI / 2);                                    /* lying on its side */
+var PG_DOWN = new THREE.Quaternion().setFromAxisAngle(PG_X, -Math.PI / 2);                                    /* barrel down, on your hip */
+var PG_SLING = new THREE.Quaternion().setFromAxisAngle(PG_Z, 0.9).multiply(new THREE.Quaternion().setFromAxisAngle(PG_Y, Math.PI / 2));      /* across your chest, barrel down and to the left */
+var PG_TILT = new THREE.Quaternion().setFromAxisAngle(PG_X, -0.6);                                            /* only used if the headset gives no pointing direction */
+function pgLabel(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; var t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return { c: c, g: c.getContext('2d'), t: t }; }
+function pgText(L, text, col, px) {
+  var g = L.g; g.clearRect(0, 0, L.c.width, L.c.height); g.font = '800 ' + px + 'px "Urbanist", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = px / 5; g.strokeStyle = 'rgba(0,0,0,0.9)';
+  g.strokeText(text, L.c.width / 2, L.c.height / 2); g.fillStyle = col; g.fillText(text, L.c.width / 2, L.c.height / 2); L.t.needsUpdate = true;
+}
+function pgSprite(L, w, h) { var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthWrite: false })); s.scale.set(w, h, 1); return s; }
+function pgAmmo(g) { pgText(g.ammoL, g.magIn ? String(g.ammo) : 'OUT', g.magIn && g.ammo > 0 ? '#ffffff' : '#ff6a4d', 34); }
+function pgMakeGun(def, sx, sy, sz) {                       /* load one gun, find its handle, size it, and lay it on its table */
+  new THREE.GLTFLoader().parse(b64buf(def.b64), '', function (res) {
+    var top = res.scene, b, s;
+    top.traverse(function (m) {
+      if (!m.isMesh) return;
+      function conv(mm) { var n = new THREE.MeshLambertMaterial({ map: mm.map || null, color: mm.map ? 0xffffff : (mm.color ? mm.color.getHex() : 0x555555), side: THREE.DoubleSide }); if (n.map) { n.map.encoding = THREE.LinearEncoding; n.map.needsUpdate = true; } return n; }
+      m.material = Array.isArray(m.material) ? m.material.map(conv) : conv(m.material); m.frustumCulled = false;
+    });
+    function measure() { top.updateMatrixWorld(true); b = new THREE.Box3().setFromObject(top); s = b.getSize(new THREE.Vector3()); }
+    function wrap(axis, ang) { var g2 = new THREE.Group(); g2.add(top); g2.rotation[axis] = ang; top = g2; measure(); }
+    measure(); if (s.z > s.x) wrap('y', Math.PI / 2); if (s.y > s.x) wrap('z', Math.PI / 2); if (def.flip) wrap('z', Math.PI);
+    var sc = def.len / s.x * PG.k, inner = new THREE.Group(), obj = new THREE.Group(), sgn = def.left ? 1 : -1;
+    top.position.sub(pgV1.set(b.min.x + def.grip[0] * s.x, b.min.y + def.grip[1] * s.y, (b.min.z + b.max.z) / 2));
+    inner.add(top); inner.rotation.y = def.left ? -Math.PI / 2 : Math.PI / 2; inner.scale.setScalar(sc); obj.add(inner);
+    function P(uv) { return new THREE.Vector3(0, (uv[1] - def.grip[1]) * s.y * sc, sgn * (uv[0] - def.grip[0]) * s.x * sc); }
+    var gun = { def: def, obj: obj, muz: P(def.muz), fore: def.fore ? P(def.fore) : null, mag: P(def.mag), mid: P([0.5, 0.5]), thick: s.z * sc, top: (1 - def.grip[1]) * s.y * sc,
+      state: 'rest', hand: null, sup: null, ammo: def.cap, magIn: true, kick: 0, cool: 0, trig: false, rel: false, pump: 0, vel: new THREE.Vector3(), flashT: 0, home: new THREE.Vector3(), homeQ: new THREE.Quaternion() };
+    if (gun.fore) gun.foreInv = new THREE.Quaternion().setFromUnitVectors(PG_F, pgV1.copy(gun.fore).normalize()).invert();
+    obj.quaternion.setFromAxisAngle(PG_Y, Math.PI / 2).multiply(PG_FLAT);                                      /* on the table: barrel to the left, top away from you */
+    pgV1.copy(gun.mid).applyQuaternion(obj.quaternion); obj.position.set(sx - pgV1.x, sy + gun.thick / 2 + 0.003, sz - pgV1.z); gun.home.copy(obj.position); gun.homeQ.copy(obj.quaternion);
+    var fl = new THREE.Mesh(new THREE.PlaneGeometry(0.17 * PG.k, 0.17 * PG.k), new THREE.MeshBasicMaterial({ map: PG.flashTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    fl.position.copy(gun.muz); fl.position.z -= 0.05 * PG.k; fl.visible = false; obj.add(fl); gun.flash = fl;
+    gun.ammoL = pgLabel(96, 48); gun.ammoS = pgSprite(gun.ammoL, 0.075 * PG.k, 0.0375 * PG.k); gun.ammoS.position.set(0, gun.top + 0.035 * PG.k, 0.035 * PG.k); gun.ammoS.visible = false; obj.add(gun.ammoS); pgAmmo(gun);
+    EX.world.add(obj); PG.guns.push(gun);
+  }, function (e) { problem('gun ' + def.id, e); });
+}
+function pgProps() {                                        /* the things that move or change: dummies, steel targets, tracers, damage numbers, magazines */
+  var i, cv = document.createElement('canvas'), g; cv.width = 64; cv.height = 64; g = cv.getContext('2d');
+  var gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.35, 'rgba(255,190,80,0.8)'); gr.addColorStop(1, 'rgba(255,120,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); PG.flashTex = new THREE.CanvasTexture(cv);
+  /* a plywood cut-out with a head and a body: 0.9 m wide, 1.6 m tall. The head circle and the body block are what count as hits */
+  cv = document.createElement('canvas'); cv.width = 90; cv.height = 160; g = cv.getContext('2d'); g.fillStyle = '#b98a52'; g.strokeStyle = '#5f3f1f'; g.lineWidth = 3;
+  g.fillRect(34, 116, 22, 44); g.strokeRect(34, 116, 22, 44);
+  g.beginPath(); g.moveTo(9, 118); g.lineTo(9, 62); g.quadraticCurveTo(9, 44, 30, 44); g.lineTo(60, 44); g.quadraticCurveTo(81, 44, 81, 62); g.lineTo(81, 118); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.arc(45, 24, 20, 0, 6.3); g.fill(); g.stroke();
+  g.strokeStyle = '#f3ecdc'; g.lineWidth = 2; [[45, 82, 26], [45, 82, 13], [45, 24, 10]].forEach(function (r) { g.beginPath(); g.arc(r[0], r[1], r[2], 0, 6.3); g.stroke(); });
+  var board = new THREE.CanvasTexture(cv); board.magFilter = THREE.NearestFilter; board.minFilter = THREE.LinearFilter; board.generateMipmaps = false;
+  for (i = 0; i < 5; i++) {
+    var grp = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(0.9 * PG_DS, 1.6 * PG_DS), new THREE.MeshBasicMaterial({ map: board, alphaTest: 0.5, side: THREE.DoubleSide })), L = pgLabel(128, 48), sp = pgSprite(L, 0.4, 0.15);
+    grp.position.set(-6 + i * 3, 0, PG_DUMZ); m.position.y = 0.8 * PG_DS; grp.add(m); sp.position.set(0, 1.6 * PG_DS + 0.14, 0); grp.add(sp); EX.world.add(grp);
+    var d = { x: -6 + i * 3, grp: grp, hp: 100, cut: PG_CUT[i], L: L, down: 0 }; pgText(L, '100', '#ffffff', 36); PG.dummies.push(d);
+  }
+  cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; g = cv.getContext('2d');
+  [[31, '#e9e6dc'], [23, '#c2332b'], [15, '#e9e6dc'], [7, '#c2332b']].forEach(function (r) { g.fillStyle = r[1]; g.beginPath(); g.arc(32, 32, r[0], 0, 6.3); g.fill(); });
+  var rings = new THREE.CanvasTexture(cv); rings.magFilter = THREE.NearestFilter;
+  PG_STEEL.forEach(function (c) { var m = new THREE.Mesh(new THREE.CircleGeometry(c[3], 24), new THREE.MeshBasicMaterial({ map: rings, side: THREE.DoubleSide })); m.position.set(c[0], c[1], c[2]); EX.world.add(m); PG.steel.push({ x: c[0], y: c[1], z: c[2], r: c[3], m: m, flash: 0 }); });
+  for (i = 0; i < 16; i++) { var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); var ln = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffe9a8, transparent: true })); ln.frustumCulled = false; ln.visible = false; EX.world.add(ln); PG.tracers.push({ ln: ln, t: 0 }); }
+  for (i = 0; i < 10; i++) { var PL = pgLabel(128, 64), ps = pgSprite(PL, 0.5, 0.25); ps.visible = false; ps.material.depthTest = false; ps.renderOrder = 15; EX.world.add(ps); PG.pops.push({ s: ps, L: PL, t: 0 }); }
+  for (i = 0; i < 4; i++) { var mm = new THREE.Mesh(new THREE.BoxGeometry(0.03 * PG.k, 0.13 * PG.k, 0.05 * PG.k), new THREE.MeshLambertMaterial({ color: 0x2a2c30 })); mm.visible = false; EX.world.add(mm); PG.mags.push({ m: mm, hand: null, gun: null, vel: new THREE.Vector3(), life: 0, on: false }); }
+}
+/* ---- sound: real recorded shots, plus small made-up clicks and the ring of steel ---- */
+function pgSndInit() { if (PG.sndReady || typeof SND === 'undefined' || !SND) return; PG.sndReady = true; Object.keys(PLATE_SND).forEach(function (k) { try { SND.ctx.decodeAudioData(b64buf(PLATE_SND[k]), function (buf) { PG.snd[k] = buf; }, function () {}); } catch (e) {} }); }
+function pgPlay(k, rate, vol) { if (typeof SND === 'undefined' || !SND || !PG.snd[k]) return; try { var s = SND.ctx.createBufferSource(), g = SND.ctx.createGain(); s.buffer = PG.snd[k]; s.playbackRate.value = rate || 1; g.gain.value = vol || 1; s.connect(g); g.connect(SND.ctx.destination); s.start(); } catch (e) {} }
+function pgBeep(f, len, vol, type, f2) {
+  if (typeof SND === 'undefined' || !SND) return;
+  try { var c = SND.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len + 0.02); } catch (e) {}
+}
+function pgHint(key, l1, l2) { if (PG.hint[key] || typeof toast !== 'function') return; PG.hint[key] = 1; toast(l1, 6, l2); }
+/* ---- where things are ---- */
+function pgAnchors() {                                      /* your chest and your right hip, in the world */
+  toWorld(XRG.headLocal, pgV1); pgV2.set(0, 0, -1).applyQuaternion(XRG.headQ).applyAxisAngle(PG_Y, XRG.yaw); pgV2.y = 0; if (pgV2.lengthSq() < 1e-4) pgV2.set(0, 0, -1); pgV2.normalize();
+  var A = PG.anchors, k = PG.k; A.yaw = Math.atan2(-pgV2.x, -pgV2.z);
+  A.chest.copy(pgV1).addScaledVector(pgV2, 0.13 * k); A.chest.y -= 0.34 * k;
+  A.hip.set(pgV1.x - pgV2.z * 0.22 * k, pgV1.y - 0.62 * k, pgV1.z + pgV2.x * 0.22 * k);
+}
+function pgAim(h, out) { out.setFromAxisAngle(PG_Y, XRG.yaw); if (h.rayOk) out.multiply(h.rayQ); else out.multiply(h.q).multiply(PG_TILT); return out; }      /* which way that hand points */
+function pgPoint(g, p, out) { return out.copy(p).applyQuaternion(g.obj.quaternion).add(g.obj.position); }
+function pgFloor(x, z, y) { var t, i; for (i = 0; i < PLATE_TABLES.length; i++) { t = PLATE_TABLES[i]; if (Math.abs(x - t.x) < 1.32 && Math.abs(z) < 0.64 && y > PG.top - 0.2) return PG.top; } return 0; }
+/* ---- picking up, carrying, letting go ---- */
+function pgTake(h, g) { g.state = 'held'; g.hand = h; g.sup = null; h.pgGun = g; g.ammoS.visible = true; g.trig = true; g.rel = true; buzz(h, 0.5); pgBeep(240, 0.04, 0.2, 'triangle'); pgHint('take', 'Trigger fires', 'Let go of grip to drop it. Let go at your chest or hip to carry it.'); }
+function pgNewMag(h, g) { var i, m = null; for (i = 0; i < PG.mags.length; i++) if (!PG.mags[i].on) { m = PG.mags[i]; break; } if (!m) m = PG.mags[0]; m.on = true; m.hand = h; m.gun = g; m.life = 30; m.m.visible = true; h.pgMag = m; buzz(h, 0.4); pgBeep(420, 0.03, 0.18, 'triangle'); }
+function pgGrab(h, o) {
+  var k = PG.k, A = PG.anchors, g = o.pgGun, best = null, bd = 1e9;
+  if (g && !g.magIn && h.cur.distanceTo(A.chest) < 0.3 * k) { pgNewMag(h, g); return; }                    /* a fresh magazine from your chest, when the gun in your other hand has none */
+  if (g && g.fore && !g.sup && h.cur.distanceTo(pgPoint(g, g.fore, pgV1)) < 0.24 * k) { g.sup = h; h.pgSup = g; buzz(h, 0.3); return; }      /* a second hand on the front of a long gun */
+  if (PG.chest && h.cur.distanceTo(A.chest) < 0.28 * k) { g = PG.chest; PG.chest = null; pgTake(h, g); return; }
+  if (PG.hip && h.cur.distanceTo(A.hip) < 0.28 * k) { g = PG.hip; PG.hip = null; pgTake(h, g); return; }
+  PG.guns.forEach(function (c) { if (c.state !== 'rest' && c.state !== 'free') return; var d = Math.min(h.cur.distanceTo(c.obj.position), h.cur.distanceTo(pgPoint(c, c.mid, pgV1))); if (d < bd) { bd = d; best = c; } });
+  if (best && bd < 0.34 * k) pgTake(h, best);
+}
+function pgLetGo(h) {
+  var g = h.pgGun, k = PG.k, A = PG.anchors;
+  if (h.pgSup) { h.pgSup.sup = null; h.pgSup = null; }
+  if (h.pgMag) { h.pgMag.hand = null; h.pgMag.vel.copy(h.pgVel); h.pgMag.life = 2.5; h.pgMag = null; }
+  if (!g) return;
+  h.pgGun = null; g.hand = null; if (g.sup) { g.sup.pgSup = null; g.sup = null; } g.trig = false; g.ammoS.visible = false; g.kick = 0;
+  if (g.def.kind === 'pistol') { if (!PG.hip && h.cur.distanceTo(A.hip) < 0.32 * k) { g.state = 'stow'; PG.hip = g; buzz(h, 0.5); pgBeep(200, 0.05, 0.2, 'triangle'); return; } }
+  else if (!PG.chest && h.cur.distanceTo(A.chest) < 0.32 * k) { g.state = 'stow'; PG.chest = g; buzz(h, 0.5); pgBeep(200, 0.05, 0.2, 'triangle'); return; }
+  g.state = 'free'; g.vel.copy(h.pgVel);
+}
+/* ---- shooting ---- */
+function pgPop(p, text, col) { var i, q = PG.pops[0]; for (i = 0; i < PG.pops.length; i++) if (PG.pops[i].t <= 0) { q = PG.pops[i]; break; } pgText(q.L, text, col, 44); q.s.position.copy(p); q.s.visible = true; q.s.material.opacity = 1; q.t = 0.9; }
+function pgHit(o, d, def, trace) {                          /* one bullet or pellet: what does it hit first? */
+  var best = 140, kind = null, what = null, head = false, t, i, x, y;
+  if (d.y < -1e-4) { t = -o.y / d.y; if (t > 0 && t < best) { best = t; kind = 'ground'; } }
+  if (d.z < -1e-4) {
+    for (i = 0; i < PG.dummies.length; i++) {
+      var dm = PG.dummies[i]; if (dm.down > 0) continue; t = (PG_DUMZ - o.z) / d.z; if (t <= 0 || t >= best) continue; x = o.x + d.x * t - dm.x; y = o.y + d.y * t;
+      var S = PG_DS, hd = x * x + (y - 1.36 * S) * (y - 1.36 * S) < 0.04 * S * S, bd = y > 0.42 * S && y < 1.16 * S && Math.abs(x) < 0.36 * S; if (hd || bd) { best = t; kind = 'dummy'; what = dm; head = hd; }
+    }
+    for (i = 0; i < PG.steel.length; i++) { var st = PG.steel[i]; t = (st.z - o.z) / d.z; if (t <= 0 || t >= best) continue; x = o.x + d.x * t - st.x; y = o.y + d.y * t - st.y; if (x * x + y * y < st.r * st.r) { best = t; kind = 'steel'; what = st; } }
+  }
+  pgV4.copy(o).addScaledVector(d, best);
+  if (trace) { var tr = PG.tracers[0]; for (i = 0; i < PG.tracers.length; i++) if (PG.tracers[i].t <= 0) { tr = PG.tracers[i]; break; } var a = tr.ln.geometry.attributes.position; a.setXYZ(0, o.x, o.y, o.z); a.setXYZ(1, pgV4.x, pgV4.y, pgV4.z); a.needsUpdate = true; tr.ln.visible = true; tr.ln.material.opacity = 0.9; tr.t = 0.07; }
+  if (kind === 'steel') { what.flash = 0.12; what.m.material.color.setRGB(2, 2, 2); pgBeep(1900 + what.r * 900, 0.5, 0.22, 'sine', 1750 + what.r * 900); }
+  if (kind === 'dummy') {
+    var dmg = def.dmg * (head ? PG_HEAD : 1) * (1 - what.cut); what.hp = Math.max(0, what.hp - dmg); pgText(what.L, String(Math.ceil(what.hp)), what.hp > 35 ? '#ffffff' : '#ff6a4d', 36);
+    pgV4.z += 0.05; pgPop(pgV4, '-' + (Math.round(dmg * 10) / 10), head ? '#ffd23f' : '#ffffff'); pgBeep(head ? 620 : 300, 0.05, 0.16, 'square');
+    if (what.hp <= 0) { what.down = 2.4; pgBeep(180, 0.25, 0.25, 'sawtooth', 70); }
+  }
+}
+function pgShoot(g) {
+  var d = g.def, two = !!g.sup, i, sp = d.spread * 0.01745 * (two ? 0.6 : (g.fore ? 1.5 : 1));              /* a long gun in one hand is less steady; a second hand tightens it */
+  g.ammo--; g.cool = 1 / d.rps; pgAmmo(g); pgPoint(g, g.muz, pgV1);
+  for (i = 0; i < d.pellets; i++) { pgV2.set((Math.random() + Math.random() - 1) * sp, (Math.random() + Math.random() - 1) * sp, -1).normalize().applyQuaternion(g.obj.quaternion); pgHit(pgV1, pgV2, d, i === 0); }
+  g.kick = Math.min(0.5, g.kick + d.kick * (two ? 0.45 : 1)); g.flash.visible = true; g.flash.rotation.z = Math.random() * 6.28; g.flashT = 0.045;
+  pgPlay(d.snd, d.pitch * (0.97 + Math.random() * 0.06), 0.9); buzz(g.hand, 1.0); if (g.sup) buzz(g.sup, 0.5);
+  if (d.mode === 'pump' || d.mode === 'bolt') g.pump = d.mode === 'pump' ? 0.3 : 0.5;
+}
+function pgDropMag(g) {
+  var i, m = null; g.magIn = false; g.ammo = 0; pgAmmo(g); pgBeep(520, 0.03, 0.2, 'square'); buzz(g.hand, 0.3);
+  for (i = 0; i < PG.mags.length; i++) if (!PG.mags[i].on) { m = PG.mags[i]; break; }
+  if (m) { m.on = true; m.hand = null; m.gun = null; m.life = 2.5; m.vel.set(0, -0.4, 0); m.m.visible = true; pgPoint(g, g.mag, m.m.position); m.m.quaternion.copy(g.obj.quaternion); }
+  pgHint('mag', 'Magazine out', 'Squeeze grip at your chest with your other hand for a new one, then push it into the gun.');
+}
+function pgGun(g, dt) {
+  var k = PG.k, A = PG.anchors, h = g.hand;
+  g.cool -= dt; g.kick *= Math.exp(-dt * 8); if (g.flashT > 0) { g.flashT -= dt; if (g.flashT <= 0) g.flash.visible = false; }
+  if (g.pump > 0) { g.pump -= dt; if (g.pump <= 0) { pgBeep(300, 0.05, 0.22, 'square', 160); if (h) buzz(h, 0.35); } }
+  if (g.state === 'held') {
+    pgAim(h, pgQ1);
+    if (g.sup) {
+      var s = g.sup;
+      if (!s.tracked || s.cur.distanceTo(h.cur) > g.fore.length() + 0.4 * k) { s.pgSup = null; g.sup = null; }      /* the second hand wandered off */
+      else {
+        pgV2.subVectors(s.cur, h.cur);
+        if (pgV2.lengthSq() > 1e-5) {                                                                           /* the gun lies along the line from one hand to the other; the first hand sets which way is up */
+          pgV2.normalize(); pgV4.copy(pgV2).negate(); pgV3.set(0, 1, 0).applyQuaternion(pgQ1); pgV5.crossVectors(pgV3, pgV4);
+          if (pgV5.lengthSq() > 1e-6) { pgV5.normalize(); pgV3.crossVectors(pgV4, pgV5); pgM.makeBasis(pgV5, pgV3, pgV4); pgQ1.setFromRotationMatrix(pgM).multiply(g.foreInv); }
+        }
+      }
+    }
+    pgQ2.setFromAxisAngle(PG_X, g.kick); g.obj.quaternion.copy(pgQ1).multiply(pgQ2); g.obj.position.copy(h.cur);
+    var trig = button(h, 0) > 0.5, rel = button(h, 4) > 0.5;
+    if (trig && g.cool <= 0 && (g.def.mode === 'auto' || !g.trig)) {
+      if (g.magIn && g.ammo > 0) pgShoot(g);
+      else if (!g.trig) { pgBeep(900, 0.03, 0.2, 'square'); buzz(h, 0.2); pgHint('empty', 'Empty', 'Press A or X on that hand to drop the magazine. Grab a new one at your chest.'); }
+    }
+    g.trig = trig; if (rel && !g.rel && g.magIn) pgDropMag(g); g.rel = rel;
+  } else if (g.state === 'stow') {
+    if (g === PG.hip) { g.obj.position.copy(A.hip); g.obj.quaternion.setFromAxisAngle(PG_Y, A.yaw).multiply(PG_DOWN); }
+    else { g.obj.quaternion.setFromAxisAngle(PG_Y, A.yaw).multiply(PG_SLING); pgV1.copy(g.mid).applyQuaternion(g.obj.quaternion); g.obj.position.copy(A.chest).sub(pgV1); }
+  } else if (g.state === 'free') {
+    g.vel.y -= 9.8 * k * dt; g.obj.position.addScaledVector(g.vel, dt);
+    var fy = pgFloor(g.obj.position.x, g.obj.position.z, g.obj.position.y) + g.thick / 2 + 0.003;
+    if (g.obj.position.y <= fy) {                                                                              /* it lands and lies flat, still pointing the way it was */
+      g.obj.position.y = fy; g.vel.set(0, 0, 0); g.state = 'rest'; pgV1.set(0, 0, -1).applyQuaternion(g.obj.quaternion); g.obj.quaternion.setFromAxisAngle(PG_Y, Math.atan2(-pgV1.x, -pgV1.z)).multiply(PG_FLAT); pgBeep(150, 0.06, 0.3, 'triangle', 90);
+    }
+    if (Math.abs(g.obj.position.x) > 24 || g.obj.position.z > 12 || g.obj.position.z < -60) { g.obj.position.copy(g.home); g.obj.quaternion.copy(g.homeQ); g.vel.set(0, 0, 0); g.state = 'rest'; }      /* thrown off the plate: back on its table */
+  }
+}
+function pgMags(dt) {
+  PG.mags.forEach(function (m) {
+    if (!m.on) return;
+    if (m.hand) {
+      var h = m.hand, g = m.gun; m.m.position.copy(h.cur); pgAim(h, m.m.quaternion);
+      if (g && g.state === 'held' && !g.magIn && h.cur.distanceTo(pgPoint(g, g.mag, pgV1)) < 0.15 * PG.k) {      /* pushed home */
+        g.magIn = true; g.ammo = g.def.cap; pgAmmo(g); m.on = false; m.m.visible = false; m.hand = null; h.pgMag = null; pgBeep(700, 0.04, 0.25, 'square', 350); buzz(h, 0.7); if (g.hand) buzz(g.hand, 0.5);
+      }
+    } else { m.vel.y -= 9.8 * PG.k * dt; m.m.position.addScaledVector(m.vel, dt); if (m.m.position.y < 0.03) { m.m.position.y = 0.03; m.vel.set(0, 0, 0); } m.life -= dt; if (m.life <= 0) { m.on = false; m.m.visible = false; } }
+  });
+}
+function pgEffects(dt) {
+  PG.tracers.forEach(function (t) { if (t.t > 0) { t.t -= dt; t.ln.material.opacity = Math.max(0, t.t / 0.07) * 0.9; if (t.t <= 0) t.ln.visible = false; } });
+  PG.pops.forEach(function (p) { if (p.t > 0) { p.t -= dt; p.s.position.y += dt * 0.5; p.s.material.opacity = Math.min(1, p.t * 2.5); if (p.t <= 0) p.s.visible = false; } });
+  PG.steel.forEach(function (s) { if (s.flash > 0) { s.flash -= dt; if (s.flash <= 0) s.m.material.color.setRGB(1, 1, 1); } });
+  PG.dummies.forEach(function (d) {
+    if (d.down > 0) { d.down -= dt; d.grp.rotation.x = -Math.min(1.4, (2.4 - d.down) * 7); if (d.down <= 0) { d.hp = 100; d.grp.rotation.x = 0; pgText(d.L, '100', '#ffffff', 36); } }
+  });
+}
+function pgStep(dt) {
+  if (!PG.guns.length && !PG.tracers.length) return;
+  if (!(PG.test || (typeof XRG !== 'undefined' && XRG.on))) { pgEffects(dt); return; }
+  if (!PG.on) { PG.on = true; pgHint('start', 'Squeeze grip on a gun to pick it up', 'Keep squeezing to hold it. Trigger fires.'); }
+  pgSndInit(); pgAnchors();
+  var H = XRG.hands, i, h, grip, edge;
+  for (i = 0; i < 2; i++) {
+    h = H[i]; if (!h.pgLast) { h.pgLast = h.cur.clone(); h.pgVel = new THREE.Vector3(); }
+    h.pgVel.subVectors(h.cur, h.pgLast).multiplyScalar(dt > 0 ? 1 / dt : 0); h.pgLast.copy(h.cur);
+    grip = h.tracked ? button(h, 1) : 0; edge = grip > 0.6 && !h.pgGrip; if (grip > 0.6) h.pgGrip = true; else if (grip < 0.3) h.pgGrip = false;
+    if (edge && !h.pgGun && !h.pgMag && !h.pgSup) pgGrab(h, H[1 - i]);
+    if (!h.pgGrip) pgLetGo(h);
+  }
+  PG.guns.forEach(function (g) { pgGun(g, dt); });
+  pgMags(dt); pgEffects(dt);
+}
+function propsStep(dt) { pgStep(dt); }                      /* the headset's own loop calls this every frame */
+
+function plateBuild(world) {
+  EX.world = world; FOG.uFogC.value.setRGB(0.6, 0.67, 0.74); FOG.uFogD.value = 0.006; L_PL.uni.uWrap.value = 0.5;
+  var TOP = XPACK.workbench.h * 0.5; PG.top = TOP;                                                    /* half-height tables: the guns lie at chest height for an ape */
+  zone(L_PL, function () {
+    flr('xPlate', -24, 24, -60, 12, 0);
+    flr('xStripe', -9.5, 9.5, -2.3, -2.1, 0.012);                                                       /* the firing line */
+    PLATE_TABLES.forEach(function (t) {
+      xprop('workbench', t.x, 0, 0, Math.PI / 2, 1, null, 0.5);
+      quadUV('xHead_' + t.kind, V(t.x - 0.75, 0.013, 1.16), V(t.x + 0.75, 0.013, 1.16), V(t.x + 0.75, 0.013, 0.9), V(t.x - 0.75, 0.013, 0.9), 0, 0, 1, 1);      /* the table's name, painted on the plate in front of it */
+      PLATE_GUNS.filter(function (g) { return g.kind === t.kind; }).forEach(function (gn, i) {
+        var sp = PLATE_SPOTS[t.kind][i], gx = t.x + sp[0], cz = sp[1] + (t.kind === 'pistol' ? 0.25 : t.kind === 'smg' ? 0.2 : 0.2), w = 0.44, d = 0.083; if (t.kind === 'rifle' || t.kind === 'shotgun' || t.kind === 'heavy') gx = t.x + 1.02;
+        quadUV('xCard_' + gn.id, V(gx - w / 2, TOP + 0.004, cz + d / 2), V(gx + w / 2, TOP + 0.004, cz + d / 2), V(gx + w / 2, TOP + 0.004, cz - d / 2), V(gx - w / 2, TOP + 0.004, cz - d / 2), 0, 0, 1, 1);
+      });
+    });
+    PG_STEEL.forEach(function (c, i) { rod('xSteel', V(c[0], 0, c[2] - 0.03), V(c[0], c[1], c[2] - 0.03), 0.03, 6); panel('xDist' + i, c[0], 0.38, c[2] + 0.02, 0, 1, 0.5 + i * 0.2, 0.19 + i * 0.075); shadowF(c[0], c[2], 0.8, 0.5, 0, 0); });
+    PG_ARMOR.forEach(function (s, i) { var x = -6 + i * 3; panel('xArm' + i, x, 0.1, PG_DUMZ + 0.45, 0, 1, 0.64, 0.16); shadowF(x, PG_DUMZ, 0.8, 0.35, 0, 0); });
+    addLight(V(0, 7, 3), WHITE, 0.65, 0, 0, 26, 'none'); addLight(V(0, 7, -22), WHITE, 0.6, 0, 0, 30, 'none'); addLight(V(0, 7, -48), WHITE, 0.6, 0, 0, 30, 'none');
+  });
+  world.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.95)); var sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(2, 6, 4); world.add(sun);
+  pgProps();
+  PLATE_TABLES.forEach(function (t) { PLATE_GUNS.filter(function (g) { return g.kind === t.kind; }).forEach(function (gn, i) { var sp = PLATE_SPOTS[t.kind][i]; pgMakeGun(gn, t.x + sp[0], TOP, sp[1]); }); });
+}
+function extFrame(dt) { EX.t += dt; camera.far = 150; camera.updateProjectionMatrix(); pgStep(dt); }
+/* ---- the headset: where you start, what your hands pass through, and which way each hand points ---- */
+var STREET_LOOK = { s: 1.0, key: [1.0, 0.97, 0.92], sky: [0.5, 0.52, 0.56], ground: [0.33, 0.32, 0.31], fog: 0.006, fogC: [0.6, 0.67, 0.74] };      /* how your own gorilla body is lit out here: open daylight */
+if (typeof XRG !== 'undefined') {
+  XRG.spawn = { pos: V(0, 0, 1.9), yaw: Math.PI };
+  inStreet = function () { return true; };
+  ['xShade', 'xAO', 'xStripe', 'xStain'].forEach(function (k) { NOHIT[k] = 1; }); PLATE_GUNS.forEach(function (gn) { NOHIT['xCard_' + gn.id] = 1; });
+  var pgReadPoses = readPoses;
+  readPoses = function (frame) {
+    pgReadPoses(frame);
+    XRG.hands.forEach(function (h) {
+      h.rayOk = false; if (!h.tracked || !h.src || !h.src.targetRaySpace) return; var p = frame.getPose(h.src.targetRaySpace, XRG.ref); if (!p) return;
+      var o = p.transform.orientation; if (!h.rayQ) h.rayQ = new THREE.Quaternion(); h.rayQ.set(o.x, o.y, o.z, o.w); h.rayOk = true;
+    });
+  };
+}
+var SCENE = {
+  what: 'base plate look test', sub: 'All 15 guns · pick them up on a Quest', first: 'tables', sky: 0x9cadbf,
+  spots: {
+    tables: { pos: V(0, 2.1, 5.0), at: V(0, 0.3, -0.4) },
+    pistol: { pos: V(-7.0, 1.05, 0.95), at: V(-7.0, 0.34, 0.1) }, smg: { pos: V(-3.5, 1.15, 1.05), at: V(-3.5, 0.34, 0.06) }, rifle: { pos: V(0, 1.2, 1.1), at: V(0, 0.34, 0.03) },
+    shotgun: { pos: V(3.5, 1.2, 1.1), at: V(3.5, 0.34, 0.03) }, heavy: { pos: V(7.0, 1.2, 1.1), at: V(7.0, 0.34, 0.03) },
+    range: { pos: V(0, 0.7, -1.2), at: V(0, 0.6, -14) }
+  },
+  build: function (world, step) {
+    step('texture pack', function () { extTextures(); plateTextures(); });
+    step('base plate', function () { plateBuild(world); });
+    this.flicker = []; useLights(ARENA_LIGHTS);
+    return [];
+  },
+  frame: function (dt) { extFrame(dt || 0.016); }
+};
+if (window.__manual || window.__xrtest) { window.__ext = { EX: EX, renderer: renderer, scene: scene }; window.__pg = PG; window.__pgStep = pgStep; window.__pgX = typeof XRG !== 'undefined' ? XRG : null; }
