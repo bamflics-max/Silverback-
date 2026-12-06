@@ -252,13 +252,13 @@ function m2SignTextures() {
 /* the materials for map two, made inside each zone so they are lit by that zone's lamps */
 function m2Mats() {
   var m = {};
-  m.m2Conc = roomMat({ tex: TEX.m2Conc, tile: 2.4, snap: false, grime: 0.12 }); m.m2ConcD = roomMat({ tex: TEX.m2ConcD, tile: 2.4, snap: false, grime: 0.14 });
-  m.m2Slab = roomMat({ tex: TEX.m2Slab, tile: 3.0, snap: false, gloss: 0.12, shine: 18 }); m.m2Tile = roomMat({ tex: TEX.m2Tile, tile: 1.2, snap: false, gloss: 0.2, shine: 26 });
-  m.m2Paint = roomMat({ tex: TEX.m2Paint, tile: [2, 5], snap: false }); m.m2Block = roomMat({ tex: TEX.m2Block, tile: [1.6, 0.8], snap: false, grime: 0.08 });
-  m.m2Rock = roomMat({ tex: TEX.m2Rock, tile: 4, snap: false, grime: 0.2 }); m.m2Garage = roomMat({ tex: TEX.m2Garage, tile: 3.0, snap: false, grime: 0.1 });
-  m.m2Carpet = roomMat({ tex: TEX.m2Carpet, tile: 1.2, snap: false }); m.m2Wood = roomMat({ tex: TEX.m2Wood, tile: 1.6, snap: false, two: true });
-  m.m2Plate = roomMat({ tex: TEX.m2Plate, tile: 0.6, snap: false, gloss: 0.3, shine: 22 }); m.m2Ceil = roomMat({ tex: TEX.m2Ceil, tile: 1.2, snap: false });
-  m.m2Stone = roomMat({ tex: TEX.m2Stone, tile: [2.4, 1.2], snap: false, grime: 0.18 }); m.m2BlackW = roomMat({ tex: TEX.m2BlackW, tile: [1.2, 2.4], snap: false, gloss: 0.45, shine: 30 });
+  m.m2Conc = roomMat({ tex: TEX.m2Conc, tile: 2.4, snap: false, grime: 0.34 }); m.m2ConcD = roomMat({ tex: TEX.m2ConcD, tile: 2.4, snap: false, grime: 0.38 });
+  m.m2Slab = roomMat({ tex: TEX.m2Slab, tile: 3.0, snap: false, gloss: 0.12, shine: 18, grime: 0.32 }); m.m2Tile = roomMat({ tex: TEX.m2Tile, tile: 1.2, snap: false, gloss: 0.2, shine: 26, grime: 0.2, color: 0xc4c6c8 });
+  m.m2Paint = roomMat({ tex: TEX.m2Paint, tile: [2, 5], snap: false, grime: 0.3, color: 0xc2c0bc }); m.m2Block = roomMat({ tex: TEX.m2Block, tile: [1.6, 0.8], snap: false, grime: 0.24, color: 0xbab6ae });
+  m.m2Rock = roomMat({ tex: TEX.m2Rock, tile: 4, snap: false, grime: 0.2, color: 0xb3a998 }); m.m2Garage = roomMat({ tex: TEX.m2Garage, tile: 3.0, snap: false, grime: 0.34 });
+  m.m2Carpet = roomMat({ tex: TEX.m2Carpet, tile: 1.2, snap: false, grime: 0.16 }); m.m2Wood = roomMat({ tex: TEX.m2Wood, tile: 1.6, snap: false, two: true });
+  m.m2Plate = roomMat({ tex: TEX.m2Plate, tile: 0.6, snap: false, gloss: 0.3, shine: 22, grime: 0.22 }); m.m2Ceil = roomMat({ tex: TEX.m2Ceil, tile: 1.2, snap: false, grime: 0.22 });
+  m.m2Stone = roomMat({ tex: TEX.m2Stone, tile: [2.4, 1.2], snap: false, grime: 0.3, color: 0xb2aca2 }); m.m2BlackW = roomMat({ tex: TEX.m2BlackW, tile: [1.2, 2.4], snap: false, gloss: 0.45, shine: 30 });
   m.m2RedC = roomMat({ tex: TEX.m2RedC, tile: 1.0, snap: false }); m.m2Steel = roomMat({ tex: TEX.m2Steel, tile: 1.2, snap: false, gloss: 0.25, shine: 20 });
   m.m2Line = roomMat({ tex: TEX.m2Line, tile: 1.0, snap: false, offset: true });
   m.m2Dark = roomMat({ color: 0x0b0b0c }); m.m2Black = roomMat({ color: 0x1a1b1d }); m.m2Frame = roomMat({ color: 0x2a2d31, gloss: 0.2, shine: 18 });
@@ -266,9 +266,21 @@ function m2Mats() {
   m.m2Tube = roomMat({ color: 0xf4f8ff, glow: 2.2 }); m.m2Warm = roomMat({ color: 0xffdba6, glow: 2.0 }); m.m2Lime = roomMat({ color: 0x6dff8c, glow: 1.6 }); m.m2RedL = roomMat({ color: 0xff3524, glow: 1.8 });
   m.m2Screen = roomMat({ color: 0xcfd8e6, glow: 0.9 }); m.m2Server = roomMat({ color: 0x15171b, gloss: 0.3, shine: 24 }); m.m2Gold = roomMat({ color: 0xc9992f, gloss: 0.6, shine: 30 });
   m.m2Glow = roomMat({ tex: TEX.m2Glow, blend: true, offset: true, snap: false, glow: 1.0 });
-  m.m2TileD = roomMat({ tex: TEX.m2Tile, tile: 1.2, snap: false, color: 0x868c93, gloss: 0.25, shine: 26 }); m.m2BlockD = roomMat({ tex: TEX.m2Block, tile: [1.6, 0.8], snap: false, color: 0x8c939b });
+  m.m2TileD = roomMat({ tex: TEX.m2Tile, tile: 1.2, snap: false, color: 0x868c93, gloss: 0.25, shine: 26, grime: 0.24 }); m.m2BlockD = roomMat({ tex: TEX.m2Block, tile: [1.6, 0.8], snap: false, color: 0x7a8189, grime: 0.24 });
+  /* pass two: door surrounds and corridor ribs, painted pipes, cabinets, pallet wrap */
+  m.m2Surround = roomMat({ tex: TEX.m2Conc, tile: 2.4, snap: false, grime: 0.32, color: 0xc2c0bb }); m.m2Orange = roomMat({ color: 0xa5562b, gloss: 0.22, shine: 18 });
+  m.m2PipeG = roomMat({ tex: TEX.m2Steel, tile: 1.2, snap: false, color: 0x8a8f94, gloss: 0.3, shine: 20 }); m.m2Cab = roomMat({ tex: TEX.m2Steel, tile: 1.2, snap: false, color: 0x7b8480, gloss: 0.25, shine: 20, grime: 0.15 });
+  m.m2Wrap = roomMat({ color: 0xb9bdc0, gloss: 0.35, shine: 26 });
   m.m2Dirt = roomMat({ tex: TEX.m2Dirt, tile: 3.0, snap: false, grime: 0.12 }); m.m2IdolS = roomMat({ tex: TEX.m2IdolS, tile: 2.0, snap: false }); m.m2Curtain = roomMat({ tex: TEX.m2Curtain, tile: [1.6, 4], snap: false, two: true }); m.m2Card = roomMat({ tex: TEX.m2Card, tile: 0.6, snap: false });
   M2SIGNS.forEach(function () {});
   Object.keys(TEX).forEach(function (k) { if (k.indexOf('m2s') === 0) m[k] = roomMat({ tex: TEX[k], snap: false, glow: k === 'm2sLift' ? 0.9 : k === 'm2sMarquee' ? 1.0 : (k === 'm2sMonitor' || k === 'm2sMap' || k === 'm2sCam') ? 0.75 : 0.35 }); });
   return m;
 }
+/* Pass two: the room shader's dirt is measured in the texture's metres instead of the world's, so it is drawn at the map's scale, and the soot */
+/* along the bottom of a wall starts from each level's own floor (the levels sit every 5 m). */
+(function () {
+  var a = 'vec2 gp = up > 0.5 ? vW.xz : vec2(vW.x + vW.z, vW.y);', b = 'float low = (1.0 - smoothstep(0.0, 2.4, vW.y)) * (1.0 - up);';
+  var a2 = 'vec2 gp = vUv;', b2 = 'float low = (1.0 - smoothstep(0.0, 1.9, mod(vUv.y, 5.0))) * (1.0 - up);';
+  if (typeof ROOMF === 'string' && ROOMF.indexOf(a) >= 0) ROOMF = ROOMF.replace(a, a2).replace(b, b2);
+  if (typeof ROOMF_PLAIN === 'string' && ROOMF_PLAIN.indexOf(a) >= 0) ROOMF_PLAIN = ROOMF_PLAIN.replace(a, a2).replace(b, b2);
+})();
