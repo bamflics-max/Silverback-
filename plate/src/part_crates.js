@@ -14,17 +14,17 @@ var crV1 = new THREE.Vector3(), crV2 = new THREE.Vector3(), crQ = new THREE.Quat
 function crPick(list) { var t = 0, i, r; list.forEach(function (e) { t += e[1]; }); r = Math.random() * t; for (i = 0; i < list.length; i++) { r -= list[i][1]; if (r <= 0) return list[i][0]; } return list[0][0]; }
 function crDef(id) { return PLATE_GUNS.find(function (g) { return g.id === id; }); }
 function crTable(id) { return PG.guns.find(function (g) { return g.def.id === id && !g.fromCrate; }); }
-function crW(c, u, y, v, out) { return (out || new THREE.Vector3()).set(c.x + u * c.ca + v * c.sa, y, c.z - u * c.sa + v * c.ca); }      /* crate (along, up, across) to the world */
+function crW(c, u, y, v, out) { return (out || new THREE.Vector3()).set(c.x + u * c.ca + v * c.sa, y + c.y0, c.z - u * c.sa + v * c.ca); }      /* crate (along, up, across) to the world */
 function crL(c, x, z) { var dx = x - c.x, dz = z - c.z; return [dx * c.ca - dz * c.sa, dx * c.sa + dz * c.ca]; }
 function crOpen(c) { return c.a > 0.5; }
 
 /* ---- the crate: an open-topped body that stays put (you can stand on its rim, reach inside), and a lid on a hinge along its back edge ---- */
-function crBuild(x, z, ry, size, peek) {
+function crBuild(x, z, ry, size, peek, y0) {                 /* y0: the floor it stands on (a map with more than one level) */
   var S = CR_SIZE[size], L = S.L, W = S.W, Hb = S.H * 0.7, Hl = S.H * 0.3, t = CR_T, fl = Math.max(CR_FL, Hb * 0.55);      /* the loot sits on packing near the rim: you reach in, you don't climb in (Dec 6 playtest) */
-  var c = { x: x, z: z, ry: ry, ca: Math.cos(ry), sa: Math.sin(ry), size: size, L: L, W: W, Hb: Hb, Hl: Hl, floor: fl, open: false, a: 0, va: 0, hand: null, things: [], peek: !!peek, gen: 0, rollAt: 0 };
+  var c = { x: x, z: z, y0: y0 || 0, ry: ry, ca: Math.cos(ry), sa: Math.sin(ry), size: size, L: L, W: W, Hb: Hb, Hl: Hl, floor: fl, open: false, a: 0, va: 0, hand: null, things: [], peek: !!peek, gen: 0, rollAt: 0 };
   function P(u, y, v) { return crW(c, u, y, v); }
-  shadowF(x, z, L + 0.5, W + 0.5, ry, 0);
-  texBox('xCrateF', 'xCrateE', null, x, 0, z, L, Hb, W, ry, 0, 0.7);
+  shadowF(x, z, L + 0.5, W + 0.5, ry, c.y0);
+  texBox('xCrateF', 'xCrateE', null, x, c.y0, z, L, Hb, W, ry, 0, 0.7);
   var l = L / 2 - t, w = W / 2 - t, ol = L / 2, ow = W / 2;
   quad('xCrateIn', P(-l, fl, -w), P(l, fl, -w), P(l, fl, w), P(-l, fl, w), P(0, fl - 1, 0));                                  /* the floor inside */
   quad('xCrateIn', P(-l, fl, w), P(l, fl, w), P(l, Hb, w), P(-l, Hb, w), P(0, Hb / 2, w + 1));                                /* the four walls, inside */
@@ -57,7 +57,7 @@ nearest = function (px, py, pz, r) {
   var q = crNearest0(px, py, pz, r), best = q.hit ? q.d : r, i;
   for (i = 0; i < CR.list.length; i++) {
     var c = CR.list[i]; if (c.a > 0.02 || c.hand) continue;
-    var dx = px - c.x, dz = pz - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca, ly = py - (c.Hb + c.Hl / 2), hx = c.LL / 2, hy = c.Hl / 2, hz = c.LW / 2;
+    var dx = px - c.x, dz = pz - c.z, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca, ly = py - c.y0 - (c.Hb + c.Hl / 2), hx = c.LL / 2, hy = c.Hl / 2, hz = c.LW / 2;
     var ex = lx - Math.max(-hx, Math.min(hx, lx)), ey = ly - Math.max(-hy, Math.min(hy, ly)), ez = lz - Math.max(-hz, Math.min(hz, lz)), d = Math.sqrt(ex * ex + ey * ey + ez * ez);
     if (d < best) {
       best = d; Q.hit = true; Q.d = d; Q.kind = 0;
@@ -73,10 +73,10 @@ pgFloor = function (x, z, y) {
   for (i = 0; i < CR.list.length; i++) {
     var c = CR.list[i], l = crL(c, x, z), u = Math.abs(l[0]), v = Math.abs(l[1]);
     if (u > c.LL / 2 || v > c.LW / 2) continue;
-    var inside = u < c.L / 2 - CR_T && v < c.W / 2 - CR_T, lidUp = c.a > 0.25;
-    if (!lidUp && y > c.Hb - 0.02) f = Math.max(f, c.Hb + c.Hl);
-    else if (inside && y > c.floor - 0.25) f = Math.max(f, c.floor);
-    else if (!inside && y > c.Hb - 0.25) f = Math.max(f, c.Hb);
+    var inside = u < c.L / 2 - CR_T && v < c.W / 2 - CR_T, lidUp = c.a > 0.25, yy = y - c.y0;
+    if (!lidUp && yy > c.Hb - 0.02) f = Math.max(f, c.y0 + c.Hb + c.Hl);
+    else if (inside && yy > c.floor - 0.25) f = Math.max(f, c.y0 + c.floor);
+    else if (!inside && yy > c.Hb - 0.25) f = Math.max(f, c.y0 + c.Hb);
   }
   return f;
 };
@@ -131,7 +131,7 @@ function crGunPlace(g) {                                     /* a crate gun has 
   var len = g.box.max.z - g.box.min.z, room = c.L - 2 * CR_T - 0.04, u = Math.max(-room / 2 + len / 2, Math.min(room / 2 - len / 2, w.u));
   g.obj.quaternion.setFromAxisAngle(PG_Y, Math.PI / 2 + c.ry).multiply(PG_FLAT);
   pgV1.copy(g.mid).applyQuaternion(g.obj.quaternion); crW(c, u, 0, w.v, pgV2);
-  g.obj.position.set(pgV2.x - pgV1.x, c.floor + g.thick / 2 + 0.004, pgV2.z - pgV1.z); g.home.copy(g.obj.position); g.homeQ.copy(g.obj.quaternion); g.placed = true;
+  g.obj.position.set(pgV2.x - pgV1.x, c.y0 + c.floor + g.thick / 2 + 0.004, pgV2.z - pgV1.z); g.home.copy(g.obj.position); g.homeQ.copy(g.obj.quaternion); g.placed = true;
 }
 function crItemMake(kind, tier, obj, c) {
   obj.updateMatrixWorld(true);
@@ -333,13 +333,15 @@ function crStep(dt) {
     else if (c.a > 0) { c.va -= 7 * dt; c.a = Math.max(0, c.a + c.va * dt); if (c.a === 0) { if (c.va < -1.2) pgBeep(105, 0.06, 0.2, 'triangle', 70); c.va = 0; } }
     if (c.rollAt && t >= c.rollAt && c.a === 0) { c.rollAt = 0; crRoll(c); }
     c.pivot.rotation.x = -c.a;
+    var show = c.a > 0.01 || !!c.hand;                         /* a shut crate draws nothing inside it: the headset has fewer things to draw */
+    for (var q = 0; q < c.things.length; q++) { var th = c.things[q]; if (th.inCrate === c && th.obj && th.obj.visible !== show) th.obj.visible = show; }
   });
   CR.items.slice().forEach(function (it) {
     if (it.state === 'held') { var h = it.hand; it.obj.position.copy(h.cur); it.obj.quaternion.setFromAxisAngle(PG_Y, XRG.yaw).multiply(h.q); }
     else if (it.state === 'free') {
       var touch = rbStep(it, dt);
       if (touch && it.vel.length() < 0.05 * k && it.w.length() < 0.8) { it.sleep += dt; if (it.sleep > 0.3) { it.state = 'rest'; it.vel.set(0, 0, 0); it.w.set(0, 0, 0); } } else it.sleep = 0;
-      var p = it.obj.position; if (Math.abs(p.x) > 24 || p.z > 12 || p.z < -60 || p.y < -2) crKill(it);
+      var p = it.obj.position; if (CR.lost ? CR.lost(p) : (Math.abs(p.x) > 24 || p.z > 12 || p.z < -60 || p.y < -2)) crKill(it);      /* fell off the world */
     }
   });
   if (!live) return;

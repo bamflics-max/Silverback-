@@ -6,7 +6,7 @@
 var M2Y = { main: 0, gar: -5, shr: -10 }, M2CH = 3.4, M2A = 12, M2B = 15.5;
 /* Pass two: the whole map is built in the numbers below, then drawn at M2S of them. The ape's eyes sit about 0.55 m up, so at full size every */
 /* door and ceiling was twice as tall for it as Underpoint's are (doors 2.5-3 times its eye height there). Loot crates stay their real size.  */
-var M2S = 0.55;
+var M2S = 1.0;                                                 /* Dec 6 playtest: at 0.55 the ape felt like a giant; the camp's sizes felt right, and this is them */
 var L2 = {};
 /* The dark between the lamps is a cool grey-blue, the lamps warm: that is most of Underpoint's mood. */
 ['hall', 'ringN', 'ringS', 'ringW', 'ringE', 'cin', 'aud', 'sto', 'dig', 'srv', 'ctl', 'lift', 'off', 'offR', 'stA', 'stB', 'garW', 'garE', 'vault', 'shaft', 'shr'].forEach(function (k) { L2[k] = lightSet([0.085, 0.092, 0.105], [0.05, 0.054, 0.062]); });
@@ -15,11 +15,28 @@ L2.aud = lightSet([0.06, 0.055, 0.056], [0.034, 0.031, 0.031]); L2.dig = lightSe
 L2.srv = lightSet([0.085, 0.1, 0.12], [0.05, 0.06, 0.072]); L2.garW = lightSet([0.1, 0.105, 0.116], [0.06, 0.063, 0.07]); L2.garE = lightSet([0.1, 0.105, 0.116], [0.06, 0.063, 0.07]); L2.hall = lightSet([0.075, 0.077, 0.085], [0.046, 0.047, 0.052]);
 var M2WARM = [1.0, 0.86, 0.68], M2COOL = [0.84, 0.92, 1.0], M2WHITE = [1.0, 0.97, 0.92], M2LAMP = [1.0, 0.8, 0.55];
 function m2AllMats() { var m = extMats(), n = m2Mats(); Object.keys(n).forEach(function (k) { m[k] = n[k]; }); return m; }
+var M2ZONE = null;                                          /* the light set of the room being built (crates remember it, to be built with their room's lamps) */
 function m2zone(set, fn) {
-  LK = null; useLights(set); var n0 = EX.world.children.length;
+  LK = null; useLights(set); M2ZONE = set; var n0 = EX.world.children.length;
   fn(); fillLights();
   for (var i = n0; i < EX.world.children.length; i++) { var o = EX.world.children[i]; o.position.multiplyScalar(M2S); o.scale.multiplyScalar(M2S); }      /* bulbs and their glows are meshes of their own */
   m2ScaleZone(); finalize(EX.world, m2AllMats);
+  var z = M2ZONES.length, box = new THREE.Box3(), any = false;                    /* everything this room drew: the headset only draws the rooms you could see from where you are */
+  for (i = n0; i < EX.world.children.length; i++) { var c = EX.world.children[i]; c.userData.zone = z; c.updateMatrixWorld(true); var b = new THREE.Box3().setFromObject(c); if (!b.isEmpty() && b.max.y > -60) { box.union(b); any = true; } }
+  M2ZONES.push({ box: any ? box : null, objs: EX.world.children.slice(n0) });
+}
+var M2ZONES = [], M2VIS = { at: -2, on: true };
+function m2ZoneAt(p) {                                        /* the smallest room whose box holds p */
+  var best = -1, bv = 1e18;
+  for (var i = 0; i < M2ZONES.length; i++) { var b = M2ZONES[i].box; if (!b || p.x < b.min.x - 0.3 || p.x > b.max.x + 0.3 || p.y < b.min.y - 0.3 || p.y > b.max.y + 0.3 || p.z < b.min.z - 0.3 || p.z > b.max.z + 0.3) continue;
+    var v = (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z); if (v < bv) { bv = v; best = i; } }
+  return best;
+}
+function m2Cull(p) {                                          /* draw the room you're in and the rooms you could see from it; somewhere unknown, draw everything */
+  if (typeof M2PVS === 'undefined' || !M2VIS.on || M2PVS.length !== M2ZONES.length) return;      /* the table is for these rooms exactly: if they changed, draw everything */
+  var z = m2ZoneAt(p); if (z === M2VIS.at) return; M2VIS.at = z;
+  var see = z >= 0 && M2PVS[z] ? M2PVS[z] : null;
+  M2ZONES.forEach(function (Z, i) { var on = !see || see.indexOf(i) >= 0 || !Z.box; Z.objs.forEach(function (o) { o.visible = on; }); });
 }
 function m2ScaleZone() {                                     /* everything this room built, and its lamps, drawn at M2S */
   Object.keys(buckets).forEach(function (k) { var p = buckets[k].pos; for (var i = 0; i < p.length; i++) p[i] *= M2S; });
@@ -262,7 +279,7 @@ function m2Storage() {
   [-27.6, -22.6].forEach(function (xc) {
     for (j = 0; j < 4; j++) [-1, 1].forEach(function (s) { box('m2Yellow', V(xc + s * 0.55, 1.8, -23.6 + j * 2.6), 0.08, 3.6, 0.08, 0); });
     [0.15, 1.35, 2.55].forEach(function (y) { box('m2Frame', V(xc, y, -19.7), 1.2, 0.08, 7.9, 0); box('m2Yellow', V(xc + 0.56, y + 0.07, -19.7), 0.06, 0.12, 7.9, 0); box('m2Yellow', V(xc - 0.56, y + 0.07, -19.7), 0.06, 0.12, 7.9, 0); });
-    for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) if ((j + k + (xc > -25 ? 1 : 0)) % 4 !== 3) { var bh = 0.55 + ((j * 7 + k * 3) % 3) * 0.12; box('m2Card', V(xc, [0.19, 1.39, 2.59][j] + bh / 2, -22.6 + k * 2.9), 0.95, bh, 1.0, 0); }
+    for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) if ((j + k + (xc > -25 ? 1 : 0)) % 4 !== 3) { var pick = (j * 7 + k * 3) % 3; xprop(pick === 0 ? 'boxW' : pick === 1 ? 'pkg2' : 'pkg', xc, [0.19, 1.39, 2.59][j], -22.6 + k * 2.9, (j + k) * 0.35, 1); }      /* free models: wooden boxes and wrapped packages */
   });
   for (i = 0; i < 2; i++) m2Hanging(-25, H, -21.5 + i * 7, 0.9, M2LAMP, 0.85, 6.5);
   m2Hanging(-21, H, -12.2, 0.8, M2LAMP, 0.6, 5);

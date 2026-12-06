@@ -68,7 +68,7 @@ A flat test ground for Idol Hands' guns: **https://bamflics-max.github.io/Silver
 
 ## Sanctum (map two, Idol Hands)
 
-The redone first map, now called Sanctum: **https://bamflics-max.github.io/Silverback-/map2/**, then **Enter VR**. Three levels underground; you start at a random spawn each time (add `?spawn=0` to `10` to pick one). No guns on it yet: it is for walking, climbing and judging the layout. On a phone it is a look test from fixed spots. Built from `map2/src/` (its own texture pack, then the rooms) on top of the shared map pieces; credits in `map2/CREDITS.md`.
+The redone first map, now called Sanctum: **https://bamflics-max.github.io/Silverback-/map2/**, then **Enter VR**. Three levels underground; you start at a random spawn each time (add `?spawn=0` to `11` to pick one). It is drawn at the camp's sizes now (it was shrunk before, which made you feel like a giant), so doorways and rooms are big. The 30 crates are the base plate's real crates: lift a lid by its front edge for loaded guns, spare magazines, medkits and sometimes an idol, then pretend-shoot (shots stop at walls). Five small back rooms sit behind the lift, joined by open doorways in a loop with one dead end. The security room's six screens show live camera pictures from round the map, a few frames a second, while you're in there. Props are free models wherever one exists (see `map2/CREDITS.md`), and the headset only draws the rooms you could see from where you stand. On a phone it is a look test from fixed spots. Built from `map2/src/` on top of the shared map pieces and the plate's guns and crates.
 
 ## Camp (Idol Hands)
 

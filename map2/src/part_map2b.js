@@ -18,7 +18,7 @@ function m2Servers() {
     for (i = 0; i < 3; i++) box('m2Black', V(19.8 + i * 2.6, 3.8, zc), 0.03, 0.8, 0.03, 0);
   });
   /* cooling units along the far wall */
-  [-6.5, -2.2, 2.2, 6.5].forEach(function (z) { box('m2Steel', V(x1 - 0.45, 1.0, z), 0.8, 2.0, 1.6, 0); box('m2Black', V(x1 - 0.86, 1.4, z), 0.02, 0.8, 1.2, 0); });
+  [-6.5, -2.2, 2.2, 6.5].forEach(function (z) { xprop('acUnit', x1 - 0.56, 0, z, -Math.PI / 2, 1); });      /* free model: Quaternius' stacked air conditioners */
   [-2.8, 2.8].forEach(function (z) { [19.5, 24.5].forEach(function (x) { m2Tube(x, H, z, true, 2.2, M2COOL, 0.5, 5.8); }); });
   m2Tube(17.2, H, 0, false, 2.2, M2COOL, 0.42, 5.2); m2Tube(28.8, H, 0, false, 2.2, M2COOL, 0.42, 5.2);
   addLight(V(23, 1.2, -2.8), [0.4, 1.0, 0.55], 0.14, 0, 0, 5, 'none'); addLight(V(23, 1.2, 2.8), [0.4, 1.0, 0.55], 0.14, 0, 0, 5, 'none');
@@ -43,13 +43,39 @@ function m2Control() {
 function m2LiftLobby() {
   var x0 = 19, x1 = 26, z0 = -17, z1 = -10, H = 3.6;
   doorX('m2Paint', M2B, x0, -13.75, 2.6, 0, 2.8, 'm2Slab');
-  roomBare({ x0: x0, x1: x1, z0: z0, z1: z1, y0: 0, y1: H, floor: 'm2Slab', ceil: 'm2Conc', wall: 'm2Conc', w: [{ z: -13.75, w: 2.6, h: 2.8 }], e: [{ z: -13.5, w: 2.2, h: 2.6 }] });
+  roomBare({ x0: x0, x1: x1, z0: z0, z1: z1, y0: 0, y1: H, floor: 'm2Slab', ceil: 'm2Conc', wall: 'm2Conc', w: [{ z: -13.75, w: 2.6, h: 2.8 }], e: [{ z: -13.5, w: 2.2, h: 2.6 }], n: [{ x: 19.85, w: 1.3, h: 2.4 }] });      /* the way into the back rooms, beside the lift */
   m2AO(x0, x1, z0, z1, 0); m2Frame(x0, 0, -13.75, 1, 0, 2.6, 2.8); m2Frame(x1, 0, -13.5, -1, 0, 2.2, 2.6);
   elevator(22.5, z0, 0, 1, 0);
   flr('xPaintY', 20.6, 24.4, -16.6, -16.45, 0.006); flr('xPaintY', 20.6, 24.4, -14.35, -14.2, 0.006);
   m2PanelLight(22.5, H, -12, M2WHITE, 0.6, 5);
 }
 
+/* ---------------- the back rooms: five small rooms north of the lift lobby, open doorways from one to the next (a loop of four, one dead end) ---------------- */
+function m2Warren() {
+  var H = 3.0, D = { w: 1.6, h: 2.4 };
+  function op(k, v) { var o = { w: D.w, h: D.h }; o[k] = v; return o; }
+  /* [x0, x1, z0, z1, openings]: n is the z0 side, s the z1 side */
+  var R = [
+    [19, 23.5, -22, -17, { s: [{ x: 19.85, w: 1.3, h: 2.4 }], e: [op('z', -19.5)], n: [op('x', 21.25)] }],          /* in from the lift lobby, beside the lift */
+    [23.5, 28, -22, -17, { w: [op('z', -19.5)], e: [op('z', -19.5)], n: [op('x', 25.75)] }],           /* the middle */
+    [28, 33, -22, -17, { w: [op('z', -19.5)] }],                                                        /* the dead end */
+    [23.5, 28, -27, -22, { s: [op('x', 25.75)], w: [op('z', -24.5)] }],
+    [19, 23.5, -27, -22, { s: [op('x', 21.25)], e: [op('z', -24.5)] }]];
+  R.forEach(function (r) {
+    var o = { x0: r[0], x1: r[1], z0: r[2], z1: r[3], y0: 0, y1: H, floor: 'm2Tile', ceil: 'm2Ceil', wall: 'm2Block' };
+    ['n', 's', 'w', 'e'].forEach(function (k) { if (r[4][k]) o[k] = r[4][k]; });
+    roomBare(o); m2AO(r[0], r[1], r[2], r[3], 0); m2PanelLight((r[0] + r[1]) / 2, H, (r[2] + r[3]) / 2, M2WHITE, 0.42, 4.2);
+  });
+  /* the doorways' frames, once each (they go right through the wall) */
+  m2Frame(23.5, 0, -19.5, -1, 0, 1.6, 2.4); m2Frame(28, 0, -19.5, -1, 0, 1.6, 2.4);
+  m2Frame(21.25, 0, -22, 0, -1, 1.6, 2.4); m2Frame(25.75, 0, -22, 0, -1, 1.6, 2.4); m2Frame(23.5, 0, -24.5, -1, 0, 1.6, 2.4);
+  /* what's in them: a shelf, a bunk, cover in the middle room, loot in the far ones */
+  xprop('shelfTall', 19.35, 0, -19.6, Math.PI / 2, 1); xprop('shelfTall', 32.65, 0, -18.4, -Math.PI / 2, 1);
+  m2Pallet(24.8, 0, -18.1, 0.25, false); xprop('pkg2', 27.3, 0, -21.4, 0.4, 1);
+  xprop('bunk', 19.75, 0, -25.6, 0, 1); xprop('boxW', 27.4, 0, -26.4, 0.2, 1);
+  m2Crate(31.6, 0, -21.2, 0, false); m2Crate(26.6, 0, -23.0, 0, true); m2Crate(22.4, 0, -26.3, 0.1, false);
+  M2SPAWNS.push({ p: V(21.25, 0, -24.5), yaw: Math.PI });
+}
 /* ---------------- the offices: a corridor, an office, a break room, the lockers, a security room ---------------- */
 function m2Offices() {
   var H = 3.2, i;
@@ -59,9 +85,9 @@ function m2Offices() {
   /* the front desk juts out from the west wall by the way in; a dolly of boxes stands out from the east wall further down; a rib between */
   box('m2Wood', V(-1.25, 0.52, 17.6), 1.5, 1.04, 0.6, 0); box('m2Black', V(-1.25, 1.06, 17.6), 1.6, 0.05, 0.7, 0); box('m2Frame', V(-1.25, 0.52, 17.92), 1.5, 0.9, 0.03, 0);
   box('m2Black', V(-1.4, 1.3, 17.5), 0.5, 0.32, 0.04, 0); panel('m2sMonitor', -1.4, 1.3, 17.47, 0, -1, 0.44, 0.26);
-  box('m2Steel', V(1.3, 0.06, 25.9), 0.95, 0.06, 0.75, 0); box('m2Steel', V(1.3, 0.75, 26.25), 0.95, 1.4, 0.04, 0); box('m2Card', V(1.3, 0.42, 25.85), 0.85, 0.66, 0.65, 0); box('m2Card', V(1.25, 1.0, 25.85), 0.8, 0.5, 0.6, 0.08);
+  box('m2Steel', V(1.3, 0.06, 25.9), 0.95, 0.06, 0.75, 0); box('m2Steel', V(1.3, 0.75, 26.25), 0.95, 1.4, 0.04, 0); xprop('pkg2', 1.3, 0.09, 25.85, 0.1, 0.8); xprop('boxW', 1.25, 0.69, 25.85, 0.25, 0.9);
   m2Rib(0, 23, false, 2, H);
-  box('m2Red', V(0, 0.95, 32.6), 1.0, 1.9, 0.7, 0); box('m2Lime', V(0, 1.2, 32.24), 0.7, 1.1, 0.02, 0); addLight(V(0, 1.3, 31.6), [0.5, 1.0, 0.6], 0.3, 0, 0, 3, 'none');      /* a vending machine at the end */
+  xprop('cooler', 0, 0, 32.58, Math.PI, 1); xprop('binTall', 0.85, 0, 32.66, 0.3, 1); addLight(V(0, 1.3, 31.6), [1.0, 0.6, 0.5], 0.3, 0, 0, 3, 'none');      /* a soda cooler at the end (free model: Quaternius' fridge, painted red), a bin beside it */
   /* the office */
   roomBare({ x0: -14, x1: -2, z0: 16, z1: 24.5, y0: 0, y1: H, floor: 'm2Tile', ceil: 'm2Ceil', wall: 'm2Block', e: [{ z: 20, w: 1.8, h: 2.4 }], s: [{ x: -8, w: 1.8, h: 2.4 }] });
   m2AO(-14, -2, 16, 24.5, 0); m2Frame(-8, 0, 24.5, 0, -1, 1.8, 2.4);
@@ -77,7 +103,8 @@ function m2Offices() {
   m2AO(-14, -2, 24.5, 33, 0);
   xprop('tableL', -9.5, 0, 28.6, 0, 1); [-10.4, -8.6].forEach(function (x) { xprop('chair', x, 0, 27.6, 0, 0.95); xprop('chair', x, 0, 29.6, Math.PI, 0.95); });
   xprop('couch', -3.3, 0, 31.4, -Math.PI / 2, 1); xprop('fridge', -13.4, 0, 31.9, Math.PI / 2, 1);
-  box('m2Wood', V(-13.55, 0.45, 28.3), 0.9, 0.9, 3.4, 0); box('m2Black', V(-13.55, 0.92, 28.3), 0.95, 0.05, 3.5, 0);
+  [[26.9, 'kDrawers'], [27.48, 'kDrawers'], [28.1, 'kSink'], [28.72, 'kDrawers'], [29.3, 'kDrawers']].forEach(function (u) { xprop(u[1], -13.66, 0, u[0], Math.PI / 2, 1); });      /* free models: kitchen units and a sink */
+  xprop('binTall', -13.3, 0, 25.2, 0.4, 1); m2Crate(-4.0, 0, 25.4, 0.15, false);
   m2PanelLight(-9, H, 27, M2WARM, 0.5, 4.8); m2PanelLight(-9, H, 31, M2WARM, 0.5, 4.8);
   M2SPAWNS.push({ p: V(-8.5, 0, 19.8), yaw: Math.PI / 2 });
 }
@@ -89,7 +116,7 @@ function m2OfficesEast() {
   [16.35, 24.15].forEach(function (z, r) {
     for (i = 0; i < 12; i++) { var x = 3.2 + i * 0.5; if (r === 1 && Math.abs(x - 8) < 1.3) continue; box('m2DoorG', V(x, 0.95, z), 0.48, 1.9, 0.5, 0); for (j = 0; j < 3; j++) box('m2Black', V(x, 1.6 + j * 0.06, z + (r ? -0.255 : 0.255)), 0.3, 0.02, 0.01, 0); }
   });
-  xprop('bench', 6, 0, 20.2, 0, 1); xprop('bench', 11, 0, 20.2, 0, 1);
+  xprop('bench', 6, 0, 20.2, 0, 1); xprop('bench', 11, 0, 20.2, 0, 1); m2Crate(13.0, 0, 18.4, Math.PI / 2, false);
   m2PanelLight(5.5, H, 20.2, M2WHITE, 0.5, 4.8); m2PanelLight(10.5, H, 20.2, M2WHITE, 0.5, 4.8);
   /* the security room: bunks, a desk of camera screens, an empty gun rack */
   roomBare({ x0: 2, x1: 14, z0: 24.5, z1: 33, y0: 0, y1: H, floor: 'm2Tile', ceil: 'm2Ceil', wall: 'm2Block', w: [{ z: 29, w: 1.8, h: 2.4 }], n: [{ x: 8, w: 1.8, h: 2.4 }] });
@@ -201,7 +228,7 @@ function m2Shrine() {
   m2AO(-8, 8, -8, 8, yS);
   flr('m2RedC', -1.0, 1.0, -6.2, 8, yS + 0.004); flr('m2Gold', -1.08, -1.0, -6.2, 8, yS + 0.005); flr('m2Gold', 1.0, 1.08, -6.2, 8, yS + 0.005);
   /* pews either side of the runner */
-  for (i = 0; i < 4; i++) [-1, 1].forEach(function (s) { var z = 4.8 - i * 2.1; box('m2Wood', V(s * 4.1, yS + 0.45, z), 4.6, 0.08, 0.5, 0); box('m2Wood', V(s * 4.1, yS + 0.8, z + 0.25), 4.6, 0.7, 0.06, 0); [-2, 0, 2].forEach(function (d) { box('m2Black', V(s * 4.1 + d, yS + 0.22, z), 0.06, 0.44, 0.44, 0); }); });
+  for (i = 0; i < 4; i++) [-1, 1].forEach(function (s) { var z = 4.8 - i * 2.1; [-1.0, 1.0].forEach(function (d) { xprop('bench', s * 4.1 + d, yS, z, Math.PI, 1); }); });      /* pews: free benches, two to a row, facing the altar */
   /* his seat and altar at the north end, straight under the idol; banners and candles round it; gold hand prints on the walls */
   box('m2Stone', V(0, yS + 0.3, -6.3), 4.4, 0.6, 2.6, 0); box('m2Stone', V(0, yS + 0.9, -6.9), 1.8, 0.6, 1.0, 0); box('m2Stone', V(0, yS + 1.9, -7.4), 1.8, 2.4, 0.4, 0);
   box('m2Gold', V(0, yS + 3.2, -7.45), 1.2, 0.12, 0.3, 0);
@@ -213,7 +240,7 @@ function m2Shrine() {
 
 /* ---------------- building it all ---------------- */
 function m2Build(world) {
-  EX.world = world; FOG.uFogC.value.setRGB(0.012, 0.013, 0.016); FOG.uFogD.value = 0.035; M2SPAWNS.length = 0;
+  EX.world = world; FOG.uFogC.value.setRGB(0.012, 0.013, 0.016); FOG.uFogD.value = 0.022; M2SPAWNS.length = 0;
   world.add(new THREE.HemisphereLight(0xaab0b8, 0x40403e, 0.55)); var key = new THREE.DirectionalLight(0xfff0dc, 0.22); key.position.set(1, 5, 2); world.add(key);      /* what lights your own ape: the rooms' lamps are drawn by the room shader, which the ape doesn't use */
   m2zone(L2.hall, m2Hall);
   m2zone(L2.ringN, function () { m2RingSide('n'); }); m2zone(L2.ringS, function () { m2RingSide('s'); });
@@ -224,7 +251,9 @@ function m2Build(world) {
   m2zone(L2.stA, function () { m2Stairs(-1); }); m2zone(L2.stB, function () { m2Stairs(1); });
   m2zone(L2.garW, function () { m2Garage(-1); }); m2zone(L2.garE, function () { m2Garage(1); });
   m2zone(L2.vault, m2Vault); m2zone(L2.shaft, m2Shaft); m2zone(L2.shr, m2Shrine);
+  m2zone(L2.warren || (L2.warren = lightSet([0.085, 0.09, 0.1], [0.05, 0.053, 0.06])), m2Warren);
   M2SPAWNS.forEach(function (s) { s.p.multiplyScalar(M2S); });
+  m2PlaceCrates();
 }
 var M2_SPOTS = {
   hall: { pos: V(-2.4, 1.1, 9.2), at: V(0.2, 4.4, 0) }, ring: { pos: V(-13.75, 1.1, 10.5), at: V(-13.75, 1.0, -8) },
@@ -233,7 +262,9 @@ var M2_SPOTS = {
   servers: { pos: V(16.5, 1.2, -2.8), at: V(30, 1.2, -2.6) }, control: { pos: V(27, 1.2, -9.8), at: V(30, 1.2, -16.5) },
   offices: { pos: V(0, 1.1, 14), at: V(0, 1.0, 32) }, stairs: { pos: V(-20, 1.1, 14.6), at: V(-24, -2.5, 19) },
   garage: { pos: V(-17.5, M2Y.gar + 1.2, 11.5), at: V(6, M2Y.gar + 0.8, 26) }, vault: { pos: V(20, M2Y.gar + 1.2, 29), at: V(30, M2Y.gar + 0.6, 29) },
-  shrine: { pos: V(0, M2Y.shr + 1.2, 7.4), at: V(0, M2Y.shr + 1.6, -6) }
+  shrine: { pos: V(0, M2Y.shr + 1.2, 7.4), at: V(0, M2Y.shr + 1.6, -6) },
+  cameras: { pos: V(7.2, 1.45, 29.8), at: V(6, 1.5, 33) },
+  backrooms: { pos: V(21.0, 1.2, -17.8), at: V(26.5, 0.9, -20.5) }
 };
 Object.keys(M2_SPOTS).forEach(function (k) { M2_SPOTS[k].pos.multiplyScalar(M2S); M2_SPOTS[k].at.multiplyScalar(M2S); });      /* the look test sees from about an ape's eye height */
 /* the page: on a phone a look test from fixed spots; in a headset you start at a random spawn (?spawn=N picks one) */
@@ -246,8 +277,109 @@ if (typeof XRG !== 'undefined') {
   XRG.spawn = { pos: V(-21.5 * M2S, 0, 2.5 * M2S), yaw: -Math.PI / 2 };
   XRG.minY = -13 * M2S;                                             /* the shrine is ten metres down: only below it are you lost */
 }
-function pgStep() {}                                          /* no guns on this map yet; the ape's hands still call it */
-function propsStep(dt) { pgStep(dt); }                        /* the headset's own loop calls this every frame (the ape takes it over) */
+/* ---- guns and crates: the base plate's guns, loaded once as patterns out of sight under the map, and real crates in the rooms you can open ---- */
+/* which rooms can be seen from which (rays between points an ape could stand at, worked out by src/pvs.js; run it again whenever the rooms change) */
+var M2PVS = [[0,1,2,3,4,5,6,7,8,10,11,12,13,14,15,21,22,25,26,27,29,33],[0,1,2,3,4,7,8,10,11,22,25,26],[0,1,2,3,4,12,13,14,15,22,28],[0,1,2,3,4,5,6,7,8,10,11,12,14,22,25],[0,1,2,3,4,8,9,11,13,14,15,22,27],[0,3,5,6,7,10,11,12,13,21,22,23,25,26,27,33],[0,3,5,6,7,10,11,12,13,14,21,22,23,24,25,26,27,33],[0,1,3,5,6,7,10,11,12,13,21,22,25,26,27,33],[0,1,3,4,8,15,26],[4,9,10,26,27],[0,1,3,5,6,7,9,10,11,12,13,14,21,22,25,26,27,33],[0,1,3,4,5,6,7,10,11,12,13,14,21,22,25,26,27,33],[0,2,3,5,6,7,10,11,12,13,14,15,21,22,25,26,27,28,29,33],[0,2,4,5,6,7,10,11,12,13,14,15,21,22,25,26,27,29,33],[0,2,3,4,6,10,11,12,13,14,15,16,22,27,30],[0,2,4,8,12,13,14,15,17,18,31],[14,16,17,18,19,30,31,32],[15,16,17,18,19,30,31,32],[15,16,17,18,30,32],[16,17,19,20],[19,20],[0,5,6,7,10,11,12,13,21,22,25,26,27,33],[0,1,2,3,4,5,6,7,10,11,12,13,14,21,22,25,26,27,29,33],[5,6,23],[6,24],[0,1,3,5,6,7,10,11,12,13,21,22,25,26,27,33],[0,1,5,6,7,8,9,10,11,12,13,21,22,25,26,27,33],[0,4,5,6,7,9,10,11,12,13,14,21,22,25,26,27,33],[2,12,28,29],[0,12,13,22,28,29],[14,16,17,18,30,31,32],[15,16,17,30,31,32],[16,17,18,30,31,32],[0,5,6,7,10,11,12,13,21,22,25,26,27,33]];
+var M2CRATES = [];
+function m2Crate(x, y, z, ry, big) { M2CRATES.push({ x: x * M2S, y: y * M2S, z: z * M2S, ry: ry, big: !!big, set: M2ZONE }); }      /* noted with its room; built once every wall stands */
+function m2PlaceCrates() {                                    /* each crate turned so its front (the edge you lift) faces open floor, built with its own room's lamps */
+  if (!M2CRATES.length || typeof buildCollision !== 'function') return;
+  buildCollision(EX.world);
+  var groups = [];
+  M2CRATES.forEach(function (c) {
+    var S = CR_SIZE[c.big ? 'big' : 'small'];
+    function open(r) { var ca = Math.cos(r), sa = Math.sin(r), n = 0; [0.55, 1.0].forEach(function (dv) { [-0.35, 0, 0.35].forEach(function (u) { var px = c.x + u * S.L * ca + (S.W / 2 + dv) * sa, pz = c.z - u * S.L * sa + (S.W / 2 + dv) * ca; if (!nearest(px, c.y + 0.35, pz, 0.22).hit) n++; }); }); return n; }
+    var ry = open(c.ry + Math.PI) > open(c.ry) ? c.ry + Math.PI : c.ry, g = groups.filter(function (q) { return q.set === c.set; })[0];
+    if (!g) { g = { set: c.set, list: [] }; groups.push(g); }
+    g.list.push([c.x, c.z, ry, c.big ? 'big' : 'small', c.y]);
+  });
+  groups.forEach(function (g) { m2zone(g.set, function () { g.list.forEach(function (c) { crBuild(c[0], c[1], c[2], c[3], false, c[4]); }); }); });
+  XRG.col = null;                                             /* walls again, with the crates, when the headset comes on */
+}
+function m2Guns() {
+  PG.noRange = true; pgProps();
+  PLATE_GUNS.forEach(function (def, i) { pgMakeGun(def, -400 + i * 2.5, -40, -400); });      /* the patterns the crates' guns and magazines are copied from, far out of sight */
+  CR.lost = function (p) { return p.y < -14 || Math.abs(p.x) > 90 || Math.abs(p.z) > 90; };
+}
+/* a bullet stops at the first wall, floor or crate it meets: a walk through the walls' grid, cell by cell, testing each triangle once */
+var M2R = { o: V(0, 0, 0), e1: V(0, 0, 0), e2: V(0, 0, 0), p: V(0, 0, 0), q: V(0, 0, 0), t: V(0, 0, 0) };
+function m2Ray(o, d, maxT) {
+  var c = XRG.col; if (!c) return maxT;
+  c.stamp++; if (c.stamp > 2000000000) { c.seen.fill(0); c.stamp = 1; }
+  var ix = Math.floor(o.x / CELL), iy = Math.floor(o.y / CELL), iz = Math.floor(o.z / CELL), sx = d.x > 0 ? 1 : -1, sy = d.y > 0 ? 1 : -1, sz = d.z > 0 ? 1 : -1;
+  var tdx = Math.abs(CELL / (d.x || 1e-9)), tdy = Math.abs(CELL / (d.y || 1e-9)), tdz = Math.abs(CELL / (d.z || 1e-9));
+  var tx = ((sx > 0 ? ix + 1 : ix) * CELL - o.x) / (d.x || 1e-9), ty = ((sy > 0 ? iy + 1 : iy) * CELL - o.y) / (d.y || 1e-9), tz = ((sz > 0 ? iz + 1 : iz) * CELL - o.z) / (d.z || 1e-9);
+  var best = maxT, T = c.tri, tEnter = 0, guard = 0;
+  while (tEnter < best && guard++ < 2000) {
+    var cell = c.cells.get(cellKey(ix, iy, iz));
+    if (cell) for (var j = cell[0]; j < cell[0] + cell[1]; j++) {
+      var t9 = c.items[j]; if (c.seen[t9] === c.stamp) continue; c.seen[t9] = c.stamp; var b = t9 * 9;
+      M2R.e1.set(T[b + 3] - T[b], T[b + 4] - T[b + 1], T[b + 5] - T[b + 2]); M2R.e2.set(T[b + 6] - T[b], T[b + 7] - T[b + 1], T[b + 8] - T[b + 2]);
+      M2R.p.crossVectors(d, M2R.e2); var det = M2R.e1.dot(M2R.p); if (Math.abs(det) < 1e-10) continue;
+      M2R.t.set(o.x - T[b], o.y - T[b + 1], o.z - T[b + 2]); var u = M2R.t.dot(M2R.p) / det; if (u < 0 || u > 1) continue;
+      M2R.q.crossVectors(M2R.t, M2R.e1); var v = d.dot(M2R.q) / det; if (v < 0 || u + v > 1) continue;
+      var tt = M2R.e2.dot(M2R.q) / det; if (tt > 1e-4 && tt < best) best = tt;
+    }
+    if (tx < ty && tx < tz) { tEnter = tx; tx += tdx; ix += sx; } else if (ty < tz) { tEnter = ty; ty += tdy; iy += sy; } else { tEnter = tz; tz += tdz; iz += sz; }
+  }
+  return best;
+}
+function pgHit(o, d, def, trace) {                            /* Sanctum: no targets yet, but shots stop at walls, floors and closed crates */
+  var best = m2Ray(o, d, 140);
+  for (var i = 0; i < CR.list.length; i++) { var c = CR.list[i]; if (c.a > 0.02) continue; var l = crL(c, o.x, o.z), dl = [d.x * c.ca - d.z * c.sa, d.x * c.sa + d.z * c.ca], t0 = 0, t1 = best, lo = [-c.LL / 2, c.y0, -c.LW / 2], hi = [c.LL / 2, c.y0 + c.Hb + c.Hl, c.LW / 2], org = [l[0], o.y, l[1]], dir = [dl[0], d.y, dl[1]], k, ok = true;
+    for (k = 0; k < 3 && ok; k++) { if (Math.abs(dir[k]) < 1e-9) { if (org[k] < lo[k] || org[k] > hi[k]) ok = false; continue; } var a1 = (lo[k] - org[k]) / dir[k], a2 = (hi[k] - org[k]) / dir[k]; t0 = Math.max(t0, Math.min(a1, a2)); t1 = Math.min(t1, Math.max(a1, a2)); if (t0 > t1) ok = false; }
+    if (ok && t0 > 1e-4 && t0 < best) best = t0; }
+  pgV4.copy(o).addScaledVector(d, best);
+  if (trace) pgTrace(o, pgV4);
+}
+/* ---- the security room's six screens: live pictures from cameras round the map, a few frames a second like real CCTV, only while you're near them ---- */
+var M2FEED = { rt: null, cams: [], i: 0, n: 0, at: V(6, 1.5, 31.5), mat: null, t: 0 };
+var M2FEED_SPOTS = [['CAM 1  IDOL HALL', [7.5, 5.2, 7.5], [0, 1.2, 0]], ['CAM 2  LOBBY', [-15.5, 3.0, -7.5], [-24, 0.6, 1]], ['CAM 3  STORAGE', [-18.5, 3.0, -12.5], [-27, 0.4, -22]],
+  ['CAM 4  SERVERS', [16.8, 3.0, -1.6], [28, 0.4, -3.2]], ['CAM 5  GARAGE', [-19.5, -2.0, 10.5], [2, -5, 24]], ['CAM 6  OFFICES', [0.5, 3.0, 13.4], [0, 0.4, 30]]];
+function m2Feeds() {
+  var W = 256, H = 112, cv = document.createElement('canvas'), g; cv.width = 768; cv.height = 224; g = cv.getContext('2d');
+  M2FEED.rt = new THREE.WebGLRenderTarget(W * 3, H * 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+  M2FEED_SPOTS.forEach(function (s, k) {
+    var c = new THREE.PerspectiveCamera(72, W / H, 0.1, 60); c.position.set(s[1][0] * M2S, s[1][1] * M2S, s[1][2] * M2S); c.lookAt(s[2][0] * M2S, s[2][1] * M2S, s[2][2] * M2S); c.updateMatrixWorld(true);
+    var tx = k % 3, ty = 1 - Math.floor(k / 3); M2FEED.cams.push({ cam: c, x: tx * W, y: ty * H });
+    g.font = '600 15px "Urbanist", sans-serif'; g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(tx * W + 6, (1 - ty) * H + 6, g.measureText(s[0]).width + 30, 22);
+    g.fillStyle = '#e6ece6'; g.fillText(s[0], tx * W + 24, (1 - ty) * H + 22); g.fillStyle = '#e0322a'; g.beginPath(); g.arc(tx * W + 15, (1 - ty) * H + 17, 4, 0, 6.3); g.fill();
+  });
+  var lab = new THREE.CanvasTexture(cv); lab.minFilter = THREE.LinearFilter; lab.generateMipmaps = false;
+  M2FEED.mat = new THREE.ShaderMaterial({ uniforms: { uMap: { value: M2FEED.rt.texture }, uLab: { value: lab }, uT: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: ['uniform sampler2D uMap; uniform sampler2D uLab; uniform float uT; varying vec2 vUv;',
+      'float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
+      'void main(){ vec3 c = texture2D(uMap, vUv).rgb; float l = dot(c, vec3(0.3, 0.59, 0.11));',
+      '  vec3 col = mix(vec3(l), c, 0.35) * vec3(0.9, 1.0, 0.92) * 1.6 + 0.03;                                /* washed-out, a little green, brightened like a cheap camera */',
+      '  col *= 0.88 + 0.12 * sin(vUv.y * 900.0); col += (h(vUv * 300.0 + uT) - 0.5) * 0.06;                  /* scan lines and grain */',
+      '  vec4 L = texture2D(uLab, vUv); col = mix(col, L.rgb, L.a);',
+      '  gl_FragColor = vec4(col, 1.0); }'].join('\n') });
+  for (var i = 0; i < 3; i++) for (var j = 0; j < 2; j++) {
+    var k = (1 - j) * 3 + (2 - i), f = M2FEED.cams[k], geo = new THREE.PlaneGeometry(1.04, 0.44), uv = geo.attributes.uv;
+    for (var q = 0; q < uv.count; q++) uv.setXY(q, (f.x + uv.getX(q) * W) / (W * 3), (f.y + uv.getY(q) * H) / (H * 2));
+    var m = new THREE.Mesh(geo, M2FEED.mat); m.position.set((4.6 + i * 1.4) * M2S, (1.25 + j * 0.62) * M2S, (32.74 - 0.012) * M2S); m.rotation.y = Math.PI; m.scale.setScalar(M2S); EX.world.add(m);
+  }
+}
+function m2FeedStep(p, dt) {                                  /* one camera's picture per few frames, only with you in the room */
+  if (!M2FEED.rt || p.distanceTo(M2FEED.at) > 11) return;
+  M2FEED.t += dt; M2FEED.mat.uniforms.uT.value = M2FEED.t % 10;
+  if (++M2FEED.n % 3) return;
+  var f = M2FEED.cams[M2FEED.i = (M2FEED.i + 1) % M2FEED.cams.length], R = renderer, xrOn = R.xr.enabled, prev = R.getRenderTarget(), rt = M2FEED.rt;
+  M2VIS.at = -2; m2Cull(f.cam.position);
+  try { R.xr.enabled = false; rt.viewport.set(f.x, f.y, 256, 112); rt.scissor.set(f.x, f.y, 256, 112); rt.scissorTest = true; R.setRenderTarget(rt); R.clear(); R.render(scene, f.cam); } catch (e) { problem('cameras', e); }
+  rt.scissorTest = false; R.setRenderTarget(prev); R.xr.enabled = xrOn;
+  M2VIS.at = -2; m2Cull(p);
+}
+var M2HID = false, m2Step0 = pgStep, M2CP = V(0, 0, 0);
+pgStep = function (dt) {
+  m2Step0(dt); if (!M2HID && CR.ready) { M2HID = true; PG.guns.forEach(function (g) { if (!g.fromCrate) g.obj.visible = false; }); }      /* the patterns are never drawn */
+  var me = typeof XRG !== 'undefined' && XRG.on ? toWorld(XRG.headLocal, M2CP) : camera.position; m2Cull(me); m2FeedStep(me, dt || 0.016);
+};
+function pgFloor(x, z, y) {                                   /* Sanctum: the first solid surface straight under a falling thing */
+  if (!XRG.col) return y < -50 ? y : 0;
+  M2R.o.set(x, y + 0.05, z); var t = m2Ray(M2R.o, M2R.d || (M2R.d = V(0, -1, 0)), 40); return t >= 40 ? -100 : y + 0.05 - t;
+}
 function m2PickSpawn() {
   if (typeof XRG === 'undefined' || !M2SPAWNS.length) return;
   var q = /[?&]spawn=(\d+)/.exec(location.search), i = q ? Math.min(M2SPAWNS.length - 1, +q[1]) : Math.floor(Math.random() * M2SPAWNS.length), s = M2SPAWNS[i];
@@ -257,11 +389,12 @@ var SCENE = {
   what: 'Sanctum look test', sub: 'Underground, three levels', first: 'hall', sky: 0x020203,
   spots: M2_SPOTS,
   build: function (world, step) {
-    step('texture pack', function () { extTextures(); m2Textures(); m2SignTextures(); });
-    step('map two', function () { m2Build(world); m2PickSpawn(); });
+    step('texture pack', function () { extTextures(); m2Textures(); m2SignTextures(); plateTextures(); });
+    step('map two', function () { m2Build(world); m2PickSpawn(); m2Guns(); m2Feeds(); if (window.__m2) window.__m2.world = world; });
     this.flicker = []; useLights(ARENA_LIGHTS);
     return [];
   },
-  frame: function (dt) { EX.t += dt || 0.016; camera.far = 150; camera.updateProjectionMatrix(); }
+  frame: function (dt) { EX.t += dt || 0.016; camera.far = 150; camera.updateProjectionMatrix(); pgStep(dt || 0.016); }
 };
-if (window.__manual || window.__xrtest) window.__ext = { EX: EX, renderer: renderer, scene: scene, spawns: M2SPAWNS, S: M2S };
+if (window.__manual || window.__xrtest) window.__m2 = { zones: M2ZONES, ray: m2Ray, nearest: function (x, y, z, r) { return nearest(x, y, z, r); }, buildCollision: buildCollision, world: null };
+if (window.__manual || window.__xrtest) { window.__ext = { EX: EX, renderer: renderer, scene: scene, spawns: M2SPAWNS, S: M2S, cr: CR, pg: PG }; window.__pg = PG; window.__pgX = typeof XRG !== 'undefined' ? XRG : null; }

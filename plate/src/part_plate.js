@@ -306,6 +306,7 @@ function pgMakeGun(def, sx, sy, sz, opt) {                  /* load one gun, fin
 function pgProps() {                                        /* the things that move or change: dummies, steel targets, tracers, damage numbers, magazines */
   var i, cv = document.createElement('canvas'), g; cv.width = 64; cv.height = 64; g = cv.getContext('2d');
   var gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.35, 'rgba(255,190,80,0.8)'); gr.addColorStop(1, 'rgba(255,120,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); PG.flashTex = new THREE.CanvasTexture(cv);
+  if (!PG.noRange) {                                          /* the range's targets (a map has none) */
   /* a plywood cut-out with a head and a body: 0.9 m wide, 1.6 m tall. The head circle and the body block are what count as hits */
   cv = document.createElement('canvas'); cv.width = 90; cv.height = 160; g = cv.getContext('2d'); g.fillStyle = '#b98a52'; g.strokeStyle = '#5f3f1f'; g.lineWidth = 3;
   g.fillRect(34, 116, 22, 44); g.strokeRect(34, 116, 22, 44);
@@ -322,6 +323,7 @@ function pgProps() {                                        /* the things that m
   [[31, '#e9e6dc'], [23, '#c2332b'], [15, '#e9e6dc'], [7, '#c2332b']].forEach(function (r) { g.fillStyle = r[1]; g.beginPath(); g.arc(32, 32, r[0], 0, 6.3); g.fill(); });
   var rings = new THREE.CanvasTexture(cv); rings.magFilter = THREE.NearestFilter;
   PG_STEEL.forEach(function (c) { var m = new THREE.Mesh(new THREE.CircleGeometry(c[3], 24), new THREE.MeshBasicMaterial({ map: rings, side: THREE.DoubleSide })); m.position.set(c[0], c[1], c[2]); EX.world.add(m); PG.steel.push({ x: c[0], y: c[1], z: c[2], r: c[3], m: m, flash: 0 }); });
+  }
   for (i = 0; i < 16; i++) { var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); var ln = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffe9a8, transparent: true })); ln.frustumCulled = false; ln.visible = false; EX.world.add(ln); PG.tracers.push({ ln: ln, t: 0 }); }
   for (i = 0; i < 10; i++) { var PL = pgLabel(128, 64), ps = pgSprite(PL, 0.5, 0.25); ps.visible = false; ps.material.depthTest = false; ps.renderOrder = 15; EX.world.add(ps); PG.pops.push({ s: ps, L: PL, t: 0 }); }
 }
@@ -464,6 +466,10 @@ function pgLetGo(h) {
 }
 /* ---- shooting ---- */
 function pgPop(p, text, col) { var i, q = PG.pops[0]; for (i = 0; i < PG.pops.length; i++) if (PG.pops[i].t <= 0) { q = PG.pops[i]; break; } pgText(q.L, text, col, 44); q.s.position.copy(p); q.s.visible = true; q.s.material.opacity = 1; q.t = 0.9; }
+function pgTrace(o, e) {                                     /* a tracer from o to e, gone in a moment */
+  var tr = PG.tracers[0], i; for (i = 0; i < PG.tracers.length; i++) if (PG.tracers[i].t <= 0) { tr = PG.tracers[i]; break; }
+  var a = tr.ln.geometry.attributes.position; a.setXYZ(0, o.x, o.y, o.z); a.setXYZ(1, e.x, e.y, e.z); a.needsUpdate = true; tr.ln.visible = true; tr.ln.material.opacity = 0.9; tr.t = 0.07;
+}
 function pgHit(o, d, def, trace) {                          /* one bullet or pellet: what does it hit first? */
   var best = 140, kind = null, what = null, head = false, t, i, x, y;
   if (d.y < -1e-4) { t = -o.y / d.y; if (t > 0 && t < best) { best = t; kind = 'ground'; } }
@@ -475,7 +481,7 @@ function pgHit(o, d, def, trace) {                          /* one bullet or pel
     for (i = 0; i < PG.steel.length; i++) { var st = PG.steel[i]; t = (st.z - o.z) / d.z; if (t <= 0 || t >= best) continue; x = o.x + d.x * t - st.x; y = o.y + d.y * t - st.y; if (x * x + y * y < st.r * st.r) { best = t; kind = 'steel'; what = st; } }
   }
   pgV4.copy(o).addScaledVector(d, best);
-  if (trace) { var tr = PG.tracers[0]; for (i = 0; i < PG.tracers.length; i++) if (PG.tracers[i].t <= 0) { tr = PG.tracers[i]; break; } var a = tr.ln.geometry.attributes.position; a.setXYZ(0, o.x, o.y, o.z); a.setXYZ(1, pgV4.x, pgV4.y, pgV4.z); a.needsUpdate = true; tr.ln.visible = true; tr.ln.material.opacity = 0.9; tr.t = 0.07; }
+  if (trace) pgTrace(o, pgV4);
   if (kind === 'steel') { what.flash = 0.12; what.m.material.color.setRGB(2, 2, 2); pgBeep(1900 + what.r * 900, 0.5, 0.22, 'sine', 1750 + what.r * 900); }
   if (kind === 'dummy') {
     var dmg = def.dmg * (head ? PG_HEAD : 1) * (1 - what.cut); what.hp = Math.max(0, what.hp - dmg); pgText(what.L, String(Math.ceil(what.hp)), what.hp > 35 ? '#ffffff' : '#ff6a4d', 36);
@@ -613,7 +619,7 @@ function pgGun(g, dt) {
     var touch = rbStep(g, dt);
     if (g.hit > 0.9 * k && (typeof XRG === 'undefined' || XRG.time - (g.hitAt || 0) > 0.12)) { g.hitAt = typeof XRG !== 'undefined' ? XRG.time : 0; pgBeep(120 + Math.random() * 50, 0.06, Math.min(0.32, 0.08 + g.hit * 0.04 / k), 'triangle', 70); }
     if (touch && g.vel.length() < 0.06 * k && g.w.length() < 0.7) { g.sleep += dt; if (g.sleep > 0.3) { g.state = 'rest'; g.vel.set(0, 0, 0); g.w.set(0, 0, 0); } } else g.sleep = 0;
-    if (Math.abs(g.obj.position.x) > 24 || g.obj.position.z > 12 || g.obj.position.z < -60 || g.obj.position.y < -2) { if (g.fromCrate) { crKill(g); return; } g.obj.position.copy(g.home); g.obj.quaternion.copy(g.homeQ); g.vel.set(0, 0, 0); g.w.set(0, 0, 0); g.state = 'rest'; }      /* thrown off the plate: back on its table */
+    if (typeof CR !== 'undefined' && CR.lost ? CR.lost(g.obj.position) : (Math.abs(g.obj.position.x) > 24 || g.obj.position.z > 12 || g.obj.position.z < -60 || g.obj.position.y < -2)) { if (g.fromCrate) { crKill(g); return; } g.obj.position.copy(g.home); g.obj.quaternion.copy(g.homeQ); g.vel.set(0, 0, 0); g.w.set(0, 0, 0); g.state = 'rest'; }      /* thrown off the plate: back on its table */
   }
 }
 function pgMags(dt) {
