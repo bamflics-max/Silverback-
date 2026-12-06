@@ -832,7 +832,9 @@ function roomMat(o) {
       uColor: { value: new T.Color(o.color === undefined ? 0xffffff : o.color) }, uMap: { value: t }, uUseMap: { value: t ? 1 : 0 },
       uRep: { value: new T.Vector2(tile ? 1 / tile[0] : 1, tile ? 1 / tile[1] : 1) }, uTexSize: { value: new T.Vector2(t ? t.userData.w : 1, t ? t.userData.h : 1) },
       uGlow: { value: o.glow || 0 }, uSnap: { value: o.snap === false ? 0 : 1 }, uCut: { value: o.cut ? 1 : 0 }, uGloss: { value: o.gloss || 0 }, uShine: { value: o.shine || 24 }, uGrime: { value: o.grime || 0 } } });
-  if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
+  /* marks on a surface sit a few millimetres proud of it and are nudged forward a fixed step. No slope term: a gorilla's eyes are so close to the ground */
+  /* that floors are always seen edge-on, and a slope-scaled nudge there is big enough to pull a mark on the far side of a wall through the wall.  */
+  if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -4; }
   ROOM_MATS.push(m);
   return m;
 }
