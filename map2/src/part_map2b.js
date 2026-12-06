@@ -240,8 +240,9 @@ Object.keys(M2_SPOTS).forEach(function (k) { M2_SPOTS[k].pos.multiplyScalar(M2S)
 if (typeof XRG !== 'undefined') {
   inStreet = function () { return true; };
   ['xShade', 'xAO', 'xStripe', 'xStain', 'xHands', 'm2Glow', 'm2Line', 'xPaintY'].forEach(function (k) { NOHIT[k] = 1; });
-  if (typeof BODY !== 'undefined') BODY.ground = 0.42;
-  if (typeof loadGround === 'function') { loadGround = function () { try { var v = parseFloat(localStorage.getItem('idolhands.ground')); XRG.groundAdj = isFinite(v) ? Math.min(0.3, Math.max(-0.25, v)) : 0; } catch (e) {} }; saveGround = function () { try { localStorage.setItem('idolhands.ground', String(XRG.groundAdj)); } catch (e) {} }; }
+  if (typeof BODY !== 'undefined') { BODY.ground = 0.34; BODY.mu = 1.0; }
+  if (typeof toast === 'function') { var m2Toast0 = toast; toast = function (l1, secs, l2) { if (/^Ground (closer|further)/.test(l1)) l2 = Math.round(Math.min(0.8, Math.max(0.22, BODY.ground + XRG.groundAdj)) * 100) + ' cm under your eyes'; m2Toast0(l1, secs, l2); }; }
+  if (typeof loadGround === 'function') { loadGround = function () { try { var v = parseFloat(localStorage.getItem('idolhands.ground3')); XRG.groundAdj = isFinite(v) ? Math.min(0.3, Math.max(-0.25, v)) : 0; } catch (e) {} }; saveGround = function () { try { localStorage.setItem('idolhands.ground3', String(XRG.groundAdj)); } catch (e) {} }; }
   XRG.spawn = { pos: V(-21.5 * M2S, 0, 2.5 * M2S), yaw: -Math.PI / 2 };
   XRG.minY = -13 * M2S;                                             /* the shrine is ten metres down: only below it are you lost */
 }
@@ -253,7 +254,7 @@ function m2PickSpawn() {
   XRG.spawn = { pos: s.p.clone(), yaw: s.yaw }; window.__m2spawn = i;
 }
 var SCENE = {
-  what: 'map two look test', sub: 'Underground, three levels', first: 'hall', sky: 0x020203,
+  what: 'Sanctum look test', sub: 'Underground, three levels', first: 'hall', sky: 0x020203,
   spots: M2_SPOTS,
   build: function (world, step) {
     step('texture pack', function () { extTextures(); m2Textures(); m2SignTextures(); });

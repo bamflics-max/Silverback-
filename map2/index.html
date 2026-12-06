@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Map two look test</title>
+<title>Sanctum look test</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Black+Ops+One&family=Sedgwick+Ave&family=Sedgwick+Ave+Display&family=New+Rocker&family=Permanent+Marker&family=Urbanist:wght@450;650&display=swap" rel="stylesheet">
@@ -80,10 +80,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<main class="stage" id="stage" aria-label="3D view of the map two look test. Drag to look around.">
+<main class="stage" id="stage" aria-label="3D view of the Sanctum look test. Drag to look around.">
   <canvas id="view"></canvas>
   <div class="shade" aria-hidden="true"></div>
-  <h1 class="logo">Map two</h1>
+  <h1 class="logo">Sanctum</h1>
   <p class="sub">Underground, three levels</p>
   <p class="hint" id="hint">Drag to look around</p>
 
@@ -5681,9 +5681,9 @@ var HW = V(0, 0, 0), BW = V(0, 0, 0), TMP = V(0, 0, 0), MOVE = V(0, 0, 0), TRAVE
 var FIRST = [V(0, 0, 0), V(0, 0, 0)];
 
 function xrDims() {                                      /* the body: Gorilla Tag's own measurements (metres as you feel them), times your size in the street */
-  var k = XRG.k, R = Math.min(0.8, Math.max(0.34, BODY.ground + XRG.groundAdj)), i;
+  var k = XRG.k, R = Math.min(0.8, Math.max(0.22, BODY.ground + XRG.groundAdj)), i;
   XRG.R = R; XRG.E = R * k; XRG.arm = 1; G = 9.8 * k;
-  XRG.D = { rHand: 0.05 * k, rHead: 0.15 * k, rBody: 0.15 * k, drop: (R - 0.15) * k, maxArm: 1.5 * k, unstick: k, velLimit: 0.4 * k, maxJump: 6.5 * k, jump: 1.1, mu: 0.6, window: 8 / 72 };
+  XRG.D = { rHand: 0.05 * k, rHead: 0.15 * k, rBody: 0.15 * k, drop: (R - 0.15) * k, maxArm: 1.5 * k, unstick: k, velLimit: 0.4 * k, maxJump: 6.5 * k, jump: 1.1, mu: BODY.mu || 0.6, window: 8 / 72 };
   if (!XRG.histT) { while (XRG.hist.length < 24) XRG.hist.push(V(0, 0, 0)); XRG.histT = []; for (i = 0; i < XRG.hist.length; i++) XRG.histT.push(0); XRG.histI = 0; }
   var s = BODY.look * k;                                 /* the gorillas standing about are what other players will look like */
   if (XRG.on) fighters.forEach(function (f) { f.root.scale.setScalar(s); });
@@ -7096,8 +7096,9 @@ Object.keys(M2_SPOTS).forEach(function (k) { M2_SPOTS[k].pos.multiplyScalar(M2S)
 if (typeof XRG !== 'undefined') {
   inStreet = function () { return true; };
   ['xShade', 'xAO', 'xStripe', 'xStain', 'xHands', 'm2Glow', 'm2Line', 'xPaintY'].forEach(function (k) { NOHIT[k] = 1; });
-  if (typeof BODY !== 'undefined') BODY.ground = 0.42;
-  if (typeof loadGround === 'function') { loadGround = function () { try { var v = parseFloat(localStorage.getItem('idolhands.ground')); XRG.groundAdj = isFinite(v) ? Math.min(0.3, Math.max(-0.25, v)) : 0; } catch (e) {} }; saveGround = function () { try { localStorage.setItem('idolhands.ground', String(XRG.groundAdj)); } catch (e) {} }; }
+  if (typeof BODY !== 'undefined') { BODY.ground = 0.34; BODY.mu = 1.0; }
+  if (typeof toast === 'function') { var m2Toast0 = toast; toast = function (l1, secs, l2) { if (/^Ground (closer|further)/.test(l1)) l2 = Math.round(Math.min(0.8, Math.max(0.22, BODY.ground + XRG.groundAdj)) * 100) + ' cm under your eyes'; m2Toast0(l1, secs, l2); }; }
+  if (typeof loadGround === 'function') { loadGround = function () { try { var v = parseFloat(localStorage.getItem('idolhands.ground3')); XRG.groundAdj = isFinite(v) ? Math.min(0.3, Math.max(-0.25, v)) : 0; } catch (e) {} }; saveGround = function () { try { localStorage.setItem('idolhands.ground3', String(XRG.groundAdj)); } catch (e) {} }; }
   XRG.spawn = { pos: V(-21.5 * M2S, 0, 2.5 * M2S), yaw: -Math.PI / 2 };
   XRG.minY = -13 * M2S;                                             /* the shrine is ten metres down: only below it are you lost */
 }
@@ -7109,7 +7110,7 @@ function m2PickSpawn() {
   XRG.spawn = { pos: s.p.clone(), yaw: s.yaw }; window.__m2spawn = i;
 }
 var SCENE = {
-  what: 'map two look test', sub: 'Underground, three levels', first: 'hall', sky: 0x020203,
+  what: 'Sanctum look test', sub: 'Underground, three levels', first: 'hall', sky: 0x020203,
   spots: M2_SPOTS,
   build: function (world, step) {
     step('texture pack', function () { extTextures(); m2Textures(); m2SignTextures(); });

@@ -6,7 +6,7 @@
    On the base plate: four crates behind where you start, and a button that closes them all and fills them again.
    Also here: the raid's four magazine slots across your chest (they replace the plate's endless pouch, his pick). */
 var CR = { list: [], items: [], gen: 0, cool: 0, magBox: {}, idolGeo: null, ready: false, vr: false };
-var CR_SIZE = { small: { L: 1.0, H: 0.45, W: 0.5 }, big: { L: 1.7, H: 0.6, W: 0.66 } }, CR_T = 0.03, CR_FL = 0.05;      /* a big one fits the AWP, a small one the MP5 */
+var CR_SIZE = { small: { L: 1.0, H: 0.4, W: 0.5 }, big: { L: 1.7, H: 0.52, W: 0.66 } }, CR_T = 0.03, CR_FL = 0.05;      /* a big one fits the AWP, a small one the MP5 */
 var CR_SMALL = [['g17', 30], ['revolver', 18], ['deagle', 10], ['uzi', 16], ['mac10', 16], ['mp5', 12], ['vector', 8]];
 var CR_BIG = [['ak47', 22], ['m4', 22], ['aug', 14], ['pump', 18], ['dbl', 14], ['aa12', 6], ['awp', 4], ['m249', 4]];
 var CR_IDOL = [['wood', 70], ['stone', 25], ['jade', 4], ['gold', 1]];
@@ -20,7 +20,7 @@ function crOpen(c) { return c.a > 0.5; }
 
 /* ---- the crate: an open-topped body that stays put (you can stand on its rim, reach inside), and a lid on a hinge along its back edge ---- */
 function crBuild(x, z, ry, size, peek) {
-  var S = CR_SIZE[size], L = S.L, W = S.W, Hb = S.H * 0.7, Hl = S.H * 0.3, t = CR_T, fl = CR_FL;
+  var S = CR_SIZE[size], L = S.L, W = S.W, Hb = S.H * 0.7, Hl = S.H * 0.3, t = CR_T, fl = Math.max(CR_FL, Hb * 0.55);      /* the loot sits on packing near the rim: you reach in, you don't climb in (Dec 6 playtest) */
   var c = { x: x, z: z, ry: ry, ca: Math.cos(ry), sa: Math.sin(ry), size: size, L: L, W: W, Hb: Hb, Hl: Hl, floor: fl, open: false, a: 0, va: 0, hand: null, things: [], peek: !!peek, gen: 0, rollAt: 0 };
   function P(u, y, v) { return crW(c, u, y, v); }
   shadowF(x, z, L + 0.5, W + 0.5, ry, 0);

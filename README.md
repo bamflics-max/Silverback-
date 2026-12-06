@@ -64,9 +64,11 @@ A flat test ground for Idol Hands' guns: **https://bamflics-max.github.io/Silver
 
 **Crates.** Four army crates stand behind where you start (two big, two small). Squeeze grip on the front edge of a lid and lift it; let go once it's well up and it swings back and stays open, so a looted crate shows from across a room. Inside lies the real thing: a gun comes loaded with a spare magazine (or shells) beside it, plus magazines and medkits, and 1 crate in 15 holds an idol (wood, stone, jade or gold). About 1 crate in 6 is empty. Small crates hold pistols and SMGs, big ones a rifle, shotgun, sniper or LMG. Hit the red **Restock** button behind the crates to shut and refill them all. (Medkits don't heal yet: there's no health to heal.)
 
-## Map two (Idol Hands)
+**Feel (Dec 6).** On the plate, Sanctum and the camp you sit lower than before: the ground is 34 cm under your eyes (it was 42), so normal swings reach it, and the ground grips harder after a push. Your old ground setting is dropped. In VR, push the left stick up or down to move the ground further or closer; the popup says how far under your eyes it is. Crates are lower and their loot sits near the rim, so you reach in instead of climbing in.
 
-The redone first map: **https://bamflics-max.github.io/Silverback-/map2/**, then **Enter VR**. Three levels underground; you start at a random spawn each time (add `?spawn=0` to `10` to pick one). No guns on it yet: it is for walking, climbing and judging the layout. On a phone it is a look test from fixed spots. Built from `map2/src/` (its own texture pack, then the rooms) on top of the shared map pieces; credits in `map2/CREDITS.md`.
+## Sanctum (map two, Idol Hands)
+
+The redone first map, now called Sanctum: **https://bamflics-max.github.io/Silverback-/map2/**, then **Enter VR**. Three levels underground; you start at a random spawn each time (add `?spawn=0` to `10` to pick one). No guns on it yet: it is for walking, climbing and judging the layout. On a phone it is a look test from fixed spots. Built from `map2/src/` (its own texture pack, then the rooms) on top of the shared map pieces; credits in `map2/CREDITS.md`.
 
 ## How it's made
 

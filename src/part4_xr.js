@@ -24,9 +24,9 @@ var HW = V(0, 0, 0), BW = V(0, 0, 0), TMP = V(0, 0, 0), MOVE = V(0, 0, 0), TRAVE
 var FIRST = [V(0, 0, 0), V(0, 0, 0)];
 
 function xrDims() {                                      /* the body: Gorilla Tag's own measurements (metres as you feel them), times your size in the street */
-  var k = XRG.k, R = Math.min(0.8, Math.max(0.34, BODY.ground + XRG.groundAdj)), i;
+  var k = XRG.k, R = Math.min(0.8, Math.max(0.22, BODY.ground + XRG.groundAdj)), i;
   XRG.R = R; XRG.E = R * k; XRG.arm = 1; G = 9.8 * k;
-  XRG.D = { rHand: 0.05 * k, rHead: 0.15 * k, rBody: 0.15 * k, drop: (R - 0.15) * k, maxArm: 1.5 * k, unstick: k, velLimit: 0.4 * k, maxJump: 6.5 * k, jump: 1.1, mu: 0.6, window: 8 / 72 };
+  XRG.D = { rHand: 0.05 * k, rHead: 0.15 * k, rBody: 0.15 * k, drop: (R - 0.15) * k, maxArm: 1.5 * k, unstick: k, velLimit: 0.4 * k, maxJump: 6.5 * k, jump: 1.1, mu: BODY.mu || 0.6, window: 8 / 72 };
   if (!XRG.histT) { while (XRG.hist.length < 24) XRG.hist.push(V(0, 0, 0)); XRG.histT = []; for (i = 0; i < XRG.hist.length; i++) XRG.histT.push(0); XRG.histI = 0; }
   var s = BODY.look * k;                                 /* the gorillas standing about are what other players will look like */
   if (XRG.on) fighters.forEach(function (f) { f.root.scale.setScalar(s); });
@@ -259,7 +259,7 @@ function xrStep(dt) {
   }
   /* 6. fell out of the street, or climbed over a wall: back to the elevator */
   toWorld(XRG.headLocal, HW);
-  if (HW.y < -4 || HW.y > 27 || !inStreet(HW.x, HW.z, HW.y)) { XRG.aligned = false; XRG.vel.set(0, 0, 0); toast('Back to the elevator', 2.5); }
+  if (HW.y < (XRG.minY === undefined ? -4 : XRG.minY) || HW.y > 27 || !inStreet(HW.x, HW.z, HW.y)) { XRG.aligned = false; XRG.vel.set(0, 0, 0); toast('Back to the elevator', 2.5); }
 }
 function inStreet(x, z, y) {                             /* the alley, the street, the yard; and on the headset page every roof (but never inside a building) */
   if ((x > -5.9 && x < 4.5 && z > -3.8 && z < 24.6) || (x > -8.6 && x < 40.6 && z > 23.4 && z < 36.9) || (x > 21.4 && x < 40.6 && z > 13.4 && z < 24.6)) return true;
@@ -573,6 +573,16 @@ function xrSetup(world) {
     surface: function (x, y, z) { for (var yy = y; yy > y - 1.5; yy -= 0.004) { var q = nearest(x, yy, z, 0.003); if (q.hit) return +yy.toFixed(3); } return null; },
     home: function (i) { var P = PROPS.list[i]; return { p: [P.home.p.x, P.home.p.y, P.home.p.z], base: P.baseY, type: P.type }; },
     score: function () { return PROPS.score; },
+    census: function () { var cls = {}, keys = {}, roots = fighters.map(function (f) { return f.root; }), other = {};
+      function add(c, t) { cls[c] = cls[c] || { n: 0, tris: 0 }; cls[c].n++; cls[c].tris += t; }
+      scene.traverse(function (o) { if (!o.isMesh || !o.visible) return; var g = o.geometry, t = Math.round((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1), p = o, fighter = false, me = false;
+        while (p) { if (roots.indexOf(p) >= 0) fighter = true; if (XRG.me && p === XRG.me.root) me = true; p = p.parent; }
+        if (o.userData.key) { add('bucket', t); keys[o.userData.key] = keys[o.userData.key] || { n: 0, tris: 0 }; keys[o.userData.key].n++; keys[o.userData.key].tris += t; }
+        else if (fighter) add('gorilla', t); else if (me) add('me', t);
+        else { var nm = (g.type || 'Buffer') + '/' + (o.material.type || '?') + (o.material.transparent ? '/blend' : '') + (o.isInstancedMesh ? '/inst' : ''); add('other', t); other[nm] = other[nm] || { n: 0, tris: 0 }; other[nm].n++; other[nm].tris += t; } });
+      var top = Object.keys(keys).sort(function (a, b) { return keys[b].tris - keys[a].tris; }).slice(0, 28).map(function (k) { return k + ':' + keys[k].n + 'x/' + keys[k].tris; });
+      return { cls: cls, nKeys: Object.keys(keys).length, fighters: fighters.length, top: top, other: other }; },
+    info: function () { var i = renderer.info.render, out = { calls: i.calls, tris: i.triangles, programs: renderer.info.programs.length, meshes: 0, shown: 0, sets: {} }; scene.traverse(function (o) { if (o.isMesh) { out.meshes++; if (o.visible) out.shown++; } }); [['arena', ARENA_LIGHTS], ['near', NEAR_LIGHTS], ['far', FAR_LIGHTS], ['s1', S1_LIGHTS], ['s2', S2_LIGHTS], ['roof', typeof ROOF_LIGHTS !== 'undefined' ? ROOF_LIGHTS : null]].forEach(function (e) { if (!e[1]) return; var n = 0; e[1].uni.uLC.value.forEach(function (c) { if (c.x + c.y + c.z > 0 || c.r + c.g + c.b > 0) n++; }); out.sets[e[0]] = n; }); return out; },
     call: function () { return { lit: PROPS.time < CALL.lit, said: CALL.said }; },
     press: function () { boomToggle(); return BOOM.on; }, pressCall: function () { callPress(); return PROPS.time < CALL.lit; }, playing: function () { return BOOM.el ? { paused: BOOM.el.paused, t: BOOM.el.currentTime, src: BOOM.el.src, ready: BOOM.el.readyState } : null; },
     boom: function () { return { on: BOOM.on, list: BOOM.list, at: BOOM.P && [BOOM.P.p.x, BOOM.P.p.y, BOOM.P.p.z], key: [BOOM.KP.x, BOOM.KP.y, BOOM.KP.z] }; }

@@ -6,11 +6,12 @@ var PLATE_SPOTS = { pistol: [[-0.8, 0], [0, 0], [0.8, 0]], smg: [[-0.62, -0.28],
 var PG_CUT = [0, 0.13, 0.23, 0.33, 0.43], PG_ARMOR = ['NO ARMOR', 'MK I', 'MK II', 'MK III', 'MK IV'], PG_HEAD = 2.5;      /* how much each armor Mark cuts; a headshot's multiplier */
 var PG_STEEL = [[-9, 0.95, -10, 0.3], [9, 1.0, -25, 0.4], [-1.5, 1.2, -50, 0.55]], PG_DUMZ = -12, PG_DS = 0.6;      /* the dummies are ape-sized: you are low to the ground in this game, eyes about 0.65 m up */
 /* ---- the plate's own settings ---- */
-/* The ground sits a little closer under your eyes than Gorilla Tag's 0.49 m (first playtest: normal swings didn't reach it). The left stick still moves it, the
+/* The ground sits closer under your eyes than Gorilla Tag's 0.49 m: 0.42 after the first playtest (normal swings didn't reach it), 0.34 after the Dec 6 one ("too high,
+   I still have to reach for the floor"), with the old saved setting dropped so nobody keeps a stale one. The ground rubs harder too (he found it slippery). The left stick still moves it, the
    toast says where it is, and the plate keeps its own setting (a fresh start, not the street's). Rumble can be short or long. */
-if (typeof BODY !== 'undefined') BODY.ground = 0.42;
-if (typeof loadGround === 'function') { loadGround = function () { try { var v = parseFloat(localStorage.getItem('idolhands.ground')); XRG.groundAdj = isFinite(v) ? Math.min(0.3, Math.max(-0.25, v)) : 0; } catch (e) {} }; saveGround = function () { try { localStorage.setItem('idolhands.ground', String(XRG.groundAdj)); } catch (e) {} }; }
-if (typeof toast === 'function') { var pgToast0 = toast; toast = function (l1, secs, l2) { if (/^Ground (closer|further)/.test(l1) && typeof XRG !== 'undefined') l2 = Math.round(Math.min(0.8, Math.max(0.34, BODY.ground + XRG.groundAdj)) * 100) + ' cm under your eyes'; pgToast0(l1, secs, l2); }; }
+if (typeof BODY !== 'undefined') { BODY.ground = 0.34; BODY.mu = 1.0; }
+if (typeof loadGround === 'function') { loadGround = function () { try { var v = parseFloat(localStorage.getItem('idolhands.ground3')); XRG.groundAdj = isFinite(v) ? Math.min(0.3, Math.max(-0.25, v)) : 0; } catch (e) {} }; saveGround = function () { try { localStorage.setItem('idolhands.ground3', String(XRG.groundAdj)); } catch (e) {} }; }
+if (typeof toast === 'function') { var pgToast0 = toast; toast = function (l1, secs, l2) { if (/^Ground (closer|further)/.test(l1) && typeof XRG !== 'undefined') l2 = Math.round(Math.min(0.8, Math.max(0.22, BODY.ground + XRG.groundAdj)) * 100) + ' cm under your eyes'; pgToast0(l1, secs, l2); }; }
 if (typeof buzz === 'function') buzz = function (h, amount, ms) { try { var gp = h && h.src && h.src.gamepad, a = gp && gp.hapticActuators && gp.hapticActuators[0]; if (a && a.pulse) a.pulse(Math.min(1, amount), ms || 28); } catch (e) {} };
 /* How each gun feels to fire: kick (radians the muzzle climbs), push (metres it shoves back into your hand), rec (how fast it settles), yaw (sideways jump),
    the rumble (strength, ms), flash size and time, loudness, a low boom under heavy guns (thump) and the range answering back (echo). */
