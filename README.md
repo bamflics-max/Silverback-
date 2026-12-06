@@ -70,6 +70,10 @@ A flat test ground for Idol Hands' guns: **https://bamflics-max.github.io/Silver
 
 The redone first map, now called Sanctum: **https://bamflics-max.github.io/Silverback-/map2/**, then **Enter VR**. Three levels underground; you start at a random spawn each time (add `?spawn=0` to `10` to pick one). No guns on it yet: it is for walking, climbing and judging the layout. On a phone it is a look test from fixed spots. Built from `map2/src/` (its own texture pack, then the rooms) on top of the shared map pieces; credits in `map2/CREDITS.md`.
 
+## Camp (Idol Hands)
+
+Idol Hands' home base: **https://bamflics-max.github.io/Silverback-/camp/**, then **Enter VR**. A two-floor wooden treehouse in a thick forest under a blue sky. You arrive downstairs, facing the camp board on the tree's trunk (level, XP, coins, settings), with three loadout racks, the storage trunk, the idol shelf and the leaderboard (coins, kills, rarest idol) around the room, plus the squad table, a dartboard and the Keeper's wanted poster. The trading post is the camp's shop: a market stall on the porch, its skins and gear hung on the wall behind it, where you'll sell loot and buy things alone or with friends; trading with other players is a separate thing still to come. Upstairs there's a couch, a radio and strings of flags, and each map has a window with a picture of it: jump through **Sanctum**'s onto the balcony (lit with string lights), grab its zipline bar, and the squad leaves in 5 seconds (the other two windows are boarded up until their maps exist). Drop off the porch and you land on the forest floor, by a campfire with log seats, a tent and a tire swing: climb the trees (you can stand on their crowns) or take the ladder back up. Wander too far and you're back in the treehouse. The boards, racks, trunk and shop are only looks for now. Built from `camp/src/`; credits in `camp/CREDITS.md`.
+
 ## How it's made
 
 - three.js r128 and WebXR, in one page (`index.html`) with no build tools needed to play.
