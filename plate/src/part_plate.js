@@ -269,7 +269,7 @@ function pgAddSight(gun) {                                   /* the dot only lig
   } else { lift = gun.def.id === 'dbl' ? 0.006 : 0; pane = pgDotPane(new THREE.CircleGeometry(0.014, 24)); }
   grp.add(pane); grp.scale.setScalar(k); grp.position.set(S[0] * k, (S[1] + lift) * k, S[2] * k); gun.obj.add(grp); gun.dot = pane; gun.optic = grp;
 }
-function pgMakeGun(def, sx, sy, sz) {                       /* load one gun, find its handle, size it, and lay it on its table */
+function pgMakeGun(def, sx, sy, sz, opt) {                  /* load one gun, find its handle, size it, and lay it on its table (or, with opt, in a crate) */
   new THREE.GLTFLoader().parse(b64buf(def.b64), '', function (res) {
     var top = res.scene, b, s;
     top.traverse(function (m) {
@@ -292,13 +292,14 @@ function pgMakeGun(def, sx, sy, sz) {                       /* load one gun, fin
       w: new THREE.Vector3(), wHeld: new THREE.Vector3(), qPrev: new THREE.Quaternion(), sleep: 0, hit: 0 };
     if (gun.fore) gun.foreInv = new THREE.Quaternion().setFromUnitVectors(PG_F, pgV1.copy(gun.fore).normalize()).invert();
     pgSplitMag(gun, obj);
-    obj.quaternion.setFromAxisAngle(PG_Y, Math.PI / 2).multiply(PG_FLAT);                                      /* on the table: barrel to the left, top away from you */
+    obj.quaternion.setFromAxisAngle(PG_Y, Math.PI / 2 + (opt ? opt.ry : 0)).multiply(PG_FLAT);                 /* on the table: barrel to the left, top away from you */
     pgV1.copy(gun.mid).applyQuaternion(obj.quaternion); obj.position.set(sx - pgV1.x, sy + gun.thick / 2 + 0.003, sz - pgV1.z); gun.home.copy(obj.position); gun.homeQ.copy(obj.quaternion);
     var fl = new THREE.Mesh(new THREE.PlaneGeometry(0.17 * PG.k, 0.17 * PG.k), new THREE.MeshBasicMaterial({ map: PG.flashTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     fl.position.copy(gun.muz); fl.position.z -= 0.05 * PG.k; fl.visible = false; obj.add(fl); gun.flash = fl;
     gun.ammoL = pgLabel(96, 48); gun.ammoS = pgSprite(gun.ammoL, 0.075 * PG.k, 0.0375 * PG.k); gun.ammoS.position.set(0, gun.top + 0.035 * PG.k, 0.035 * PG.k); gun.ammoS.visible = false; obj.add(gun.ammoS); pgAmmo(gun);
     pgAddScope(gun); pgAddSight(gun);
-    EX.world.add(obj); PG.guns.push(gun); gun.spot = [sx, sy, sz]; pgBuildBin(gun);
+    if (opt) { if (opt.dead && opt.dead()) return; gun.fromCrate = true; gun.inCrate = opt.crate; opt.crate.things.push(gun); }      /* (a crate restocked before this one finished loading: dropped) */
+    EX.world.add(obj); PG.guns.push(gun); if (!opt) { gun.spot = [sx, sy, sz]; pgBuildBin(gun); }
   }, function (e) { problem('gun ' + def.id, e); });
 }
 function pgProps() {                                        /* the things that move or change: dummies, steel targets, tracers, damage numbers, magazines */
@@ -335,11 +336,12 @@ function pgHint(key, l1, l2) { if (PG.hint[key] || typeof toast !== 'function') 
 /* Where things go on you, from your eyes (metres as you feel them: forward, down, right): the sling across your chest for a long gun, a holster on your
    right side for a pistol, and the magazine pouch high on the left of your chest. A gun only goes in when you let go of it on its outline. */
 var PG_SLOT = { chest: { f: 0.13, d: 0.25, r: 0 }, hip: { f: 0.06, d: 0.26, r: 0.16 }, pouch: { f: 0.1, d: 0.17, r: -0.1 } }, PG_STOW = { chest: 0.16, hip: 0.13 };
+var PG_SLOTS = [-0.11, -0.037, 0.037, 0.11].map(function (r) { return { f: 0.11, d: 0.2, r: r }; });      /* the raid's four magazine slots, in a row across your chest: out of sight until you look down, and high enough that reaching for one never touches the ground */
 function pgAnchors() {                                      /* your chest, your right side and your pouch, in the world */
   toWorld(XRG.headLocal, pgV1); pgV2.set(0, 0, -1).applyQuaternion(XRG.headQ).applyAxisAngle(PG_Y, XRG.yaw); pgV2.y = 0; if (pgV2.lengthSq() < 1e-4) pgV2.set(0, 0, -1); pgV2.normalize();
-  var A = PG.anchors, k = PG.k; A.yaw = Math.atan2(-pgV2.x, -pgV2.z); if (!A.pouch) A.pouch = new THREE.Vector3();
+  var A = PG.anchors, k = PG.k; A.yaw = Math.atan2(-pgV2.x, -pgV2.z); if (!A.pouch) A.pouch = new THREE.Vector3(); if (!A.slots) A.slots = PG_SLOTS.map(function () { return new THREE.Vector3(); });
   function put(out, S) { out.set(pgV1.x + pgV2.x * S.f * k - pgV2.z * S.r * k, pgV1.y - S.d * k, pgV1.z + pgV2.z * S.f * k + pgV2.x * S.r * k); }
-  put(A.chest, PG_SLOT.chest); put(A.hip, PG_SLOT.hip); put(A.pouch, PG_SLOT.pouch);
+  put(A.chest, PG_SLOT.chest); put(A.hip, PG_SLOT.hip); put(A.pouch, PG_SLOT.pouch); PG_SLOTS.forEach(function (S, i) { put(A.slots[i], S); }); pgRigSlots(A);      /* with your ape's body showing, the slots sit on its chest */
 }
 function pgStowPose(g, slot, outP, outQ) {                  /* how a gun hangs in a slot */
   var A = PG.anchors;
@@ -383,7 +385,6 @@ function pgGhosts() {                                        /* small outlines: 
     var g = H[i].pgGun; if (!g || g.state !== 'held') continue;
     var slot = pgSlotOf(g), full = slot === 'hip' ? PG.hip : PG.chest, d = pgSlotDist(g, H[i], slot), y = slot === 'hip' ? H[i].cur.y : pgPoint(g, g.mid, pgV5).y;
     if (!full && (down || (d < 0.3 * k && y < eyeY - 0.12 * k))) { want[slot] = g; hot[slot] = d < PG_STOW[slot] * k; }
-    var o = H[1 - i]; if (!o.pgGun && !o.pgMag && !o.pgSup && pgNeeds(g) && o.cur.distanceTo(A.pouch) < 0.13 * k) pouchHot = true;
   }
   if (down) { if (!want.chest && !PG.chest) want.chest = PG.guns.find(function (q) { return q.def.id === 'ak47'; }) || null; if (!want.hip && !PG.hip) want.hip = PG.guns.find(function (q) { return q.def.id === 'g17'; }) || null; }
   ['chest', 'hip'].forEach(function (slot) {
@@ -391,13 +392,13 @@ function pgGhosts() {                                        /* small outlines: 
     var gh = pgGhostOf(g, 'ghost'), sc = pgGhostScale(g); pgGhostPose(g, slot, sc, ghP, ghQ); gh.position.copy(ghP); gh.quaternion.copy(ghQ); gh.scale.setScalar(sc);
     var mat = hot[slot] ? PG.ghostHot : PG.ghostDim; gh.traverse(function (m) { if (m.isMesh) m.material = mat; }); pgShow(slot, gh);
   });
-  var P = pgPouch(); P.position.copy(A.pouch); P.quaternion.setFromAxisAngle(PG_Y, A.yaw); P.userData.cloth.color.setHex(pouchHot ? 0x5fd27f : 0x4f5a36);
+  pgSlotsDraw(down);
 }
 function pgAim(h, out) { out.setFromAxisAngle(PG_Y, XRG.yaw); if (h.rayOk) out.multiply(h.rayQ); else out.multiply(h.q).multiply(PG_TILT); return out; }      /* which way that hand points */
 function pgPoint(g, p, out) { return out.copy(p).applyQuaternion(g.obj.quaternion).add(g.obj.position); }
 function pgFloor(x, z, y) { var t, i; for (i = 0; i < PLATE_TABLES.length; i++) { t = PLATE_TABLES[i]; if (Math.abs(x - t.x) < 1.32 && Math.abs(z) < 0.64 && y > PG.top - 0.2) return PG.top; } return 0; }
 /* ---- picking up, carrying, letting go ---- */
-function pgTake(h, g) { if (g.ghost) g.ghost.visible = false; g.state = 'held'; g.hand = h; g.sup = null; h.pgGun = g; g.trig = true; g.rel = true; g.kick = g.kickY = g.push = 0; g.qPrev.copy(g.obj.quaternion); g.wHeld.set(0, 0, 0); PG.hint.start = 1; buzz(h, 0.5); pgBeep(240, 0.04, 0.2, 'triangle'); pgHint('take', 'Trigger fires', 'Let go of grip to drop it. To carry it, let go on its outline: chest for long guns, right side for pistols.'); }
+function pgTake(h, g) { g.inCrate = null; if (g.ghost) g.ghost.visible = false; g.state = 'held'; g.hand = h; g.sup = null; h.pgGun = g; g.trig = true; g.rel = true; g.kick = g.kickY = g.push = 0; g.qPrev.copy(g.obj.quaternion); g.wHeld.set(0, 0, 0); PG.hint.start = 1; buzz(h, 0.5); pgBeep(240, 0.04, 0.2, 'triangle'); pgHint('take', 'Trigger fires', 'Let go of grip to drop it. To carry it, let go on its outline: chest for long guns, right side for pistols.'); }
 /* ---- magazines: each gun's own, carrying whatever rounds they still hold; one in a hand at a time; spares from the pouch on your chest (it never runs out on the plate) or the bin beside each gun; at most six lying about ---- */
 PG.mags = []; PG.pouchN = 4; PG.pouchS = 12; PG.infinite = true; PG.said = {}; PG.reloads = 0;      /* on the plate the pouch never runs out */
 function pgSay(key, l1, l2) { var t = typeof XRG !== 'undefined' ? XRG.time : 0; if (PG.said[key] && t - PG.said[key] < 4) return; PG.said[key] = t; toast(l1, 2.5, l2); }
@@ -408,7 +409,7 @@ function pgMakeMag(g, rounds) {
   o.traverse(function (c) { if (c.name === 'round') c.visible = m.rounds > 0; });
   PG.mags.push(m); pgTidyMags(); return m;
 }
-function pgTidyMags() { var loose = PG.mags.filter(function (q) { return !q.hand; }); while (loose.length > 6) pgKillMag(loose.shift()); }
+function pgTidyMags() { var loose = PG.mags.filter(function (q) { return !q.hand && !q.inCrate && q.slot == null; }); while (loose.length > 6) pgKillMag(loose.shift()); }
 function pgHandMag(h, g, rounds) { var m = pgMakeMag(g, rounds); m.hand = h; h.pgMag = m; m.obj.position.copy(h.cur); buzz(h, 0.4); pgBeep(420, 0.03, 0.18, 'triangle'); return m; }
 function pgNewMag(h, g) {                                    /* from the pouch on your chest */
   var shell = g.magKind === 'shell';
@@ -423,13 +424,15 @@ function pgGrab(h, o) {
   if (window.__xrtest) window.__pgGrabAt = { side: h.side, cur: h.cur.toArray(), bin: PG.bins.map(function (b) { return b.box.containsPoint(h.cur); }).indexOf(true) };
   for (i = 0; i < PG.bins.length; i++) if (PG.bins[i].box.containsPoint(h.cur)) { pgHandMag(h, PG.bins[i].gun); return; }      /* the bin beside a gun: one of its magazines */
   if (g && g.magIn && g.ammo <= 0 && (g.magKind === 'cut' || g.magKind === 'pistol') && h.cur.distanceTo(pgPoint(g, g.magOff, pgV1)) < 0.09 * k) { pgPullMag(h, g); return; }
-  var dP = g && pgNeeds(g) ? h.cur.distanceTo(A.pouch) / 0.13 : 9,                                                               /* the pouch, or a carried gun: whichever the hand is nearest */
-      dC = PG.chest ? pgPoint(PG.chest, PG.chest.mid, pgV1).distanceTo(h.cur) / 0.22 : 9, dH = PG.hip ? h.cur.distanceTo(PG.hip.obj.position) / 0.17 : 9, m = Math.min(dP, dC, dH);
-  if (m < k) { if (m === dP) pgNewMag(h, g); else if (m === dC) { g = PG.chest; PG.chest = null; pgTake(h, g); } else { g = PG.hip; PG.hip = null; pgTake(h, g); } return; }
+  if (crLidGrab(h)) return;                                                                                   /* the front edge of a crate's lid */
+  var dP = 9, si = -1; PG.slots.forEach(function (S, j) { if (!S.m && !S.shells) return; var d = h.cur.distanceTo(A.slots[j]) / 0.06; if (d < dP) { dP = d; si = j; } });      /* a magazine slot, or a carried gun: whichever the hand is nearest */
+  var dC = PG.chest ? pgPoint(PG.chest, PG.chest.mid, pgV1).distanceTo(h.cur) / 0.22 : 9, dH = PG.hip ? h.cur.distanceTo(PG.hip.obj.position) / 0.17 : 9, m = Math.min(dP, dC, dH);
+  if (m < k) { if (m === dP) pgSlotTake(h, si); else if (m === dC) { g = PG.chest; PG.chest = null; pgTake(h, g); } else { g = PG.hip; PG.hip = null; pgTake(h, g); } return; }
   if (g && !g.sup && pgSupport(h, g)) return;                                                                /* a second hand on the gun, wherever it takes hold */
-  var lm = null, ld = 0.12 * k; PG.mags.forEach(function (q) { if (q.hand || !q.on) return; var d = q.obj.position.distanceTo(h.cur); if (d < ld) { ld = d; lm = q; } });
-  if (lm) { lm.hand = h; lm.armed = false; lm.rest = false; lm.sleep = 0; lm.life = 25; h.pgMag = lm; buzz(h, 0.3); return; }                                    /* a magazine lying about, with whatever it still holds */
-  PG.guns.forEach(function (c) { if (c.state !== 'rest' && c.state !== 'free') return; var d = Math.min(h.cur.distanceTo(c.obj.position), h.cur.distanceTo(pgPoint(c, c.mid, pgV1))); if (d < bd) { bd = d; best = c; } });
+  var lm = null, ld = 0.12 * k; PG.mags.forEach(function (q) { if (q.hand || !q.on || q.slot != null || (q.inCrate && !crOpen(q.inCrate))) return; var d = q.obj.position.distanceTo(h.cur); if (d < ld) { ld = d; lm = q; } });
+  if (lm) { lm.hand = h; lm.armed = false; lm.rest = false; lm.sleep = 0; lm.life = 25; lm.inCrate = null; h.pgMag = lm; buzz(h, 0.3); return; }
+  if (crItemGrab(h)) return;                                                                                  /* a medkit or an idol */                                    /* a magazine lying about, with whatever it still holds */
+  PG.guns.forEach(function (c) { if ((c.state !== 'rest' && c.state !== 'free') || (c.inCrate && !crOpen(c.inCrate))) return; var d = Math.min(h.cur.distanceTo(c.obj.position), h.cur.distanceTo(pgPoint(c, c.mid, pgV1))); if (d < bd) { bd = d; best = c; } });
   if (best && bd < 0.34 * k) pgTake(h, best);
 }
 /* Only the trigger hand snaps (round the grip). The other hand holds on wherever it touches the gun: that spot is kept in the gun's own frame, */
@@ -447,6 +450,9 @@ function pgSupport(h, g) {
 function pgLetGo(h) {
   var g = h.pgGun, k = PG.k, A = PG.anchors;
   if (h.pgSup) { h.pgSup.sup = null; h.pgSup = null; }
+  if (h.pgLid) crLidLetGo(h);
+  if (h.pgItem) crItemLetGo(h);
+  if (h.pgMag && pgSlotStore(h, h.pgMag)) return;
   if (h.pgMag) { var hm = h.pgMag; hm.hand = null; hm.vel.copy(h.pgVel); hm.w.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3); hm.life = 25; hm.rest = false; hm.sleep = 0; h.pgMag = null; pgTidyMags(); }
   if (!g) return;
   h.pgGun = null; g.hand = null; if (g.sup) { g.sup.pgSup = null; g.sup = null; } g.trig = false; g.ammoS.visible = false; g.kick = 0;
@@ -518,8 +524,8 @@ function pgEject(g) {                                         /* the magazine fa
 function pgDropMag(g) {
   if (g.magKind === 'shell' || !g.magTpl || !g.magIn) return;                                                /* shotguns load shells one by one; nothing drops out */
   pgEject(g);
-  if (g.magKind === 'loader') pgHint('mag', 'Cylinder empty', 'Grab a speedloader from the pouch on your chest (or the bin beside the gun) and push it into the cylinder.');
-  else pgHint('mag', 'Magazine out', 'Grab a fresh one from the pouch on your chest (or the bin beside the gun), then push it into the gun.');
+  if (g.magKind === 'loader') pgHint('mag', 'Cylinder empty', 'Grab a speedloader from your chest (or the bin beside the gun) and push it into the cylinder.');
+  else pgHint('mag', 'Magazine out', 'Grab one from your chest (or the bin beside the gun), then push it into the gun.');
 }
 /* ---- things that fall: a small rigid body each (gravity, spin, bounce, friction) against the plate and the table tops ---- */
 /* B needs obj (its Object3D), com (centre of mass in obj's frame), pts (the points it can touch down on, in obj's frame), inv (1 / its turning inertia
@@ -597,7 +603,7 @@ function pgGun(g, dt) {
     var trig = button(h, 0) > 0.5, rel = button(h, 4) > 0.5;
     if (trig && g.cool <= 0 && (g.def.mode === 'auto' || !g.trig)) {
       if (g.magIn && g.ammo > 0) pgShoot(g);
-      else if (!g.trig) { pgBeep(900, 0.03, 0.2, 'square'); buzz(h, 0.2); if (PG.reloads < 3) pgSay('empty', 'Empty', g.magKind === 'shell' ? 'Grab shells from the pouch on your chest and push them in one at a time.' : 'Grab a fresh magazine from the pouch on your chest and push it in. A or X drops the old one.'); }
+      else if (!g.trig) { pgBeep(900, 0.03, 0.2, 'square'); buzz(h, 0.2); if (PG.reloads < 3) pgSay('empty', 'Empty', g.magKind === 'shell' ? 'Push shells in one at a time. Keep spares on your chest.' : 'Grab a magazine from your chest and push it in. A or X drops the old one.'); }
     }
     g.trig = trig; if (rel && !g.rel && g.magIn) pgDropMag(g); g.rel = rel;
   } else if (g.state === 'stow') {
@@ -606,27 +612,27 @@ function pgGun(g, dt) {
     var touch = rbStep(g, dt);
     if (g.hit > 0.9 * k && (typeof XRG === 'undefined' || XRG.time - (g.hitAt || 0) > 0.12)) { g.hitAt = typeof XRG !== 'undefined' ? XRG.time : 0; pgBeep(120 + Math.random() * 50, 0.06, Math.min(0.32, 0.08 + g.hit * 0.04 / k), 'triangle', 70); }
     if (touch && g.vel.length() < 0.06 * k && g.w.length() < 0.7) { g.sleep += dt; if (g.sleep > 0.3) { g.state = 'rest'; g.vel.set(0, 0, 0); g.w.set(0, 0, 0); } } else g.sleep = 0;
-    if (Math.abs(g.obj.position.x) > 24 || g.obj.position.z > 12 || g.obj.position.z < -60 || g.obj.position.y < -2) { g.obj.position.copy(g.home); g.obj.quaternion.copy(g.homeQ); g.vel.set(0, 0, 0); g.w.set(0, 0, 0); g.state = 'rest'; }      /* thrown off the plate: back on its table */
+    if (Math.abs(g.obj.position.x) > 24 || g.obj.position.z > 12 || g.obj.position.z < -60 || g.obj.position.y < -2) { if (g.fromCrate) { crKill(g); return; } g.obj.position.copy(g.home); g.obj.quaternion.copy(g.homeQ); g.vel.set(0, 0, 0); g.w.set(0, 0, 0); g.state = 'rest'; }      /* thrown off the plate: back on its table */
   }
 }
 function pgMags(dt) {
   PG.mags.slice().forEach(function (m) {
-    if (!m.on) return;
+    if (!m.on || m.slot != null) return;
     if (m.hand) {
-      var h = m.hand, g = m.gun; m.obj.position.copy(h.cur); pgAim(h, m.obj.quaternion);
-      var other = XRG.hands[XRG.hands[0] === h ? 1 : 0], og = other.pgGun;
-      var dw = g && g.state === 'held' ? h.cur.distanceTo(pgPoint(g, g.well, pgV1)) : 9; if (dw > 0.2 * PG.k) m.armed = true;
-      if (m.armed && g.hand !== h && (g.magKind !== 'shell' || g.ammo < g.def.cap) && dw < 0.12 * PG.k) {      /* pushed home */
+      var h = m.hand; m.obj.position.copy(h.cur); pgAim(h, m.obj.quaternion);
+      var other = XRG.hands[XRG.hands[0] === h ? 1 : 0], og = other.pgGun, g = og && og.state === 'held' && og.well && og.def.id === m.kind ? og : null;      /* any gun of its kind, in your other hand */
+      var dw = g ? h.cur.distanceTo(pgPoint(g, g.well, pgV1)) : 9; if (dw > 0.2 * PG.k) m.armed = true;
+      if (m.armed && g && (g.magKind !== 'shell' || g.ammo < g.def.cap) && dw < 0.12 * PG.k) {      /* pushed home */
         if (g.magKind === 'shell') g.ammo++; else { if (g.magIn) pgEject(g); g.magIn = true; g.ammo = m.rounds; g.magMeshes.forEach(function (q) { q.visible = true; }); PG.reloads++; }
         pgAmmo(g); h.pgMag = null; pgKillMag(m); pgBeep(700, 0.04, 0.25, 'square', 350); buzz(h, 0.7); if (g.hand) buzz(g.hand, 0.5);
-      } else if (og && og !== g && og.state === 'held' && og.well && h.cur.distanceTo(pgPoint(og, og.well, pgV1)) < 0.1 * PG.k) pgSay('wrong', 'Wrong magazine', 'That one is for the ' + g.def.name + '. Each gun has its own; grab one from the pouch on your chest.');
+      } else if (og && !g && og.state === 'held' && og.well && h.cur.distanceTo(pgPoint(og, og.well, pgV1)) < 0.1 * PG.k) pgSay('wrong', 'Wrong magazine', 'That one is for the ' + m.gun.def.name + '. Each gun takes its own. Look in crates or its bin.');
     } else {
       if (!m.rest) {
         var touch = rbStep(m, dt);
         if (m.hit > 0.8 * PG.k) pgBeep(260 + Math.random() * 60, 0.03, 0.12, 'square', 140);
         if (touch && m.vel.length() < 0.05 * PG.k && m.w.length() < 0.8) { m.sleep += dt; if (m.sleep > 0.25) m.rest = true; } else m.sleep = 0;
       }
-      m.life -= dt; if (m.life <= 0) pgKillMag(m);
+      if (!m.inCrate) { m.life -= dt; if (m.life <= 0) pgKillMag(m); }
     }
   });
 }
@@ -639,6 +645,7 @@ function pgEffects(dt) {
   });
 }
 function pgStep(dt) {
+  crStep(dt);
   if (!PG.guns.length && !PG.tracers.length) return;
   if (!(PG.test || (typeof XRG !== 'undefined' && XRG.on))) { pgEffects(dt); return; }
   if (!PG.on) { PG.on = true; PG.onAt = typeof XRG !== 'undefined' ? XRG.time : 0; }
@@ -649,10 +656,10 @@ function pgStep(dt) {
     h = H[i]; if (!h.pgLast) { h.pgLast = h.cur.clone(); h.pgVel = new THREE.Vector3(); }
     h.pgVel.subVectors(h.cur, h.pgLast).multiplyScalar(dt > 0 ? 1 / dt : 0); h.pgLast.copy(h.cur);
     grip = h.tracked ? button(h, 1) : 0; edge = grip > 0.6 && !h.pgGrip; if (grip > 0.6) h.pgGrip = true; else if (grip < 0.3) h.pgGrip = false;
-    if (edge && !h.pgGun && !h.pgMag && !h.pgSup) pgGrab(h, H[1 - i]);
+    if (edge && !h.pgGun && !h.pgMag && !h.pgSup && !h.pgItem && !h.pgLid) pgGrab(h, H[1 - i]);
     if (!h.pgGrip) pgLetGo(h);
   }
-  PG.guns.forEach(function (g) { pgGun(g, dt); });
+  PG.guns.slice().forEach(function (g) { pgGun(g, dt); });
   pgMags(dt); pgEffects(dt); pgGhosts(); pgScopes();
 }
 /* ---- the scope you hold: when one of your eyes is behind its eyepiece, the eyepiece shows the view straight down the barrel, magnified, with the crosshair.
@@ -728,6 +735,7 @@ function plateBuild(world) {
     });
     PG_STEEL.forEach(function (c, i) { rod('xSteel', V(c[0], 0, c[2] - 0.03), V(c[0], c[1], c[2] - 0.03), 0.03, 6); panel('xDist' + i, c[0], 0.38, c[2] + 0.02, 0, 1, 0.5 + i * 0.2, 0.19 + i * 0.075); shadowF(c[0], c[2], 0.8, 0.5, 0, 0); });
     PG_ARMOR.forEach(function (s, i) { var x = -6 + i * 3; panel('xArm' + i, x, 0.1, PG_DUMZ + 0.45, 0, 1, 0.64, 0.16); shadowF(x, PG_DUMZ, 0.8, 0.35, 0, 0); });
+    crYard();                                                                                           /* the crates, behind where you start */
     addLight(V(0, 7, 3), WHITE, 0.65, 0, 0, 26, 'none'); addLight(V(0, 7, -22), WHITE, 0.6, 0, 0, 30, 'none'); addLight(V(0, 7, -48), WHITE, 0.6, 0, 0, 30, 'none');
   });
   world.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.95)); var sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(2, 6, 4); world.add(sun);
