@@ -232,6 +232,8 @@ function m2Shrine() {
   /* his seat and altar at the north end, straight under the idol; banners and candles round it; gold hand prints on the walls */
   box('m2Stone', V(0, yS + 0.3, -6.3), 4.4, 0.6, 2.6, 0); box('m2Stone', V(0, yS + 0.9, -6.9), 1.8, 0.6, 1.0, 0); box('m2Stone', V(0, yS + 1.9, -7.4), 1.8, 2.4, 0.4, 0);
   box('m2Gold', V(0, yS + 3.2, -7.45), 1.2, 0.12, 0.3, 0);
+  /* his own idol stands on a pedestal in front of his seat (part_keeper.js): lift it off and he wakes */
+  xprop('pedestal', 0, yS + 0.6, -5.4, 0, 1, null, 0.6);
   [-3.2, 3.2].forEach(function (x) { xprop('bannerW', x, yS, -7.75, 0, 1.2); xprop('candelabraT', x * 0.75, yS + 0.6, -5.6, 0, 1); });
   for (i = 0; i < 6; i++) { var cx = (i % 2 ? 1 : -1) * 7.2, cz = -4.5 + Math.floor(i / 2) * 4.5; xprop('candelabra', cx, yS, cz, Math.PI / 2, 1); bulb(cx, yS + 1.15, cz, [1.0, 0.62, 0.3], 0.55, 4.5, 0xffb060, 0.05); }
   [[-7.95, 1.6, 1, 0], [7.95, -2.4, -1, 0], [-7.95, -4.8, 1, 0], [7.95, 3.6, -1, 0]].forEach(function (h) { panel('xHands', h[0] + h[2] * 0.02, yS + 1.8, h[1], h[2], h[3], 1.2, 1.2); });
@@ -390,11 +392,12 @@ var SCENE = {
   spots: M2_SPOTS,
   build: function (world, step) {
     step('texture pack', function () { extTextures(); m2Textures(); m2SignTextures(); plateTextures(); });
-    step('map two', function () { m2Build(world); m2PickSpawn(); m2Guns(); m2Feeds(); if (window.__m2) window.__m2.world = world; });
+    step('map two', function () { m2Build(world); m2PickSpawn(); m2Guns(); m2Feeds(); if (typeof kpInit === 'function') kpInit(); if (window.__m2) window.__m2.world = world; });
     this.flicker = []; useLights(ARENA_LIGHTS);
     return [];
   },
   frame: function (dt) { EX.t += dt || 0.016; camera.far = 150; camera.updateProjectionMatrix(); pgStep(dt || 0.016); }
 };
+if (window.__manual || window.__xrtest) { window.__m2at = m2ZoneAt; window.__m2pvs = M2PVS; }
 if (window.__manual || window.__xrtest) window.__m2 = { zones: M2ZONES, ray: m2Ray, nearest: function (x, y, z, r) { return nearest(x, y, z, r); }, buildCollision: buildCollision, world: null };
 if (window.__manual || window.__xrtest) { window.__ext = { EX: EX, renderer: renderer, scene: scene, spawns: M2SPAWNS, S: M2S, cr: CR, pg: PG }; window.__pg = PG; window.__pgX = typeof XRG !== 'undefined' ? XRG : null; }

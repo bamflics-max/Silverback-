@@ -58,7 +58,8 @@ function apeFace(map) {                                      /* the face exactly
 }
 function apeLoad() {
   if (!window.fetch || !THREE.GLTFLoader) { APE.failed = true; problem('ape', 'no model loader'); return; }
-  fetch(APE.url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+  (window.__APE_B64 && typeof b64buf === 'function' ? Promise.resolve(b64buf(window.__APE_B64)) :      /* a look-test page carries the model inside itself */
+   fetch(APE.url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }))
     .then(function (buf) { new THREE.GLTFLoader().parse(buf, '', apeSetup, function (e) { APE.failed = true; problem('ape', e); }); })
     .catch(function (e) { APE.failed = true; problem('ape model', e); });
 }

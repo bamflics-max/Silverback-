@@ -135,9 +135,11 @@ function crGunPlace(g) {                                     /* a crate gun has 
 }
 function crItemMake(kind, tier, obj, c) {
   obj.updateMatrixWorld(true);
-  var b = new THREE.Box3().setFromObject(obj), d = b.getSize(new THREE.Vector3()), pts = [], i;
-  for (i = 0; i < 8; i++) pts.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
-  var it = { item: true, kind: kind, tier: tier, obj: obj, com: b.getCenter(new THREE.Vector3()), pts: pts, inv: new THREE.Vector3(12 / (d.y * d.y + d.z * d.z), 12 / (d.x * d.x + d.z * d.z), 12 / (d.x * d.x + d.y * d.y)),
+  /* its centre and corners are kept in its own frame (turned with it, measured from its origin), the way the tumbling code and the grab read them */
+  var b = new THREE.Box3().setFromObject(obj), d = b.getSize(new THREE.Vector3()), pts = [], i, iq = obj.quaternion.clone().invert();
+  function loc(v) { return v.sub(obj.position).applyQuaternion(iq); }
+  for (i = 0; i < 8; i++) pts.push(loc(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)));
+  var it = { item: true, kind: kind, tier: tier, obj: obj, com: loc(b.getCenter(new THREE.Vector3())), pts: pts, inv: new THREE.Vector3(12 / (d.y * d.y + d.z * d.z), 12 / (d.x * d.x + d.z * d.z), 12 / (d.x * d.x + d.y * d.y)),
     vel: new THREE.Vector3(), w: new THREE.Vector3(), state: 'rest', hand: null, inCrate: c, sleep: 0, hit: 0 };
   CR.items.push(it); if (c) c.things.push(it); return it;
 }
@@ -199,10 +201,10 @@ function crRestock() {                                        /* every lid drops
 /* ---- picking things up out of a crate (or off the floor): medkits and idols. Guns and magazines use the gun code's own grab ---- */
 function crItemGrab(h) {
   var k = PG.k, best = null, bd = 0.13 * k;
-  CR.items.forEach(function (it) { if (it.hand || (it.inCrate && !crOpen(it.inCrate))) return; it.obj.updateMatrixWorld(true); var d = pgV1.copy(it.com).applyMatrix4(it.obj.matrixWorld).distanceTo(h.cur); if (d < bd) { bd = d; best = it; } });
+  CR.items.forEach(function (it) { if (it.hand || (it.inCrate && !crOpen(it.inCrate))) return; var d = pgV1.copy(it.com).applyQuaternion(it.obj.quaternion).add(it.obj.position).distanceTo(h.cur); if (d < bd) { bd = d; best = it; } });
   if (!best) return false;
   best.hand = h; best.state = 'held'; best.inCrate = null; h.pgItem = best; buzz(h, 0.35); pgBeep(330, 0.03, 0.16, 'triangle');
-  if (best.kind === 'idol') pgSay('idol', best.tier.charAt(0).toUpperCase() + best.tier.slice(1) + ' idol', 'Extract with it to sell it.');
+  if (best.kind === 'idol' && !best.keeper) pgSay('idol', best.tier.charAt(0).toUpperCase() + best.tier.slice(1) + ' idol', 'Extract with it to sell it.');
   return true;
 }
 function crItemLetGo(h) {
