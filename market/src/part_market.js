@@ -11,6 +11,7 @@
 var MK = { torches: [], stalls: [], tables: [], uT: { value: 0 }, t: 0, leaving: false };
 var MK_F = -1.8, MK_R0 = 14, MK_R1 = 16, MK_RT = 25.5, MK_TOP = 3.0, MK_STEP = 0.36;
 var MK_SPOT = V(0, 0, 26.5);
+var MK_CTR = 0.36, MK_TBL = 0.34, MK_PAN = 0.3, MK_ARM = 1.9;      /* an ape's eyes are about half a metre up: the counter, the gun benches and the scale's pans sit at its chest (the base plate's tables are this high) */
 
 /* the sunset: the sun low in the east-north-east, behind the broken columns; warm haze (the camp's trees read all of these when they're made) */
 CAMP_SUN.set(0.86, 0.15, -0.36).normalize(); CAMP_SUNC[0] = 1.0; CAMP_SUNC[1] = 0.64; CAMP_SUNC[2] = 0.38;
@@ -75,10 +76,10 @@ function mkTemple() {
   box('mkBlock', V(-3, MK_TOP + 7.75, -29.8), 12.4, 0.9, 1.5, 0);
   box('mkBlock', V(0, MK_TOP + 3.6, -31.4), 19, 7.2, 1.0, 0);
   quadUV('xDark', V(-1.6, MK_TOP + 0.02, -30.88), V(1.6, MK_TOP + 0.02, -30.88), V(1.6, MK_TOP + 3.8, -30.88), V(-1.6, MK_TOP + 3.8, -30.88), 0, 0, 1, 1);
-  xprop('mkColFall', 6.4, MK_TOP, -27.2, 0.5, 1); xprop('mkColFall', 9.6, 0, -18.6, 2.1, 0.8);
+  xprop('mkColFall', 8.5, MK_TOP, -26.3, -0.1, 1); xprop('mkColFall', 9.6, 0, -18.6, 2.1, 0.8);
   [-1, 1].forEach(function (s) { xprop('mkBanner', s * 8.6, MK_TOP, -23.3, 0, 1); });
-  /* the shop: a long stone counter with a wooden top, goods to come on it and the wall behind */
-  box('mkBlock', V(0, MK_TOP + 0.45, -28.0), 6.4, 0.9, 1.0, 0); box('mkTable', V(0, MK_TOP + 0.94, -28.0), 6.6, 0.08, 1.15, 0);
+  /* the shop: a long low stone counter with a wooden top (armor, bags and medkits stand on it; the guns are on the benches either side of the scale) */
+  box('mkBlock', V(0, MK_TOP + (MK_CTR - 0.06) / 2, -28.0), 6.4, MK_CTR - 0.06, 1.0, 0); box('mkTable', V(0, MK_TOP + MK_CTR - 0.03, -28.0), 6.6, 0.06, 1.15, 0);
   /* braziers at the top of the stairs */
   [-1, 1].forEach(function (s) { mkBrazier(s * 6.4, MK_TOP, -22.7); });
 }
@@ -132,14 +133,18 @@ function mkScale() {
   var post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.6, 10), brass); post.position.y = 1.3; g.add(post);
   var knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), brass); knob.position.y = 2.66; g.add(knob);
   var beam = new THREE.Group(); beam.position.y = 2.55; g.add(beam);
-  var bar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 0.1), brass); beam.add(bar);
+  var bar = new THREE.Mesh(new THREE.BoxGeometry(MK_ARM * 2 + 0.2, 0.1, 0.1), brass); beam.add(bar);
+  var panY = MK_PAN - 0.05 - 0.45 - 2.55, down = V(0, -1, 0);                                                  /* the pans hang low: their rims at an ape's chest */
   var pans = [-1, 1].map(function (s) {
-    var hang = new THREE.Group(); hang.position.x = s * 1.6; beam.add(hang);
-    for (var c = 0; c < 3; c++) { var a = c / 3 * Math.PI * 2, ch = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.25, 4), brass); ch.position.set(Math.sin(a) * 0.28, -0.62, Math.cos(a) * 0.28); ch.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22); hang.add(ch); }
-    var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 0.12, 20), brass); pan.position.y = -1.28; hang.add(pan);
+    var hang = new THREE.Group(); hang.position.x = s * MK_ARM; beam.add(hang);
+    for (var c = 0; c < 3; c++) {
+      var a = c / 3 * Math.PI * 2 + 0.5, end = V(Math.sin(a) * 0.72, panY + 0.05, Math.cos(a) * 0.72), ch = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, end.length(), 4), brass);
+      ch.position.copy(end).multiplyScalar(0.5); ch.quaternion.setFromUnitVectors(down, end.clone().normalize()); hang.add(ch);
+    }
+    var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.62, 0.1, 24), brass); pan.position.y = panY; hang.add(pan);
     return hang;
   });
-  MK.scale = { g: g, beam: beam, pans: pans, tilt: 0 };
+  MK.scale = { g: g, beam: beam, pans: pans, tilt: 0, panY: panY };
 }
 /* ---- the arcade along the west side: three arches, a stone roof behind them, six trade tables in the shade ---- */
 function mkArcade() {
@@ -278,8 +283,7 @@ function mkStep(dt) {
   toWorld(XRG.headLocal, MKV);
   if (!MK.leaving && MKV.z > 57 && Math.abs(MKV.x - mkTrailX(57)) < 7) { MK.leaving = true; toast('Back to camp', 2, 'Following the trail home.'); setTimeout(function () { location.href = '../camp/?from=market'; }, 700); }
 }
-function pgStep(dt) { mkStep(dt); }
-function propsStep(dt) { pgStep(dt); }
+/* (the gun code's pgStep runs every frame; the shop part, loaded after this one, adds mkStep to it) */
 if (typeof XRG !== 'undefined') {
   inStreet = function (x, z) { return Math.hypot(x, z) < 46 || (z > 18 && z < 64 && Math.abs(x - mkTrailX(z)) < 8); };
   XRG.spawn = { pos: MK_SPOT.clone(), yaw: Math.PI }; XRG.minY = MK_F - 3;
@@ -301,11 +305,11 @@ var SCENE = {
   what: 'temple bazaar look test', sub: 'The market town', first: 'arrive', sky: 0xe0a080,
   spots: MK_SPOTS,
   build: function (world, step) {
-    step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); mkTextures(); });
-    step('the bazaar', function () { mkBuild(world); });
+    step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); mkTextures(); plateTextures(); });
+    step('the bazaar', function () { mkBuild(world); mkShopBuild(world); });
     this.flicker = []; useLights(ARENA_LIGHTS);
     return [];
   },
-  frame: function (dt) { EX.t += dt || 0.016; if (camera.far !== 500) { camera.far = 500; camera.updateProjectionMatrix(); } if (!(typeof XRG !== 'undefined' && XRG.on)) mkStep(dt || 0.016); }
+  frame: function (dt) { EX.t += dt || 0.016; if (camera.far !== 500) { camera.far = 500; camera.updateProjectionMatrix(); } if (!(typeof XRG !== 'undefined' && XRG.on)) pgStep(dt || 0.016); }
 };
 if (window.__manual || window.__xrtest) window.__ext = { EX: EX, renderer: renderer, scene: scene, mk: MK };

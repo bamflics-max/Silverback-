@@ -7778,7 +7778,7 @@ function crLay(obj, c, u, v, yaw) {                          /* set obj down on 
   obj.quaternion.setFromAxisAngle(PG_Y, Math.PI / 2 + c.ry + (yaw || 0)).multiply(PG_FLAT);
   crW(c, u, 0, v, obj.position); obj.updateMatrixWorld(true);
   var b = new THREE.Box3().setFromObject(obj), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
-  obj.position.x += obj.position.x - cx; obj.position.z += obj.position.z - cz; obj.position.y += c.floor + 0.002 - b.min.y;
+  obj.position.x += obj.position.x - cx; obj.position.z += obj.position.z - cz; obj.position.y += c.y0 + c.floor + 0.002 - b.min.y;      /* (c.y0: a crate that doesn't stand at height 0 used to get its magazines laid at height 0, far above or below it) */
 }
 function crMag(c, id, u, v) {
   var g = crTable(id); if (!g || !g.magTpl) return;
