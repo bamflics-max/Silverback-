@@ -17,7 +17,7 @@ var C3 = { F1: 4.0, F2: 7.2, TOP: 10.0, PEAK: 12.6, X0: -5.6, X1: 5.6, Z0: -9.6,
 var CAMP_SUN = new THREE.Vector3(-0.35, 0.8, -0.5).normalize(), CAMP_SUNC = [1.0, 0.95, 0.86];
 var CAMP_L = lightSet([0.55, 0.62, 0.76], [0.3, 0.27, 0.21]);
 CAMP.picImg = new Image(); CAMP.picImg.onload = function () { CAMP_SIGNS.forEach(function (p) { p(); }); }; CAMP.picImg.src = CAMP_PICS.sanctum;
-function campAllMats() { var m = extMats(), n = campMats(); n.cBarkK = roomMat({ tex: c3Tex('Bark_NormalTree'), tile: [2.4, 3.0], snap: false, color: 0x9c8a7a }); Object.keys(n).forEach(function (k) { m[k] = n[k]; }); return m; }
+function campAllMats() { var m = extMats(), n = campMats(); if (typeof mkMats === 'function') { var q = mkMats(); Object.keys(q).forEach(function (k) { m[k] = q[k]; }); } n.cBarkK = roomMat({ tex: c3Tex('Bark_NormalTree'), tile: [2.4, 3.0], snap: false, color: 0x9c8a7a }); Object.keys(n).forEach(function (k) { m[k] = n[k]; }); return m; }
 function campZone(set, fn) { LK = null; useLights(set); fn(); fillLights(); finalize(EX.world, campAllMats); }
 
 /* a flat face (a convex outline) with its own texture coordinates, turned to face away from inside */
@@ -177,7 +177,31 @@ function c3Hit(p, q, r) {                                          /* something 
 }
 
 /* ---- the forest: who stands where. Trees keep off the cabin, the ladder's path and the ziplines' line ---- */
+/* the trail to the temple bazaar: from beside the campfire, past the tent, west into the forest */
+var CAMP_TRAIL = [[-5.8, -18.2], [-11.5, -17.0], [-17.5, -15.6], [-24, -13.8], [-31, -12.4], [-38.5, -11.2], [-46, -10.4]];
+function c3TrailDist(x, z) {
+  var best = 1e9;
+  for (var i = 0; i < CAMP_TRAIL.length - 1; i++) {
+    var a = CAMP_TRAIL[i], b = CAMP_TRAIL[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t));
+  }
+  return best;
+}
+function c3Trail() {                                              /* packed dirt along the line, a signpost where it leaves the clearing */
+  for (var i = 0; i < CAMP_TRAIL.length - 1; i++) {
+    var a = CAMP_TRAIL[i], b = CAMP_TRAIL[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L, n = Math.ceil(L / 1.5), k;
+    for (k = 0; k < n; k++) {
+      var t0 = k / n, t1 = (k + 1) / n, w0 = 1.15 + 0.18 * Math.sin((i * 7 + k) * 0.9), w1 = 1.15 + 0.18 * Math.sin((i * 7 + k + 1) * 0.9);
+      var x0 = a[0] + dx * t0, z0 = a[1] + dz * t0, x1 = a[0] + dx * t1, z1 = a[1] + dz * t1;
+      quadUV('mkDirt', V(x0 - nx * w0, 0.012, z0 - nz * w0), V(x0 + nx * w0, 0.012, z0 + nz * w0), V(x1 + nx * w1, 0.012, z1 + nz * w1), V(x1 - nx * w1, 0.012, z1 - nz * w1), 0, 0, w0 + w1, L / n);
+    }
+  }
+  var px = -7.4, pz = -16.6;
+  campLimb('cBeam', V(px, 0, pz), V(px, 2.1, pz), 0.07, 0.06, 6);
+  box('cPlank', V(px, 1.75, pz), 0.06, 0.42, 1.9, 0); panel('cSBazaar', px + 0.035, 1.75, pz, 1, 0, 1.8, 0.34); panel('cSBazaar', px - 0.035, 1.75, pz, -1, 0, 1.8, 0.34);
+}
 function c3Clear(x, z, r) {
+  if (c3TrailDist(x, z) < 3.4 + r * 0.2) return false;                                          /* the trail to the bazaar */
   if (Math.hypot(x, z + 5) < 11 + r * 0.3) return false;                                        /* the treehouse */
   if (x > 1 && x < 11 && z < -11 && z > -24) return false;                                      /* the way to the ladder */
   if (z < -11 && z > -70) for (var i = 0; i < 3; i++) { var a = (i - 1) * 0.24, gx = (i - 1) * 3.6, t = -(z + 12.55) / Math.cos(a), lx = gx + Math.sin(a) * t * 1.0 + gx * Math.min(1, t / 54); if (Math.abs(x - lx) < 4.2 + r * 0.2) return false; }      /* a lane under each zipline */
@@ -572,7 +596,7 @@ function campBuild(world) {
   campSky(world);
   campZone(CAMP_L, function () {
     addLight(CAMP_SUN.clone().multiplyScalar(600), CAMP_SUNC, 1.05, 0, 0, 4000, 'none');                                 /* the sun */
-    c3Ground(); c3Trunk(); c3House(); c3Board(); c3Racks(); c3Storage(); c3Leaderboard(); c3IdolShelf(); c3Stall(); c3Upstairs(); c3Zips(); c3Decor(); c3ClimbLimbs();
+    c3Ground(); c3Trail(); c3Trunk(); c3House(); c3Board(); c3Racks(); c3Storage(); c3Leaderboard(); c3IdolShelf(); c3Stall(); c3Upstairs(); c3Zips(); c3Decor(); c3ClimbLimbs();
   });
   c3Crown(); c3Forest();
   world.add(new THREE.HemisphereLight(0xcfe0f5, 0x5a4a35, 0.8)); var sun = new THREE.DirectionalLight(0xfff2dc, 0.8); sun.position.copy(CAMP_SUN).multiplyScalar(50); world.add(sun);
@@ -587,7 +611,7 @@ if (typeof XRG !== 'undefined') {
     loadGround = function () { try { var v = parseFloat(localStorage.getItem('idolhands.ground3')); XRG.groundAdj = isFinite(v) ? Math.min(0.3, Math.max(-0.25, v)) : 0; } catch (e) {} };
     saveGround = function () { try { localStorage.setItem('idolhands.ground3', String(XRG.groundAdj)); } catch (e) {} };
   }
-  XRG.spawn = { pos: V(-0.3, C3.F1, -4.8), yaw: 0 }; XRG.minY = -3;
+  XRG.spawn = /from=market/.test(location.search) ? { pos: V(-41.5, 0, -10.9), yaw: Math.PI / 2 + 0.1 } : { pos: V(-0.3, C3.F1, -4.8), yaw: 0 }; XRG.minY = -3;      /* back from the bazaar: at the trail's end, facing home */
   var campDims0 = xrDims; xrDims = function () { campDims0(); XRG.spheres = XRG.spheres.concat(CAMP.spheres); };
 }
 if (typeof toast === 'function') { var campToast0 = toast; toast = function (a, b, c) { a = a === 'Back to the elevator' ? 'Back to camp' : a; if (/^Ground (closer|further)/.test(a) && typeof XRG !== 'undefined') c = Math.round(Math.min(0.8, Math.max(0.22, BODY.ground + XRG.groundAdj)) * 100) + ' cm under your eyes'; CAMP.lastToast = a; return campToast0(a, b, c); }; }
@@ -634,7 +658,9 @@ function campStep(dt) {
       }
     }
   }
-  CAMP.zips.forEach(function (z) { if (z.s > 0 && CAMP.ride === null && !CAMP.leaveAt && t - z.idleAt > 2.5) { z.s = 0; c3ZipBar(z); } });      /* an empty trolley goes back to the balcony */
+  CAMP.zips.forEach(function (z) { if (z.s > 0 && CAMP.ride === null && !CAMP.leaveAt && t - z.idleAt > 2.5) { z.s = 0; c3ZipBar(z); } });
+  toWorld(XRG.headLocal, ZIPC); var te = CAMP_TRAIL[CAMP_TRAIL.length - 1];
+  if (!CAMP.toBazaar && Math.hypot(ZIPC.x - te[0], ZIPC.z - te[1]) < 3.5 && ZIPC.y < 3) { CAMP.toBazaar = true; toast('To the temple bazaar', 2, 'Following the trail.'); setTimeout(function () { location.href = '../market/'; }, 700); }      /* an empty trolley goes back to the balcony */
   if (CAMP.leaveAt) {
     var D = CAMP.dest; toWorld(XRG.headLocal, ZIPC);
     if (ZIPC.y < D.DT - 0.9 || Math.hypot(ZIPC.x - D.tree.x, ZIPC.z - D.tree.z) > 3.6) { CAMP.leaveAt = 0; D.idleAt = t; toast('Trip cancelled', 2.5, 'Ride the zipline again to go.'); return; }
@@ -659,13 +685,14 @@ var CAMP_SPOTS = {
   ground: { pos: V(9, 1.2, -20), at: V(0, 5.5, -6) },
   fire: { pos: V(1.2, 1.6, -24.5), at: V(-4.5, 0.6, -18.5) },
   climb: { pos: V(-16.5, 1.4, -17.5), at: V(-10.6, 3.6, -9.6) },
-  landing: { pos: V(4.6, 3.4, -59.8), at: V(0, 2.2, -66.5) }
+  landing: { pos: V(4.6, 3.4, -59.8), at: V(0, 2.2, -66.5) },
+  trail: { pos: V(-2.2, 1.5, -21.6), at: V(-24, 0.6, -13.6) }
 };
 var SCENE = {
   what: 'camp look test', sub: 'A treehouse in the forest', first: 'outside', sky: 0x9cc4e8,
   spots: CAMP_SPOTS,
   build: function (world, step) {
-    step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); });
+    step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); if (typeof mkTextures === 'function') mkTextures(); });
     step('the camp', function () { campBuild(world); });
     this.flicker = []; useLights(ARENA_LIGHTS);
     return [];

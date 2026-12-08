@@ -124,6 +124,7 @@ function campSignTextures() {
   campSignTex('cSMap2', 256, 72, title('MAP TWO', '#ffe6a8'));
   campSignTex('cSSoon', 256, 72, title('SOON', '#8f7f66'));
   campSignTex('cSSell', 128, 48, title('SELL', '#ffd27a'));
+  campSignTex('cSBazaar', 512, 96, title('TEMPLE BAZAAR', '#ffe6a8'));
   campSignTex('cSIdols', 512, 80, title('IDOLS'));
   campSignTex('cSCamp', 512, 512, function (g, w, h) {                 /* the camp board: your level, XP, coins and settings */
     g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#efe2c2'; g.font = campFont(64); g.fillText('CAMP', 36, 92);
@@ -200,7 +201,7 @@ function campMats() {
   [['cFlagR', 0xc0392b], ['cFlagY', 0xe0b12f], ['cFlagG', 0x3f8a3a], ['cFlagB', 0x2f6fb0], ['cFlagW', 0xe8e2d2]].forEach(function (f) { m[f[0]] = roomMat({ color: f[1], two: true }); });      /* a window's two sides each show their own copy the right way round */
   m.cShingle = roomMat({ tex: TEX.cShingle, tile: [2.4, 1.6], snap: false }); m.cForest = roomMat({ tex: TEX.cForest, tile: 14, snap: false }); m.cWall = roomMat({ tex: TEX.cBoards, tile: 1.6, snap: false });
   m.cFloor = roomMat({ tex: TEX.cPlank, tile: 1.4, snap: false, color: 0xb59a7c }); m.cHit = roomMat({ color: 0xff00ff });
-  ['cSTrade', 'cSStore', 'cSLoad', 'cSMap2', 'cSSoon', 'cSSell', 'cSIdols', 'cSCamp', 'cSBoard'].forEach(function (k) { m[k] = roomMat({ tex: TEX[k], glow: 0.22, two: true }); });
+  ['cSTrade', 'cSStore', 'cSLoad', 'cSMap2', 'cSSoon', 'cSSell', 'cSIdols', 'cSCamp', 'cSBoard', 'cSBazaar'].forEach(function (k) { m[k] = roomMat({ tex: TEX[k], glow: 0.22, two: true }); });
   for (var f = 0; f < 6; f++) m['cSFur' + f] = roomMat({ tex: TEX['cSFur' + f], glow: 0.1 });
   for (var i = 0; i < 8; i++) m['cSIdol' + i] = roomMat({ tex: TEX['cSIdol' + i], glow: 0.22, two: true });
   return m;
