@@ -212,20 +212,30 @@ function crItemLetGo(h) {
   it.hand = null; it.state = 'free'; it.vel.copy(h.pgVel || pgV1.set(0, 0, 0)); it.w.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3); it.sleep = 0;
 }
 
-/* ---- the raid's four magazine slots, across the top of your chest. Let go of a magazine over an empty one and it goes in (shells stack, six to a slot);
-   squeeze grip on one to take what's in it. Each shows the top of what it holds, so you can see it's loaded; outlines show where a held magazine would go. ---- */
+/* ---- the ammo rig: four slim magazine pouches that follow the curve of your chest, in the colour of the vest they hang on (Dec 9: they used to be a
+   stiff straight bar of boxes sticking out under your eyes). In your own view they stay tucked away until you reach for them, hold a magazine, or look
+   right down at your chest. Let go of a magazine over an empty one and it goes in (shells stack, six to a slot); squeeze grip on one to take what's
+   in it. Each shows the top of what it holds, so you can see it's loaded; outlines show where a held magazine would go.
+   (They can't sit lower: the ape stands sunk in the floor to its belly, and a hand reaching any lower would slap the ground.)
+   Where the game has a shop the rig is something you buy and wear (PG.rigOff is set while you have none); on the base plate you always have it. ---- */
 PG.slots = [0, 1, 2, 3].map(function () { return { m: null, shells: 0, sg: null, pouch: null, vis: [], ghosts: {}, hot: false }; });
 var CR_SLOT_SC = 0.36;
+function pgPouchBuild(k, cloth, rim) {                            /* one pouch: a slim cloth sleeve a little narrower at the foot, a bound mouth, a pull strap down its front */
+  var D = RIG_DATA.pouch, grp = new THREE.Group(), geo = new THREE.BoxGeometry(D[0] * k, D[1] * k, D[2] * k), pa = geo.attributes.position, i;
+  for (i = 0; i < pa.count; i++) if (pa.getY(i) < 0) { pa.setX(i, pa.getX(i) * 0.84); pa.setZ(i, pa.getZ(i) * 0.8); }
+  geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, cloth));
+  var band = new THREE.Mesh(new THREE.BoxGeometry((D[0] + 0.003) * k, 0.006 * k, (D[2] + 0.003) * k), rim); band.position.y = (D[1] / 2 - 0.003) * k; grp.add(band);
+  var strap = new THREE.Mesh(new THREE.BoxGeometry(0.009 * k, D[1] * 0.62 * k, 0.0025 * k), rim); strap.position.set(0, D[1] * 0.1 * k, D[2] / 2 * k); grp.add(strap);
+  return grp;
+}
 function pgSlotPouch(i) {
   var S = PG.slots[i]; if (S.pouch) return S.pouch;
-  var k = PG.k, grp = new THREE.Group(), cloth = new THREE.MeshLambertMaterial({ color: 0x4f5a36 }), rim = new THREE.MeshLambertMaterial({ color: 0x3a4229 });
-  grp.add(new THREE.Mesh(new THREE.BoxGeometry(0.04 * k, 0.056 * k, 0.026 * k), cloth));
-  var band = new THREE.Mesh(new THREE.BoxGeometry(0.043 * k, 0.011 * k, 0.029 * k), rim); band.position.y = 0.024 * k; grp.add(band);
+  var rim = new THREE.MeshLambertMaterial({ color: 0x3f3a28 }), grp = pgPouchBuild(PG.k, new THREE.MeshLambertMaterial({ color: 0x6a6142 }), rim);
   grp.userData.rim = rim; EX.world.add(grp); S.pouch = grp; return grp;
 }
 function pgSlotOff(g, out) {                                 /* where a magazine sits in a slot: small, upright, its top showing above the pouch */
   var b = crMagBox(g), k = PG.k;
-  return out.set(-(b.min.x + b.max.x) / 2 * CR_SLOT_SC, 0.028 * k + 0.014 * k - b.max.y * CR_SLOT_SC, -(b.min.z + b.max.z) / 2 * CR_SLOT_SC);
+  return out.set(-(b.min.x + b.max.x) / 2 * CR_SLOT_SC, (RIG_DATA.pouch[1] / 2 + 0.016) * k - b.max.y * CR_SLOT_SC, -(b.min.z + b.max.z) / 2 * CR_SLOT_SC);
 }
 function pgSlotAccepts(i, m) {
   var S = PG.slots[i];
@@ -234,7 +244,7 @@ function pgSlotAccepts(i, m) {
 }
 function pgSlotFor(h, m) {
   var A = PG.anchors, k = PG.k, best = -1, bd = 0.07 * k, i;
-  if (!A.slots) return -1;
+  if (!A.slots || PG.rigOff) return -1;
   for (i = 0; i < 4; i++) { if (!pgSlotAccepts(i, m)) continue; var d = h.cur.distanceTo(A.slots[i]); if (d < bd) { bd = d; best = i; } }
   return best;
 }
@@ -269,40 +279,40 @@ function pgSlotGhost(i, g) {
   }
   return S.ghosts[id];
 }
-function pgRigLocal() {                                    /* where the rig sits on your ape, in the ape's own frame: the front of its fur a little below the shoulders (found once) */
-  if (PG.rigL) return PG.rigL;
-  var R = APE.root, B = APE.B; R.updateMatrixWorld(true);
-  var inv = new THREE.Matrix4().copy(R.matrixWorld).invert(), l = B[APE_SIDE.L.up].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), r = B[APE_SIDE.R.up].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
-  var mid = l.clone().add(r).multiplyScalar(0.5), span = l.distanceTo(r), y0 = mid.y - 0.55 * span, y1 = mid.y - 0.3 * span, best = -1e9, t = new THREE.Vector3();
-  R.traverse(function (o) {                                  /* the model as it was made (its arms out of the way), not as it's posed */
-    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; var pa = o.geometry.attributes.position, i;
-    for (i = 0; i < pa.count; i++) { t.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); if (t.y > y0 && t.y < y1 && Math.abs(t.x - mid.x) < 0.22 * span && t.z > best) best = t.z; }
-  });
-  if (best < -1e8) best = mid.z + 0.25 * span;
-  PG.rigL = { p: new THREE.Vector3(mid.x, (y0 + y1) / 2, best), span: span, q: new THREE.Quaternion() }; return PG.rigL;
-}
-function pgRigSlots(A) {
+function pgRigSlots(A) {                                           /* on your ape's body: each pouch where it was measured to sit, on the bare fur or on the vest you have on (PG.rigState: 0, or the vest's Mark) */
   if (typeof APE === 'undefined' || !APE.ready || !APE.root || !APE.root.visible) { A.rigOn = false; return; }
-  var L = pgRigLocal(), R = APE.root, i; R.updateMatrixWorld(true);
-  if (!A.rigPos) { A.rigPos = new THREE.Vector3(); A.rigQ = new THREE.Quaternion(); }
-  A.rigPos.copy(L.p).add(pgV3.set(0, 0, 0.004)); R.localToWorld(A.rigPos); R.getWorldQuaternion(A.rigQ); A.rigOn = true;
-  for (i = 0; i < 4; i++) { A.slots[i].set(L.p.x + (i - 1.5) * 0.056 / PG.k, L.p.y, L.p.z + 0.013); R.localToWorld(A.slots[i]); }      /* side by side, their backs on your fur */
+  var L = RIG_DATA.slots[PG.rigState || 0], R = APE.root, i; R.updateMatrixWorld(true);
+  if (!A.rigQ) { A.rigQ = new THREE.Quaternion(); A.slotQ = [0, 1, 2, 3].map(function () { return new THREE.Quaternion(); }); }
+  R.getWorldQuaternion(A.rigQ); A.rigOn = true;
+  for (i = 0; i < 4; i++) { A.slots[i].set(L[i][0], L[i][1], L[i][2]); R.localToWorld(A.slots[i]); A.slotQ[i].setFromAxisAngle(PG_Y, L[i][3]).premultiply(A.rigQ); }
 }
-function pgRig() {                                         /* the band the four pouches hang on, so they read as a rig you wear */
+function pgBeltGeo() {
+  if (PG.beltGeo) return PG.beltGeo;
+  var D = RIG_DATA.belt, p = new Int16Array(b64buf(D.p)), pos = new Float32Array(p.length), i; for (i = 0; i < p.length; i++) pos[i] = p[i] * D.q;
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b64buf(D.i)), 1)); g.computeVertexNormals(); PG.beltGeo = g; return g;
+}
+function pgRig() {                                         /* the belt the four pouches hang on (when there is a vest under them they hang on its webbing instead) */
   if (PG.rigObj) return PG.rigObj;
-  var k = PG.k, grp = new THREE.Group(), web = new THREE.MeshLambertMaterial({ color: 0x2f3524 }), span = PG.rigL ? PG.rigL.span * k : 0.3 * k;
-  var band = new THREE.Mesh(new THREE.BoxGeometry(0.236, 0.04 * k, 0.008 * k), web); grp.add(band);
-  EX.world.add(grp); PG.rigObj = grp; return grp;
+  var m = new THREE.Mesh(pgBeltGeo(), new THREE.MeshLambertMaterial({ color: 0x3f3a28, side: THREE.DoubleSide })); m.frustumCulled = false;
+  var grp = new THREE.Group(); grp.add(m); APE.root.add(grp); PG.rigObj = grp; return grp;
 }
 function pgSlotsDraw(down) {
   if (typeof XRG === 'undefined') return;
   var A = PG.anchors, k = PG.k, H = XRG.hands, i, j, show = [{}, {}, {}, {}];
-  for (i = 0; i < 4; i++) { var P = pgSlotPouch(i); P.position.copy(A.slots[i]); if (A.rigOn) P.quaternion.copy(A.rigQ); else P.quaternion.setFromAxisAngle(PG_Y, A.yaw); PG.slots[i].hot = false; }
-  var RG = pgRig(); RG.visible = !!A.rigOn; if (A.rigOn) { RG.position.copy(A.rigPos); RG.quaternion.copy(A.rigQ); }
+  var have = !PG.rigOff, look = pgV3.set(0, 0, -1).applyQuaternion(XRG.headQ).y < -0.77, near = false;
+  for (j = 0; j < 2; j++) if (H[j].pgMag || H[j].cur.distanceTo(A.slots[1]) < 0.3 * k || H[j].cur.distanceTo(A.slots[2]) < 0.3 * k) near = true;
+  PG.rigShow = (PG.rigShow || 0) + ((have && (look || near || PG.rigAlways) ? 1 : 0) - (PG.rigShow || 0)) * 0.35;      /* out of your view until you want them: they ease in as a hand comes near, with a magazine in your hand, or when you look right down */
+  for (i = 0; i < 4; i++) { var P = pgSlotPouch(i); P.visible = have && PG.rigShow > 0.05; P.scale.setScalar(Math.max(0.05, PG.rigShow)); P.position.copy(A.slots[i]); if (A.rigOn) P.quaternion.copy(A.slotQ[i]); else P.quaternion.setFromAxisAngle(PG_Y, A.yaw); PG.slots[i].hot = false; }
+  if (A.rigOn) pgRig().visible = have && !PG.rigState; else if (PG.rigObj) PG.rigObj.visible = false;
+  if (!have) {                                               /* no rig on you: nowhere to put a spare magazine but a hand or a bag */
+    for (j = 0; j < 2; j++) if (H[j].pgMag && !H[j].pgMag.shop && !PG.said.noRig) { PG.said.noRig = 1; pgHint('norig', 'No ammo rig on you', 'A spare magazine rides in your hand or your bag. The shop sells rigs.'); }
+    for (i = 0; i < 4; i++) Object.keys(PG.slots[i].ghosts).forEach(function (id) { PG.slots[i].ghosts[id].visible = false; });
+    return;
+  }
   for (j = 0; j < 2; j++) {                                  /* a magazine in your hand, near your chest (or you looking down): where it can go, green where it will */
     var h = H[j], m = h.pgMag; if (!m || !m.gun.magTpl) continue;
     if (!down && h.cur.distanceTo(A.slots[1]) > 0.32 * k && h.cur.distanceTo(A.slots[2]) > 0.32 * k) continue;
-    var hot = pgSlotFor(h, m); if (!PG.said.slotHint) { PG.said.slotHint = 1; pgHint('slots', 'Four slots on your chest', 'Let go of a magazine over one to keep it there.'); }
+    var hot = pgSlotFor(h, m); if (!PG.said.slotHint) { PG.said.slotHint = 1; pgHint('slots', 'Four pouches on your rig', 'Let go of a magazine over one to keep it there.'); }
     for (i = 0; i < 4; i++) if (pgSlotAccepts(i, m)) show[i][m.gun.def.id] = { g: m.gun, hot: i === hot };
   }
   for (i = 0; i < 4; i++) {
@@ -315,7 +325,7 @@ function pgSlotsDraw(down) {
     var bi = -1, bd = 0.06 * k; for (i = 0; i < 4; i++) { var S2 = PG.slots[i]; if (!S2.m && !S2.shells) continue; var d = h2.cur.distanceTo(A.slots[i]); if (d < bd) { bd = d; bi = i; } }
     if (bi >= 0) PG.slots[bi].hot = true;
   }
-  for (i = 0; i < 4; i++) PG.slots[i].pouch.userData.rim.color.setHex(PG.slots[i].hot ? 0x5fd27f : 0x3a4229);
+  for (i = 0; i < 4; i++) PG.slots[i].pouch.userData.rim.color.setHex(PG.slots[i].hot ? 0x5fd27f : PG.rimCol || 0x3f3a28);      /* (a vest gives the pouches its own colour: PG.rimCol) */
 }
 
 /* ---- every frame: lids, things in hands and falling, the restock button; crates fill once all the table guns have loaded ---- */

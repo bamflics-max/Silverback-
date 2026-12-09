@@ -23,7 +23,7 @@ function m2zone(set, fn) {
   m2ScaleZone(); finalize(EX.world, m2AllMats);
   var z = M2ZONES.length, box = new THREE.Box3(), any = false;                    /* everything this room drew: the headset only draws the rooms you could see from where you are */
   for (i = n0; i < EX.world.children.length; i++) { var c = EX.world.children[i]; c.userData.zone = z; c.updateMatrixWorld(true); var b = new THREE.Box3().setFromObject(c); if (!b.isEmpty() && b.max.y > -60) { box.union(b); any = true; } }
-  M2ZONES.push({ box: any ? box : null, objs: EX.world.children.slice(n0) });
+  M2ZONES.push({ box: any ? box : null, objs: EX.world.children.slice(n0).filter(function (c) { return c.userData.key !== 'm2IdolS'; }) });      /* the idols are never hidden */
 }
 var M2ZONES = [], M2VIS = { at: -2, on: true };
 function m2ZoneAt(p) {                                        /* the smallest room whose box holds p */
@@ -328,8 +328,9 @@ function m2Dig() {
   for (i = 0; i < 2; i++) box('m2Wood', V(-5.45, 0.36, -33.25 + i * 0.5 - 0.25), 2.6, 0.24, 0.24, 0.1);
   [[-12, -24], [-12.4, -29], [-11.2, -34]].forEach(function (p) { bulb(p[0] + 0.4, 3.9, p[1], M2WARM, 0.45, 4.5, 0xffd8a0, 0.06); });
   /* the lift out, set in a concrete block in the north end */
-  block('m2Conc', -2.2, 2.2, -40.6, -38.4, 0, 4.4); clg('m2Conc', -2.2, 2.2, -40.6, -38.4, 4.4);
-  elevator(0, -38.4, 0, 1, 0);
+  block('m2Conc', -2.2, -1.25, -40.6, -38.4, 0, 4.4); block('m2Conc', 1.25, 2.2, -40.6, -38.4, 0, 4.4); block('m2Conc', -1.25, 1.25, -40.6, -39.78, 0, 4.4); block('m2Conc', -1.25, 1.25, -39.78, -38.4, 2.7, 4.4);      /* (hollowed for the lift's cabin; the cave's rock wall runs through the back of the block, so the cabin stops just short of it) */
+  clg('m2Conc', -2.2, 2.2, -40.6, -38.4, 4.4);
+  elevator(0, -39.78, 0, 1, 0);
   m2Crate(-9.8, 0, -27, 1.2, true); m2Crate(5.5, 0, -37.2, 0.4, false); m2Crate(9.7, 4.55, -29.4, Math.PI / 2, false);
   M2SPAWNS.push({ p: V(-8.5, 0, -31), yaw: Math.PI * 0.75 }); M2SPAWNS.push({ p: V(7.5, 0, -21.5), yaw: -Math.PI * 0.6 });
 }

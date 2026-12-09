@@ -13,15 +13,11 @@
 /*    want and ring a bell: it's paid for and it's yours, and it's saved  */
 /*    to your storage. Unpaid things go back where they live, and can't   */
 /*    leave the temple platform.                                          */
-/*  - A practice crate by the scale, full of loot to sell, until raids    */
-/*    bring loot here. It shuts and fills again once it's empty, or once  */
-/*    you've walked away from it.                                         */
+/*  - What you sell is what you carried out of a raid (the practice       */
+/*    crate that stood by the scale is gone now that raids pay).          */
 /*  - The bazaar is a market: no shooting.                                */
 /* ===================================================================== */
-var MKS = { shelf: 0, shut: { a: 0 }, making: [], out: {}, shop: [], coins: [], pans: [], bells: [], lever: null, dial: null, pouch: null, pouchN: 0, flying: 0, shown: -1, tilt: 0, tiltV: 0, tiltPrev: 0, value: 0, inPan: [], crate: null, fillAt: 0, demo: [], seq: 1 };
-var mkV1 = V(0, 0, 0), mkV2 = V(0, 0, 0), mkV3 = V(0, 0, 0), mkB = new THREE.Box3();
 var SHP = null;      /* this page's shop: { y (its floor), scale { x, y, z, s, pan, yaw }, lever { x, z, yaw }, near(p), inside(p), floor(x, z, y), lost(p), hints(head) } */
-var MK_VESTS = [['armor', 0xa8744a, 'Vest Mk I'], ['armor', 0x6f7a48, 'Vest Mk II'], ['armorM', 0xa9b0b6, 'Vest Mk III'], ['armorM', 0x3c3f47, 'Vest Mk IV']], MK_BAGS = { small: [0.44, 0xb88f5a, 'Small bag', 'holds 6'], big: [0.62, 0x6c7850, 'Big bag', 'holds 12'] };
 var MK_BENCH = { xa: 5.3, z0: -23.9, z1: -28.9, w: { '-1': 1.4, '1': 2.1 } };      /* the benches' aisle edges (x = -5.3 and 5.3), their ends, and how wide each is (the long guns need more) */
 var MK_ROWS = { '-1': ['g17', 'revolver', 'dbl', 'mac10', 'deagle', 'uzi', 'mp5', 'vector'], '1': ['pump', 'ak47', 'm4', 'aug', 'aa12', 'awp', 'm249'] };      /* cheapest nearest the stairs */
 
@@ -176,21 +172,6 @@ function mkTagsDraw(g) {
   });
 }
 
-/* ---- a pack model as one small thing you can pick up (a vest, a bag), tinted ---- */
-function mkPackThing(name, s, tint) {
-  var P = XPACK[name]; if (!P) return null; var pos = [], col = [], tc = new THREE.Color(tint || 0xffffff), top = 0;
-  function lum(hex) { var c = new THREE.Color('#' + hex); return Math.pow(0.3 * c.r + 0.59 * c.g + 0.11 * c.b, 0.45); }      /* (the pack keeps its colours dark; the map's own shader brightens them) */
-  P.p.forEach(function (p) { top = Math.max(top, lum(p.c)); });
-  P.p.forEach(function (p) {
-    var v = new Int16Array(b64buf(p.v)), ix = p.w === 4 ? new Uint32Array(b64buf(p.i)) : new Uint16Array(b64buf(p.i)), f = 0.45 + 0.55 * lum(p.c) / (top || 1), k;
-    for (k = 0; k < ix.length; k++) { var a = ix[k] * 3; pos.push(v[a] * P.q * s, v[a + 1] * P.q * s, v[a + 2] * P.q * s); col.push(tc.r * f, tc.g * f, tc.b * f); }
-  });
-  var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
-  var grp = new THREE.Group(); grp.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))); return grp;
-}
-/* a place something of the shop's lives: shaped enough like a crate for the crate code's helpers, and always "open" so the gun code lets you take from it */
-function mkSpot(x, y, z) { return { x: x, z: z, y0: y, ry: 0, ca: 1, sa: 0, floor: 0, things: [], gen: 0, L: 0.6, W: 0.6, wantGun: null, a: 1, shopSpot: true }; }
-
 /* ---- the benches, the bells, the lever's block (solid, part of the map) ---- */
 function mkShopFurniture() {
   mkZone(function () {
@@ -202,9 +183,7 @@ function mkShopFurniture() {
     });
     mkBell(2.55, MK_TOP + MK_CTR, -27.95, 0, 2.95, -27.56);
     box('mkBlock', V(MK_LEVER.x, MK_TOP + 0.1, MK_LEVER.z), 0.26, 0.2, 0.26, 0);
-    MKS.crate = crBuild(-3.9, -23.3, 0.22, 'big', true, MK_TOP); MKS.crate.practice = true;
   });
-  mkTag({ sign: true, l1: 'Practice loot', l3: 'Sell it on the scale', x: -3.9, y: MK_TOP, z: -22.72, yaw: 0.22 });
   mkTag({ sign: true, l1: 'The scale', l3: 'Left pan, then the lever', x: MK_LEVER.x + 0.42, y: MK_TOP, z: MK_LEVER.z + 0.05, yaw: 0 });
 }
 function mkBell(x, y, z, yaw, sx, sz) {
@@ -226,11 +205,11 @@ function mkGoods() {
       mkTag({ l1: def.name, price: ge.price, level: ge.level, l3: a === 'shell' ? '4 shells' : id === 'revolver' ? 'speedloader' : 'magazine', p3: me.price, x: xa + s * 0.085, y: top, z: z - s * 0.11, yaw: -s * Math.PI / 2 });
     });
   });
-  /* on the counter, left to right: four vests (Mk I to IV), the two bags, a medkit */
+  /* on the counter, left to right: four vests (Mk I to IV), the two bags, a medkit, an ammo rig; the counter's bell stands at x 2.55, so nothing goes there */
   var top = MK_TOP + MK_CTR, zc = -27.98, cards = -27.56;
   MK_VESTS.forEach(function (m, i) {
     var x = -2.6 + i * 0.7, e = mkEntry({ kind: 'item', key: 'armor:' + (i + 1), name: m[2], price: IH.armor[i][0], level: IH.armor[i][1] });
-    e.spawn = function () { var o = mkPackThing(m[0], 0.42, m[1]); o.position.set(x, top + 0.002, zc); EX.world.add(o); var it = crItemMake('armor', i, o, null); mkItemIn(e, it); };
+    e.spawn = function () { var o = vestThing(i, VEST.ITEM); o.position.set(x, top + 0.002, zc); EX.world.add(o); var it = crItemMake('armor', i, o, null); mkItemIn(e, it); };
     mkTag({ l1: m[2], price: e.price, level: e.level, x: x, y: top, z: cards, yaw: 0 });
   });
   [['small', 0.44, 0xb88f5a, 'Small bag', 'holds 6'], ['big', 0.62, 0x6c7850, 'Big bag', 'holds 12']].forEach(function (b, i) {
@@ -238,9 +217,12 @@ function mkGoods() {
     e.spawn = function () { var o = mkPackThing('pack', b[1], b[2]); o.position.set(x, top + 0.002, zc); EX.world.add(o); var it = crItemMake('bag', b[0], o, null); mkItemIn(e, it); };
     mkTag({ l1: b[3], price: e.price, level: e.level, l3: b[4], x: x, y: top, z: cards, yaw: 0 });
   });
-  var ms = mkSpot(1.8, top, zc), em = mkEntry({ kind: 'item', key: 'medkit', name: 'Medkit', price: IH.medkit[0], level: IH.medkit[1] });
+  var ms = mkSpot(1.62, top, zc), em = mkEntry({ kind: 'item', key: 'medkit', name: 'Medkit', price: IH.medkit[0], level: IH.medkit[1] });
   em.spawn = function () { var it = crMedkit(ms, 0, 0); it.obj.rotation.y = 0.2; mkItemIn(em, it); };
-  mkTag({ l1: 'Medkit', price: em.price, level: em.level, l3: 'heals you to full', x: 1.8, y: top, z: cards, yaw: 0 });
+  mkTag({ l1: 'Medkit', price: em.price, level: em.level, l3: 'heals you to full', x: 1.62, y: top, z: cards, yaw: 0 });
+  var er = mkEntry({ kind: 'item', key: 'rig', name: 'Ammo rig', price: IH.rig[0], level: IH.rig[1] });
+  er.spawn = function () { var o = rigThing(VEST.ITEM); o.position.set(2.1, top + 0.002, zc); EX.world.add(o); mkItemIn(er, crItemMake('rig', 0, o, null)); };
+  mkTag({ l1: 'Ammo rig', price: er.price, level: er.level, l3: 'holds 4 magazines', x: 2.1, y: top, z: cards, yaw: 0 });
 }
 function mkItemIn(e, it) { it.inCrate = null; it.shop = e.key; it.state = 'rest'; e.th = it; e.home = it.obj.position.clone(); e.homeQ = it.obj.quaternion.clone(); }
 function mkGunHome(e, g) {                                       /* a display gun on its bench: grip toward the aisle, no magazine in it */
@@ -261,16 +243,6 @@ function mkMagHome(e, m) {                                       /* its magazine
   o.position.set(e.px + e.ix * mo - e.iz * mr - (mkB.min.x + mkB.max.x) / 2, e.y + 0.003 - mkB.min.y, e.pz + e.iz * mo + e.ix * mr - (mkB.min.z + mkB.max.z) / 2);
   m.hand = null; m.slot = null; m.rest = true; m.sleep = 0; m.vel.set(0, 0, 0); m.w.set(0, 0, 0); m.inCrate = e.spot; m.life = 25;
 }
-/* the practice crate's fill: an AK-47 and its magazine, two wood idols, a stone, a jade and a gold one, a medkit */
-var mkRoll0 = crRoll;
-crRoll = function (c) {
-  if (!c.practice) return mkRoll0(c);
-  c.things.forEach(function (t) { if (t.inCrate === c) crKill(t); }); c.things = []; c.gen++; c.wantGun = null;
-  crGun(c, 'ak47', -0.02, -(c.W / 2 - CR_T) * 0.42);
-  var front = ['wood', 'wood', 'stone', 'jade', 'gold', 'medkit', 'mag'], room = c.L - 2 * CR_T - 0.1, step = room / front.length, u = -room / 2 + step / 2, v = (c.W / 2 - CR_T) * 0.45;
-  front.forEach(function (f) { if (f === 'medkit') crMedkit(c, u, v); else if (f === 'mag') crMag(c, 'ak47', u, v); else crIdol(c, f, u, v); u += step; });
-  MKS.fillAt = typeof XRG !== 'undefined' ? XRG.time : 0;
-};
 /* no shooting in the bazaar */
 function pgShoot(g) { if (typeof MKT !== 'undefined' && MKT.pricing) { g.cool = 0.3; return; }      /* (at your own stall the trigger sets a price) */
   g.cool = 0.4; pgBeep(900, 0.03, 0.2, 'square'); if (g.hand) buzz(g.hand, 0.2); pgSay('noshoot', 'No shooting in the bazaar', 'It\'s a market. Sell it on the scale, or keep it.'); }
@@ -316,21 +288,7 @@ function mkShopBuild(world) {
 }
 
 /* ---- every frame ---- */
-function mkAt(t, out) {                                          /* where a thing's middle is */
-  if (t.def) return out.copy(t.mid).applyQuaternion(t.obj.quaternion).add(t.obj.position);
-  if (t.item) return out.copy(t.com).applyQuaternion(t.obj.quaternion).add(t.obj.position);
-  return t.obj.getWorldPosition(out);                           /* (a magazine in a chest slot hangs off its pouch) */
-}
-function mkOnYou(t) { return t.def ? (t.state === 'held' || t.state === 'stow') : t.item ? !!t.hand : (!!t.hand || t.slot != null); }
-function mkGone(t) { return t.def ? PG.guns.indexOf(t) < 0 : t.item ? CR.items.indexOf(t) < 0 : !t.on; }
 function mkInPan(p, P) { var dx = p.x - P.x, dz = p.z - P.z, s = MK.scale.s; return dx * dx + dz * dz < 0.64 * s * s && p.y > P.y - 0.05 && p.y < P.y + 0.6; }
-function mkLoose() {                                            /* everything that's yours and lying about: guns, idols, medkits, vests, bags, magazines */
-  var out = [];
-  PG.guns.forEach(function (g) { if (g.fromCrate && !g.inCrate && !mkOnYou(g) && !g.shop) out.push(g); });
-  CR.items.forEach(function (it) { if (!it.inCrate && !it.hand && !it.shop && !it.coins) out.push(it); });
-  PG.mags.forEach(function (m) { if (m.on && !m.hand && m.slot == null && !m.inCrate && !m.shop) out.push(m); });
-  return out;
-}
 function mkShopStep(dt) {
   if (!MK.scale || !MKS.lever) return;
   var live = typeof XRG !== 'undefined' && XRG.on, t = live ? XRG.time : MK.t, k = typeof XRG !== 'undefined' ? XRG.k : 1.3, near = true;
@@ -356,13 +314,6 @@ function mkShopStep(dt) {
       });
     });
     if (SHP.hints) SHP.hints(MKS.head);
-  }
-  /* the practice crate: a looted crate's lid stays up (that's the rule in raids), so this one shuts and fills itself again once it's empty, or once you've walked off */
-  var C = MKS.crate;
-  if (C && CR.ready && live && C.open && !C.hand) {
-    var empty = !C.things.some(function (q) { return q.inCrate === C; });
-    MKS.emptyAt = empty ? (MKS.emptyAt || t) : 0;
-    if ((empty && t - MKS.emptyAt > 3) || Math.hypot(MKS.head.x - C.x, MKS.head.z - C.z) > 6) { C.open = false; C.va = 0; C.rollAt = t + 1.2; MKS.emptyAt = 0; }
   }
 }
 function mkDemo() {
@@ -541,78 +492,9 @@ function mkCoinsStep(dt, live) {
 }
 function mkCoinDone(c, i) { EX.world.remove(c.m); MKS.coins.splice(i, 1); MKS.flying = Math.max(0, MKS.flying - c.worth); if (!MKS.coins.some(function (q) { return q.worth > 0; })) MKS.flying = 0; }
 
-/* ---- what's yours. Your storage (IH_S.stash) is the record: every thing you own has a line there, { id, k } with k like 'gun:g17', 'mag:ak47',
-   'armor:2', 'bag:small', 'medkit', 'idol:jade', 'gun:keeper'. A thing in the world that is yours carries that line's id (thing.owned). ---- */
-function shKey(t) {
-  if (t.def) return /Keeper/.test(t.def.name || '') ? 'gun:keeper' : 'gun:' + t.def.id;
-  if (t.item) return t.kind === 'idol' ? 'idol:' + t.tier : t.kind === 'armor' ? 'armor:' + (t.tier + 1) : t.kind === 'bag' ? 'bag:' + t.tier : t.kind === 'medkit' ? 'medkit' : null;
-  return t.gun ? 'mag:' + t.kind : null;
-}
-function shOwn(t) { if (t.owned || t.shop || t.trader) return t.owned; var k = shKey(t); if (!k) return null; t.owned = Date.now().toString(36) + '-' + (MKS.seq++); IH_S.stash.push({ id: t.owned, k: k, at: Date.now() }); ihSave(); MKS.out[t.owned] = t; return t.owned; }
-function shDisown(t) { if (!t.owned) return; var id = t.owned; IH_S.stash = IH_S.stash.filter(function (s) { return s.id !== id; }); delete MKS.out[id]; t.owned = null; ihSave(); }
-function shValue(t) {                                             /* what a thing is worth in a trade: idols their worth, gear its shop price, coins their count */
-  if (t.coins) return t.coins;
-  if (t.item) return t.kind === 'idol' ? IH.idols[t.tier] || 0 : t.kind === 'medkit' ? IH.medkit[0] : t.kind === 'bag' ? IH.bags[t.tier][0] : t.kind === 'armor' ? IH.armor[t.tier][0] : 0;
-  if (t.def) return /Keeper/.test(t.def.name || '') ? IH.keeperDeagle : (IH.guns[t.def.id] || [0])[0];
-  return ihWorth(t) * 2;
-}
-function shName(t) { return t.coins ? ihFmt(t.coins) + ' coins' : t.def ? t.def.name : t.item ? (t.kind === 'idol' ? t.tier + ' idol' : t.kind === 'armor' ? MK_VESTS[t.tier][2] : t.kind === 'bag' ? MK_BAGS[t.tier][2] : t.kind) : (t.gun.magKind === 'shell' ? 'shell' : t.gun.def.name + ' magazine'); }
-function shKeeperDef() { var d = crDef('deagle'), o = {}; Object.keys(d).forEach(function (k) { o[k] = d[k]; }); o.name = "The Keeper's Desert Eagle"; o.dmg = Math.round(d.dmg * 1.25); return o; }
-/* make the real thing for a storage key, lying at (x, y, z); cb(thing) once it exists (a gun's model arrives a moment later) */
-function shMake(key, x, y, z, cb) {
-  var p = key.split(':'), kind = p[0], id = p[1], spot = mkSpot(x, y, z), t = null, o;
-  if (kind === 'gun') { var def = id === 'keeper' ? shKeeperDef() : crDef(id); if (!def) return; pgMakeGun(def, x, y, z, { crate: spot, ry: 0 }); MKS.making.push({ spot: spot, cb: cb }); return; }
-  if (kind === 'mag') { var tpl = crTable(id); if (!tpl || !tpl.magTpl) return; t = pgMakeMag(tpl, tpl.magKind === 'shell' ? 1 : undefined); t.obj.quaternion.copy(PG_FLAT); t.obj.position.set(x, y + 0.03, z); t.rest = false; t.life = 90; }
-  else if (kind === 'armor') { var m = MK_VESTS[+id - 1]; o = mkPackThing(m[0], 0.42, m[1]); o.position.set(x, y + 0.002, z); EX.world.add(o); t = crItemMake('armor', +id - 1, o, null); }
-  else if (kind === 'bag') { var b = MK_BAGS[id]; o = mkPackThing('pack', b[0], b[1]); o.position.set(x, y + 0.002, z); EX.world.add(o); t = crItemMake('bag', id, o, null); }
-  else if (kind === 'medkit') { t = crMedkit(spot, 0, 0); t.inCrate = null; }
-  else if (kind === 'idol') { t = crIdol(spot, id, 0, 0); t.inCrate = null; }
-  if (t && cb) cb(t);
-}
-/* ---- lay a thing down flat at a spot (a gun on its side, an idol standing) ---- */
-function shLay(t, x, y, z, yaw) {
-  if (t.def) { t.obj.quaternion.setFromAxisAngle(PG_Y, yaw || 0).multiply(PG_FLAT); mkV1.copy(t.mid).applyQuaternion(t.obj.quaternion); t.obj.position.set(x - mkV1.x, y + t.thick / 2 + 0.004, z - mkV1.z); t.state = 'rest'; t.vel.set(0, 0, 0); t.w.set(0, 0, 0); return; }
-  var o = t.obj; if (!t.item) o.quaternion.setFromAxisAngle(PG_Y, yaw || 0).multiply(PG_FLAT);
-  o.position.set(0, 0, 0); o.updateMatrixWorld(true); mkB.setFromObject(o);
-  o.position.set(x - (mkB.min.x + mkB.max.x) / 2, y + 0.003 - mkB.min.y, z - (mkB.min.z + mkB.max.z) / 2); if (t.item) t.state = 'rest'; else t.rest = true; t.vel.set(0, 0, 0); t.w.set(0, 0, 0);
-}
-function shOnYou() {                                              /* what you're carrying: in your hands, on your chest and hip, in your magazine slots */
-  var out = []; if (PG.chest) out.push(PG.chest); if (PG.hip) out.push(PG.hip);
-  XRG.hands.forEach(function (h) { if (h.pgGun) out.push(h.pgGun); if (h.pgItem) out.push(h.pgItem); if (h.pgMag) out.push(h.pgMag); });
-  PG.slots.forEach(function (S) { if (S.m) out.push(S.m); });
-  return out.filter(function (t, i) { return !t.shop && !t.trader && !t.coins && out.indexOf(t) === i; });
-}
-function shLeave() {                                              /* walking off to another place: what you carry is yours, and comes with you */
-  if (typeof XRG === 'undefined' || !XRG.on) return;
-  IH_S.carry = shOnYou().map(function (t) { return shOwn(t); }).filter(function (id) { return !!id; }); ihSave();
-}
-function shArrive() {                                             /* ...and here it is again: guns where you carry them, magazines in your slots, the rest at your feet */
-  var list = IH_S.carry || [], A = { x: MKS.head.x, y: MKS.head.y - 0.44, z: MKS.head.z, yaw: MKS.bodyYaw || 0 }, n = 0; IH_S.carry = []; if (list.length) ihSave();
-  list.forEach(function (id) {
-    var r = IH_S.stash.filter(function (s) { return s.id === id; })[0]; if (!r || MKS.out[id]) return; MKS.out[id] = true;      /* (on its way: nothing else should make it meanwhile) */
-    var u = (n % 4 - 1.5) * 0.3, v = 0.7 + Math.floor(n / 4) * 0.3; n++;
-    shMake(r.k, A.x + Math.sin(A.yaw) * v + Math.cos(A.yaw) * u, A.y, A.z + Math.cos(A.yaw) * v - Math.sin(A.yaw) * u, function (t) {
-      t.owned = id; MKS.out[id] = t;
-      if (t.def) { var slot = pgSlotOf(t); if (!(slot === 'hip' ? PG.hip : PG.chest)) { t.state = 'stow'; if (slot === 'hip') PG.hip = t; else PG.chest = t; } }
-      else if (!t.item && t.gun.magKind !== 'shell') {
-        for (var i = 0; i < 4; i++) { var S = PG.slots[i]; if (S.m || S.shells) continue; S.m = t; t.slot = i; t.rest = true; var P = pgSlotPouch(i); P.add(t.obj); t.obj.scale.setScalar(CR_SLOT_SC); t.obj.quaternion.identity(); pgSlotOff(t.gun, t.obj.position); break; }
-      }
-    });
-  });
-  if (list.length) toast('You brought ' + list.length + (list.length === 1 ? ' thing' : ' things') + ' with you', 3, 'Guns where you carry them, the rest at your feet.');
-}
-function shStep(dt) {
-  if (!CR.ready) return;
-  for (var i = MKS.making.length - 1; i >= 0; i--) {                /* guns ordered by shMake that have arrived */
-    var M = MKS.making[i], g = PG.guns.filter(function (q) { return q.inCrate === M.spot; })[0]; if (!g) continue;
-    g.inCrate = null; g.placed = true; g.state = 'rest'; MKS.making.splice(i, 1); if (M.cb) M.cb(g);
-  }
-  if (typeof XRG !== 'undefined' && XRG.on && !MKS.arrived) { MKS.arrived = true; shArrive(); }
-}
-
 /* ---- the gun code's step runs first, then this page's own (the bazaar's water and torches, the camp's ziplines), then the shop's ---- */
 var mkPg0 = pgStep;
-pgStep = function (dt) { mkPg0(dt); mkStep(dt || 0.016); mkShopStep(dt || 0.016); shStep(dt || 0.016); if (typeof mkTradeStep === 'function') mkTradeStep(dt || 0.016); };
+pgStep = function (dt) { mkPg0(dt); mkStep(dt || 0.016); mkShopStep(dt || 0.016); if (typeof mkTradeStep === 'function') mkTradeStep(dt || 0.016); };
 if (typeof MK_SPOTS !== 'undefined') {                             /* the bazaar's shop: up on the temple platform */
   SHP = { y: MK_TOP, scale: { x: 0, y: MK_TOP, z: -24.9, s: 1, pan: MK_PAN, yaw: 0 }, lever: { x: MK_LEVER.x, z: MK_LEVER.z, yaw: 0 }, 
     near: function (p) { return p.y > MK_TOP - 1.0 && Math.hypot(p.x, p.z + 26.5) < 17; },      /* from the courtyard the benches' tops are out of sight anyway: nothing on them is drawn */

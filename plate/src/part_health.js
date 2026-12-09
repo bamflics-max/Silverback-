@@ -73,7 +73,7 @@ function hlStep(dt) {
   }
   if (HL.dead) {
     var k = Math.min(1, (t - HL.deathAt) / 1.2); if (HL.black) HL.black.material.opacity = k;
-    if (t - HL.deathAt > 2.4 && !HL.left) { HL.left = true; location.href = '../camp/'; }
+    if (t - HL.deathAt > 2.4 && !HL.left) { HL.left = true; location.href = '../camp/?from=dead'; }
   }
 }
 if (window.__manual || window.__xrtest) window.__hl = { HL: HL, hurt: hlHurt };

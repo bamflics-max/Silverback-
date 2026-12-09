@@ -339,7 +339,7 @@ function pgHint(key, l1, l2) { if (PG.hint[key] || typeof toast !== 'function') 
 /* Where things go on you, from your eyes (metres as you feel them: forward, down, right): the sling across your chest for a long gun, a holster on your
    right side for a pistol, and the magazine pouch high on the left of your chest. A gun only goes in when you let go of it on its outline. */
 var PG_SLOT = { chest: { f: 0.13, d: 0.25, r: 0 }, hip: { f: 0.06, d: 0.26, r: 0.16 }, pouch: { f: 0.1, d: 0.17, r: -0.1 } }, PG_STOW = { chest: 0.16, hip: 0.13 };
-var PG_SLOTS = [-0.11, -0.037, 0.037, 0.11].map(function (r) { return { f: 0.11, d: 0.2, r: r }; });      /* the raid's four magazine slots, in a row across your chest: out of sight until you look down, and high enough that reaching for one never touches the ground */
+var PG_SLOTS = [-0.09, -0.03, 0.03, 0.09].map(function (r) { return { f: 0.1, d: 0.3, r: r }; });      /* the four magazine pouches when there is no ape body to hang them on: low in front of you, out of sight until you look down, and still clear of the ground */
 function pgAnchors() {                                      /* your chest, your right side and your pouch, in the world */
   toWorld(XRG.headLocal, pgV1); pgV2.set(0, 0, -1).applyQuaternion(XRG.headQ).applyAxisAngle(PG_Y, XRG.yaw); pgV2.y = 0; if (pgV2.lengthSq() < 1e-4) pgV2.set(0, 0, -1); pgV2.normalize();
   var A = PG.anchors, k = PG.k; A.yaw = Math.atan2(-pgV2.x, -pgV2.z); if (!A.pouch) A.pouch = new THREE.Vector3(); if (!A.slots) A.slots = PG_SLOTS.map(function () { return new THREE.Vector3(); });

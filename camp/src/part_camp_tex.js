@@ -113,7 +113,7 @@ function campSignTex(key, w, h, draw) {
     g.globalAlpha = 0.08; for (i = 0; i < 40; i++) { g.fillStyle = i % 2 ? '#000' : '#fff'; g.fillRect(0, (i * 37) % h, w, 1); } g.globalAlpha = 1;
     draw(g, w, h); t.needsUpdate = true;
   }
-  paint(); CAMP_SIGNS.push(paint); return t;
+  paint(); CAMP_SIGNS.push(paint); t.userData.paint = paint; return t;
 }
 function campFont(px, weight) { return (weight || '') + ' ' + px + 'px "Anton", "Black Ops One", Impact, sans-serif'; }
 function campSignTextures() {
@@ -128,11 +128,13 @@ function campSignTextures() {
   campSignTex('cSIdols', 512, 80, title('IDOLS'));
   campSignTex('cSCamp', 512, 512, function (g, w, h) {                 /* the camp board: your level, XP, coins and settings */
     g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#efe2c2'; g.font = campFont(64); g.fillText('CAMP', 36, 92);
-    g.fillStyle = '#c9b48a'; g.font = campFont(40); g.fillText('LEVEL 1', 36, 176);
-    g.fillStyle = '#1b130b'; g.fillRect(36, 196, w - 72, 30); g.fillStyle = '#d9a63a'; g.fillRect(40, 200, 10, 22);
-    g.fillStyle = '#c9b48a'; g.font = campFont(28); g.fillText('0 XP', 36, 262);
+    var S = typeof IH_S !== 'undefined' ? IH_S : { level: 1, xp: 0, coins: 0 }, has = typeof ihXpFor === 'function', lo = has ? ihXpFor(S.level) : 0, hi = has ? ihXpFor(S.level + 1) : 1, top = has && S.level >= IH.xp.maxLevel;
+    function num(n) { return Math.round(n).toLocaleString('en-US'); }
+    g.fillStyle = '#c9b48a'; g.font = campFont(40); g.fillText('LEVEL ' + S.level, 36, 176);      /* (your real level, XP and coins, redrawn when they change) */
+    g.fillStyle = '#1b130b'; g.fillRect(36, 196, w - 72, 30); g.fillStyle = '#d9a63a'; g.fillRect(40, 200, Math.max(10, (w - 80) * (top ? 1 : Math.min(1, (S.xp - lo) / Math.max(1, hi - lo)))), 22);
+    g.fillStyle = '#c9b48a'; g.font = campFont(28); g.fillText(top ? num(S.xp) + ' XP' : num(S.xp) + ' / ' + num(hi) + ' XP', 36, 262);
     g.beginPath(); g.arc(58, 330, 22, 0, 6.3); g.fillStyle = '#d9a63a'; g.fill(); g.strokeStyle = '#7a5a1c'; g.lineWidth = 4; g.stroke();
-    g.fillStyle = '#efe2c2'; g.font = campFont(44); g.fillText('0', 96, 346);
+    g.fillStyle = '#efe2c2'; g.font = campFont(44); g.fillText(num(S.coins), 96, 346);
     g.fillStyle = '#1b130b'; g.fillRect(36, 404, w - 72, 68); g.fillStyle = '#efe2c2'; g.font = campFont(34); g.textAlign = 'center'; g.fillText('SETTINGS', w / 2, 452);
   });
   campSignTex('cSBoard', 768, 512, function (g, w, h) {                /* the leaderboard: coins, kills, rarest idol */

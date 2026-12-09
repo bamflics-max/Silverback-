@@ -65,10 +65,10 @@ function mkGoods() {
     });
   });
   var gi = CAMP_SHELVES.length - 1, zc = CT.bz - 0.42, cards = CT.bz - 0.1, n = 0;
-  function at() { return CT.bx + 0.28 + (n++) * 0.46; }
+  function at() { return CT.bx + 0.26 + (n++) * 0.41; }
   MK_VESTS.forEach(function (m, i) {
     var x = at(), e = mkEntry({ kind: 'item', key: 'armor:' + (i + 1), name: m[2], price: IH.armor[i][0], level: IH.armor[i][1], shelf: gi });
-    e.spawn = function () { var o = mkPackThing(m[0], 0.42, m[1]); o.position.set(x, top + 0.002, zc); EX.world.add(o); mkItemIn(e, crItemMake('armor', i, o, null)); };
+    e.spawn = function () { var o = vestThing(i, VEST.ITEM); o.position.set(x, top + 0.002, zc); EX.world.add(o); mkItemIn(e, crItemMake('armor', i, o, null)); };
     mkTag({ l1: m[2], price: e.price, level: e.level, x: x, y: top, z: cards, yaw: 0, shelf: gi });
   });
   ['small', 'big'].forEach(function (k) {
@@ -76,6 +76,9 @@ function mkGoods() {
     e.spawn = function () { var o = mkPackThing('pack', b[0], b[1]); o.position.set(x, top + 0.002, zc); EX.world.add(o); mkItemIn(e, crItemMake('bag', k, o, null)); };
     mkTag({ l1: b[2], price: e.price, level: e.level, l3: b[3], x: x, y: top, z: cards, yaw: 0, shelf: gi });
   });
+  var rx = at(), er = mkEntry({ kind: 'item', key: 'rig', name: 'Ammo rig', price: IH.rig[0], level: IH.rig[1], shelf: gi });
+  er.spawn = function () { var o = rigThing(VEST.ITEM); o.position.set(rx, top + 0.002, zc); EX.world.add(o); mkItemIn(er, crItemMake('rig', 0, o, null)); };
+  mkTag({ l1: 'Ammo rig', price: er.price, level: er.level, l3: 'holds 4 magazines', x: rx, y: top, z: cards, yaw: 0, shelf: gi });
   var mx = at(), ms = mkSpot(mx, top, zc), em = mkEntry({ kind: 'item', key: 'medkit', name: 'Medkit', price: IH.medkit[0], level: IH.medkit[1], shelf: gi });
   em.spawn = function () { var it = crMedkit(ms, 0, 0); it.obj.rotation.y = 0.2; mkItemIn(em, it); };
   mkTag({ l1: 'Medkit', price: em.price, level: em.level, l3: 'heals you to full', x: mx, y: top, z: cards, yaw: 0, shelf: gi });
@@ -87,7 +90,7 @@ function ctSlap(p, key, fn) {                                     /* a hand land
 }
 function ctRecords() {                                            /* what's in storage and not out in the world: guns first, dearest first */
   function worth(r) { var p = r.k.split(':'); return p[0] === 'gun' ? 1e9 + (p[1] === 'keeper' ? IH.keeperDeagle : (IH.guns[p[1]] || [0])[0]) : p[0] === 'idol' ? IH.idols[p[1]] || 0 : p[0] === 'armor' ? IH.armor[+p[1] - 1][0] : p[0] === 'bag' ? IH.bags[p[1]][0] : p[0] === 'medkit' ? IH.medkit[0] : 100; }
-  var carry = IH_S.carry || [];                                    /* (what you carried in is on you, or about to be: not on the tray) */
+  var W = IH_S.worn || {}, carry = (IH_S.carry || []).concat(W.items || [], [W.vest, W.bag, W.rig]);      /* (what you carried in is on you, or about to be, and so is what you wear and what's in your bag: not on the tray) */
   return IH_S.stash.filter(function (r) { var o = MKS.out[r.id]; return carry.indexOf(r.id) < 0 && (!o || (o !== true && (mkGone(o) || o.stored))); }).sort(function (a, b) { return worth(b) - worth(a); });
 }
 function ctClear() { CT.slots.forEach(function (S) { if (S.th && !mkOnYou(S.th)) { S.th.stored = null; delete MKS.out[S.th.owned]; if (S.th.def || S.th.item) crKill(S.th); else pgKillMag(S.th); } S.th = null; S.rec = null; S.wait = false; }); }
@@ -98,7 +101,7 @@ function ctStep(dt, live) {
   mkLoose().forEach(function (th) {
     if (th.stored || th.coins) return; var p = mkAt(th, mkV1);
     if (p.x > CT.sx - 0.05 && p.x < CT.sx + 3.45 && p.z < CT.sz + 0.05 && p.z > CT.sz - 1.05 && p.y > top - 0.05 && p.y < top + 0.45 && (th.state === 'rest' || th.rest === true)) {
-      var id = shOwn(th); if (!id) return; delete MKS.out[id]; th.owned = null; if (th.def || th.item) crKill(th); else pgKillMag(th);
+      var id = shKeep(th); if (!id) { if (!th.def && !th.item && live) pgSay('emptymag', 'That magazine is empty', 'It isn\'t worth storing.'); return; } ihSave(); delete MKS.out[id]; th.owned = null; if (th.def || th.item) crKill(th); else pgKillMag(th);
       if (live) { pgBeep(520, 0.05, 0.14, 'triangle', 380); pgSay('stored', 'Stored', 'It\'s in your storage now.'); }
     }
   });
@@ -120,7 +123,7 @@ function ctStep(dt, live) {
         S.wait = false; if (S.rec !== rec) { if (t.def || t.item) crKill(t); else pgKillMag(t); return; }
         t.owned = rec.id; t.stored = S; MKS.out[rec.id] = t; S.th = t;
         if (t.def) shLay(t, S.x + (t.box.max.z - t.box.min.z) / 2, top, S.z, -Math.PI / 2); else shLay(t, S.x, top, S.z, 0);
-      });
+      }, rec.n);
     }
   });
   var n = recs.length, shown = CT.slots.filter(function (S) { return S.rec; }).length;
@@ -132,9 +135,22 @@ function ctStep(dt, live) {
     ctClear(); CT.og += 3; if (CT.og >= guns.length) CT.og = 0; CT.os += 10; if (CT.os >= small.length) CT.os = 0; pgBeep(620, 0.05, 0.16, 'triangle', 760);
   });
 }
+/* ---- the camp board follows your save; and once you're back in the headset, the news from your last raid ---- */
+CT.board = '';
+function ctBoard() { var k = IH_S.level + '/' + IH_S.xp + '/' + Math.round(IH_S.coins), t = typeof TEX !== 'undefined' && TEX.cSCamp; if (k === CT.board || !t || !t.userData.paint) return; CT.board = k; t.userData.paint(); }
+IH_WATCH.push(ctBoard);
+function ctNews() {
+  var L = IH_S.last; if (!L || L.seen) return; L.seen = true; ihSave();
+  if (L.how === 'out') { toast(L.up ? 'Level ' + L.level + '!' : 'You made it out', 6, '+' + ihFmt(L.xp) + ' XP' + (L.n ? '. ' + L.n + (L.n === 1 ? ' new thing' : ' new things') + ' worth ' + ihFmt(L.loot) + '.' : '.')); if (L.up) [0, 130, 260, 420].forEach(function (d, i) { setTimeout(function () { pgBeep(520 + i * 140, 0.12, 0.16, 'triangle'); }, d); }); }
+  else if (L.how === 'dead') toast('You died in Sanctum', 6, L.n ? 'What you took in is gone. Your storage is safe.' : 'You had nothing on you to lose.');
+  else toast('You left the raid early', 6, 'What you took in is back in storage. What you found stayed behind.');
+}
 var ctShop0 = mkShopStep;
-mkShopStep = function (dt) { ctShop0(dt); ctStep(dt, typeof XRG !== 'undefined' && XRG.on); };
+mkShopStep = function (dt) {
+  var live = typeof XRG !== 'undefined' && XRG.on; ctShop0(dt); ctStep(dt, live);
+  if (live && MKS.arrived && !CT.news) { CT.newsT = (CT.newsT || 0) + dt; if (CT.newsT > 0.8) { CT.news = true; ctNews(); } }
+};
 CAMP_SPOTS.scale = { pos: V(-0.6, C3.F1 + 0.8, -10.3), at: V(-0.4, C3.F1 + 0.5, -11.95) };
 CAMP_SPOTS.shop = { pos: V(3.4, C3.F1 + 0.95, -10.35), at: V(3.7, C3.F1 + 0.3, -12.0) };
 CAMP_SPOTS.storage = { pos: V(-3.0, C3.F1 + 1.0, -5.3), at: V(-3.3, C3.F1 + 0.3, -7.3) };
-if (window.__manual || window.__xrtest) { window.__ext.camp = typeof CAMP !== 'undefined' ? CAMP : null; window.__ct = CT; }
+if (window.__manual || window.__xrtest) { window.__ext.camp = typeof CAMP !== 'undefined' ? CAMP : null; window.__ct = CT; window.__ct.showShelf = function (i) { MKS.shelf = i; mkTagsRedraw(); }; }

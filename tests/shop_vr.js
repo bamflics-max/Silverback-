@@ -1,4 +1,4 @@
-// node shop_vr.js <out dir> <part: sell | buy | views>  — the bazaar's shop in an emulated Quest 2: open the practice crate, sell on the scale, buy at a bell, level gates, unpaid goods, selling back
+// node shop_vr.js <out dir> <part: sell | buy | bag | views | trade | stall | camp (with SITE=camp)>  — the shop in an emulated Quest 2: sell raid loot on the scale, buy at a bell, level gates, unpaid goods, selling back
 const path = require('path'), fs = require('fs'); const { chromium } = require('playwright');
 const [,, outDir, PART] = process.argv, SITE = process.env.SITE || 'market', NM = '/home/claude/silverback/node_modules';
 const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.min.js', 'utf8');
@@ -40,40 +40,29 @@ const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.m
   if (PART === 'views') { await put(0, -1.8 + EYE, 6); await page.evaluate(() => { window.__xrg.yaw = 0; }); await frames(30); console.log('courtyard, facing the temple: draw calls', await calls()); }
   if (PART === 'sell') {
 
-  /* ---- up on the platform, in front of the practice crate ---- */
-  await put(-3.75, F + EYE, -22.35); await page.evaluate(() => { window.__xrg.yaw = 0; }); await frames(40);
-  console.log('by the crate: head', JSON.stringify(await head()), 'draw calls', await calls(), 'crate lid', await page.evaluate(() => { const c = window.__ext.mks.crate; return { a: +c.a.toFixed(2), open: c.open, things: c.things.filter(t => t.inCrate === c).length }; }));
-  await page.screenshot({ path: path.join(outDir, 'crate_shut.png') });
-  /* lift the lid: squeeze on its front edge, raise the hand up and back over the hinge */
-  const lid = await page.evaluate(() => { const c = window.__ext.mks.crate; c.pivot.updateMatrixWorld(true); const p = c.pivot.localToWorld(new THREE.Vector3(0.2, c.Hl * 0.6, c.LW)), q = c.pivot.localToWorld(new THREE.Vector3(0.2, c.LW * 0.95, c.LW * 0.25)), r = c.pivot.localToWorld(new THREE.Vector3(0.2, c.LW * 0.9, -c.LW * 0.35)); return [p.toArray(), q.toArray(), r.toArray()]; });
-  console.log('hand off the lid edge by', (await reachTo('right', lid[0])).toFixed(3)); await btn('right', 'squeeze', 1); await frames(6);
-  await place('right', lid[1]); await frames(10); await place('right', lid[2]); await frames(10); await btn('right', 'squeeze', 0); await frames(40); await rest(); await frames(10);
-  console.log('lid:', JSON.stringify(await page.evaluate(() => { const c = window.__ext.mks.crate; return { a: +c.a.toFixed(2), open: c.open }; })));
-  await page.screenshot({ path: path.join(outDir, 'crate_open.png') });
-  /* take things out of the crate and set them in the left pan */
-  const carry = async (pick, label) => {
-    const at = await page.evaluate((pick) => { const CR = window.__cr, PG = window.__pg, c = window.__ext.mks.crate; let t = null;
-      if (pick === 'gun') t = PG.guns.filter(g => g.inCrate === c)[0]; else if (pick === 'mag') t = PG.mags.filter(m => m.inCrate === c)[0]; else t = CR.items.filter(i => i.inCrate === c && (pick === 'medkit' ? i.kind === 'medkit' : i.tier === pick))[0];
-      if (!t) return null; const v = t.def ? t.mid.clone().applyQuaternion(t.obj.quaternion).add(t.obj.position) : t.item ? t.com.clone().applyQuaternion(t.obj.quaternion).add(t.obj.position) : t.obj.position.clone(); if (t.def) { v.x -= Math.sin(c.ry) * 0.06; v.z -= Math.cos(c.ry) * 0.06; } return v.toArray(); }, pick);      /* (a gun: its middle, a little toward the crate's back, away from the idols in front of it) */
-    if (!at) { console.log(label, ': not in the crate'); return false; }
-    await put(-3.75, F + EYE, -22.35); await frames(6);
+  /* ---- up on the platform by the scale, with loot from a raid lying at your feet (the practice crate is gone: raids pay now) ---- */
+  const pan = await page.evaluate(() => window.__ext.mks.pans[0]);
+  const loot = (key, dx) => page.evaluate(([key, dx, F, px, pz]) => new Promise(res => { window.__ext.make(key, px + dx, F, pz + 1.75, t => { if (t.item) t.state = 'rest'; else if (!t.def) t.rest = true; res(true); }); }), [key, dx, F, pan.x, pan.z]);
+  const carry = async (key, dx, label) => {
+    await put(pan.x + dx, F + EYE, pan.z + 2.35); await frames(6); await loot(key, dx); await frames(14);
+    const at = await page.evaluate((key) => { const PG = window.__pg, CR = window.__cr, k = key.split(':'); const t = k[0] === 'gun' ? PG.guns.filter(g => g.def.id === k[1] && !g.shop && g.state === 'rest' && g.placed)[0] : k[0] === 'mag' ? PG.mags.filter(m => m.kind === k[1] && !m.shop && !m.hand && m.slot == null)[0] : CR.items.filter(i => !i.shop && !i.hand && (k[0] === 'idol' ? i.kind === 'idol' && i.tier === k[1] : i.kind === k[0]))[0];
+      if (!t) return null; return (t.def ? t.mid.clone().applyQuaternion(t.obj.quaternion).add(t.obj.position) : t.item ? t.com.clone().applyQuaternion(t.obj.quaternion).add(t.obj.position) : t.obj.position.clone()).toArray(); }, key);
+    if (!at) { console.log(label, ': never appeared'); return false; }
     const hd = await head(); await place('right', [hd[0] + 0.1, hd[1] + 0.25, hd[2] - 0.2]); await frames(5); await place('right', [at[0], at[1] + 0.3, at[2]]); await frames(5);
-    const miss = await reachTo('right', [at[0], at[1] + 0.09, at[2]]); await btn('right', 'squeeze', 1); await frames(8);      /* (not down into the crate's floor: a hand shoved into a floor throws you) */
+    const miss = await reachTo('right', [at[0], at[1] + 0.08, at[2]]); await btn('right', 'squeeze', 1); await frames(8);
     const held = await page.evaluate(() => { const h = window.__xrg.hands[1]; return h.pgGun ? 'gun ' + h.pgGun.def.id : h.pgItem ? h.pgItem.kind + ' ' + (h.pgItem.tier || '') : h.pgMag ? 'magazine ' + h.pgMag.kind : 'nothing'; });
     await place('right', [at[0], at[1] + 0.45, at[2]]); await frames(6);
-    const pan = await page.evaluate(() => window.__ext.mks.pans[0]);
     await put(pan.x + 0.1, F + EYE, pan.z + 1.15); await frames(8);
     await place('right', [pan.x + (Math.random() - 0.5) * 0.5, pan.y + 0.28, pan.z + (Math.random() - 0.5) * 0.4]); await frames(10); await btn('right', 'squeeze', 0); await frames(70); await rest(); await frames(5);
     console.log((label + ':').padEnd(14), 'reach missed by', miss.toFixed(3), '| held', held.padEnd(16), '|', JSON.stringify(await S()));
     return true;
   };
-  await carry('wood', 'wood idol');
+  await carry('idol:wood', -0.3, 'wood idol');
   await page.screenshot({ path: path.join(outDir, 'pan_one.png') });
-  await carry('mag', 'AK magazine'); await carry('gun', 'AK-47');
-  /* the rest go in by themselves: dropped from just above the pan */
-  await page.evaluate(() => { const c = window.__ext.mks.crate, P = window.__ext.mks.pans[0]; window.__cr.items.filter(i => i.inCrate === c && (i.kind === 'medkit' || i.tier !== 'wood')).forEach((it, n) => { it.inCrate = null; it.obj.visible = true; it.obj.position.set(P.x - 0.3 + n * 0.2, P.y + 0.25, P.z - 0.2 + (n % 2) * 0.3); it.state = 'free'; it.sleep = 0; it.vel.set(0, 0, 0); }); });
-  await frames(70); console.log('stone, jade, gold, medkit dropped in:', JSON.stringify(await S()));
-  await page.evaluate(() => { window.__xrg.yaw = 0.5; }); await frames(20); await page.screenshot({ path: path.join(outDir, 'pan_full.png') }); await page.evaluate(() => { window.__xrg.yaw = 0; });
+  await carry('mag:ak47', 0.0, 'AK magazine'); await carry('gun:ak47', 0.3, 'AK-47');
+  /* the rest go in by themselves: made just above the pan */
+  await page.evaluate(([px, py, pz]) => { ['idol:wood', 'idol:stone', 'idol:jade', 'idol:gold', 'medkit'].forEach((k, n) => window.__ext.make(k, px - 0.4 + n * 0.2, py + 0.02, pz - 0.2 + (n % 2) * 0.3, t => { t.state = 'free'; })); }, [pan.x, pan.y, pan.z]);
+  await frames(70); console.log('wood, stone, jade, gold, medkit dropped in:', JSON.stringify(await S()));
   /* pull the lever */
   const lev = await page.evaluate(() => { const L = window.__ext.mks.lever, p = new THREE.Vector3(), k = new THREE.Vector3(); L.g.getWorldPosition(p); L.knob.getWorldPosition(k); return { p: p.toArray(), k: k.toArray() }; });
   await put(lev.p[0] + 0.05, F + EYE, lev.p[2] + 0.75); await frames(10);
@@ -84,9 +73,6 @@ const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.m
   await frames(12); await page.screenshot({ path: path.join(outDir, 'coins.png') });
   await btn('right', 'squeeze', 0); await rest(); await frames(150);
   console.log('after the coins land:', JSON.stringify(await S()), 'pouch shows', await page.evaluate(() => window.__ext.mks.pouch.shown), 'lever back at', await page.evaluate(() => +window.__ext.mks.lever.a.toFixed(2)));
-  /* the crate fills again once it's shut empty */
-  await page.evaluate(() => { const c = window.__ext.mks.crate; c.open = false; }); await frames(170);
-  console.log('crate shut again: things inside', await page.evaluate(() => { const c = window.__ext.mks.crate; return c.things.filter(t => t.inCrate === c).length + ', lid ' + c.a.toFixed(2); }));
 
   }
   /* ---- the shop: take the G17 and ring the bench's bell ---- */
@@ -152,16 +138,18 @@ const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.m
   miss = await grabStock('bag:small', 'right'); await ringNearest('right'); await frames(20); console.log('small bag:', JSON.stringify(await S()));
   await btn('right', 'squeeze', 0); await rest(); await frames(60);
   }
-  if (PART === 'refill') {      /* the practice crate: where its things lie, and that it shuts and fills itself again once you've walked off */
-    await put(-3.75, F + EYE, -22.35); await frames(20);
-    const where = () => page.evaluate(() => { const c = window.__ext.mks.crate, PG = window.__pg, CR = window.__cr, r = v => v.toArray().map(x => +x.toFixed(2)).join(','), B = new THREE.Box3(), out = { crate: [c.x, c.y0, c.z].join(','), lid: +c.a.toFixed(2), open: c.open, inside: c.things.filter(t => t.inCrate === c).length };
-      PG.mags.filter(m => m.inCrate === c).forEach(m => { m.obj.updateMatrixWorld(true); B.setFromObject(m.obj); out.mag = 'origin ' + r(m.obj.position) + ' middle ' + r(B.getCenter(new THREE.Vector3())) + ' rounds ' + m.rounds; });
-      PG.guns.filter(g => g.inCrate === c).forEach(g => { out.gun = g.def.id + ' at ' + r(g.obj.position); }); out.items = CR.items.filter(i => i.inCrate === c).map(i => (i.tier || i.kind)).join(' '); return out; });
-    console.log('shut, full:', JSON.stringify(await where()));
-    await page.evaluate(() => { const c = window.__ext.mks.crate; c.open = true; const it = window.__cr.items.filter(i => i.inCrate === c && i.tier === 'gold')[0]; window.__cr.items.splice(window.__cr.items.indexOf(it), 1); it.obj.parent.remove(it.obj); it.inCrate = null; }); await frames(40);
-    console.log('opened, the gold idol taken:', JSON.stringify(await where()));
-    await put(4.2, F + EYE, -26.4); await frames(140);
-    console.log('after walking to the far bench:', JSON.stringify(await where()));
+  if (PART === 'buy' || PART === 'rigbuy') {
+  /* ---- the ammo rig: nobody starts with one ---- */
+  if (PART === 'rigbuy') await page.evaluate(() => { window.__ext.ih().coins = 30000; });
+  console.log('before buying a rig: rigOff', await page.evaluate(() => window.__pg.rigOff), '| pouches shown', await page.evaluate(() => window.__pg.slots.filter(s => s.pouch && s.pouch.visible).length));
+  miss = await grabStock('rig', 'right'); console.log('ammo rig: missed by', miss.toFixed(3), 'in hand', await page.evaluate(() => { const i = window.__xrg.hands[1].pgItem; return i ? i.kind : 'nothing'; }));
+  await page.screenshot({ path: path.join(outDir, 'rig_held.png') });
+  await ringNearest('right'); await frames(20); console.log('ammo rig bought:', JSON.stringify(await S()));
+  await put(0, F + EYE, -25.2); await page.evaluate(() => { window.__xrg.yaw = 0; }); await frames(25);      /* step back onto open floor: the slap on the bell shoves the emulated body about */
+  const hr = await head(), ch = await page.evaluate(() => window.__pg.anchors.chest.toArray());
+  await place('right', [hr[0] + 0.25, hr[1] - 0.1, hr[2] - 0.3]); await frames(5); await place('right', [ch[0], ch[1], ch[2]]); await frames(8); console.log('   just before letting go:', await page.evaluate(() => { const h = window.__xrg.hands[1], W = window.__wear, t = h.pgItem, r = v => v.toArray().map(x => +x.toFixed(2)).join(','); return 'hand ' + r(h.cur) + ' | wear chest ' + (W && W.C ? r(W.C) : '?') + ' | gun chest ' + r(window.__pg.anchors.chest) + ' | item ' + (t ? t.kind + ' shop ' + t.shop + ' owned ' + t.owned : 'none') + ' | k ' + window.__xrg.k; })); await btn('right', 'squeeze', 0); await frames(30); await rest(); await frames(10);
+  console.log('let go at the chest: rigOff', await page.evaluate(() => window.__pg.rigOff), '| worn', JSON.stringify(await page.evaluate(() => window.__ext.ih().worn)));
+  await page.evaluate(() => { window.__pg.rigAlways = true; }); await frames(20); console.log('pouches shown now', await page.evaluate(() => window.__pg.slots.filter(s => s.pouch && s.pouch.visible).length), '| save', JSON.stringify(await S()));
   }
   if (PART === 'camp') {      /* the camp: storage tray, the porch scale, the shelf card, buying, keeping, carrying over */
     const CS = () => page.evaluate(() => { const C = window.__ct, M = window.__ext.mks, I = window.__ext.ih(); return { coins: I.coins, stash: I.stash.map(s => s.k).join(' '), tray: C.slots.filter(S => S.th).map(S => (S.th.def ? S.th.def.id : S.th.item ? (S.th.tier || S.th.kind) : 'mag')).join(' '), count: C.count, shelf: M.shelf, pan: Math.round(M.value), away: M.shop.filter(e => e.away).map(e => e.key).join(' '), chest: window.__pg.chest ? window.__pg.chest.def.id : '-', hip: window.__pg.hip ? window.__pg.hip.def.id : '-' }; });

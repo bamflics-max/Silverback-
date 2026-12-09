@@ -171,7 +171,7 @@ function m2Garage(half) {                                     /* half -1: the we
   (half < 0 ? [-12, -4] : [4, 12]).forEach(function (x) { [18, 26].forEach(function (z) { box('m2ConcD', V(x, y + 1.7, z), 0.7, 3.4, 0.7, 0); box('m2Yellow', V(x, y + 0.3, z), 0.74, 0.6, 0.74, 0); box('m2Black', V(x, y + 0.65, z), 0.75, 0.1, 0.75, 0); }); });
   /* parking bays along both long walls: white lines, a few cars left behind */
   for (i = 0; i <= 7; i++) { var lx = xa + 0.5 + i * ((xb - xa - 1) / 7); flr('m2Line', lx - 0.06, lx + 0.06, z0 + 0.3, z0 + 5.2, y + 0.008); flr('m2Line', lx - 0.06, lx + 0.06, z1 - 5.2, z1 - 0.3, y + 0.008); }
-  var cars = half < 0 ? [['sedan', -16.3, 12.8, 0, null], ['van', -6.5, 13.0, 0, 'white'], ['suv', -11.4, 31.2, Math.PI, 'soot'], ['hatch', -1.9, 31.4, Math.PI, 'rust']]
+  var cars = half < 0 ? [['sedan', -16.3, 12.8, 0, null], ['van', -6.5, 13.0, 0, 'white'], ['suv', -12.75, 31.2, Math.PI, 'soot'], ['hatch', -1.9, 31.4, Math.PI, 'rust']]
                       : [['pickup', 5.8, 12.9, 0, 'rust'], ['taxi', 13.6, 12.8, 0, null], ['delivery', 8.4, 31.2, Math.PI, null], ['police', 16.4, 31.4, Math.PI + 0.2, 'soot']];
   cars.forEach(function (c) { xprop(c[0], c[1], y, c[2], c[3], 1, c[4] || undefined); shadowF(c[1], c[2], 2.4, 5, c[3], y); });
   for (i = 0; i < 3; i++) m2Tube(xa + (xb - xa) * (i + 0.5) / 3, Hc, 16, true, 2.2, M2WHITE, 0.72, 6);
@@ -266,7 +266,8 @@ var M2_SPOTS = {
   garage: { pos: V(-17.5, M2Y.gar + 1.2, 11.5), at: V(6, M2Y.gar + 0.8, 26) }, vault: { pos: V(20, M2Y.gar + 1.2, 29), at: V(30, M2Y.gar + 0.6, 29) },
   shrine: { pos: V(0, M2Y.shr + 1.2, 7.4), at: V(0, M2Y.shr + 1.6, -6) },
   cameras: { pos: V(7.2, 1.45, 29.8), at: V(6, 1.5, 33) },
-  backrooms: { pos: V(21.0, 1.2, -17.8), at: V(26.5, 0.9, -20.5) }
+  backrooms: { pos: V(21.0, 1.2, -17.8), at: V(26.5, 0.9, -20.5) },
+  lift1: { pos: V(1.3, 1.0, -33.6), at: V(0, 1.25, -39.5) }, lift2: { pos: V(24.3, 1.0, -11.6), at: V(22.5, 1.25, -17) }, lift3: { pos: V(-7.9, M2Y.gar + 1.0, 28.4), at: V(-10, M2Y.gar + 1.25, 34) }      /* the three ways out (Dec 8) */
 };
 Object.keys(M2_SPOTS).forEach(function (k) { M2_SPOTS[k].pos.multiplyScalar(M2S); M2_SPOTS[k].at.multiplyScalar(M2S); });      /* the look test sees from about an ape's eye height */
 /* the page: on a phone a look test from fixed spots; in a headset you start at a random spawn (?spawn=N picks one) */

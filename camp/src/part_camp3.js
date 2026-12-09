@@ -666,7 +666,7 @@ function campStep(dt) {
     if (ZIPC.y < D.DT - 0.9 || Math.hypot(ZIPC.x - D.tree.x, ZIPC.z - D.tree.z) > 3.6) { CAMP.leaveAt = 0; D.idleAt = t; toast('Trip cancelled', 2.5, 'Ride the zipline again to go.'); return; }
     var left = Math.ceil(CAMP.leaveAt - t);
     if (left > 0 && left !== CAMP.lastTick) { CAMP.lastTick = left; toast('Leaving for ' + D.name + ' in ' + left, 1.05, 'The whole squad goes together.'); campBeep(440 + (5 - left) * 60); }
-    if (t >= CAMP.leaveAt) { CAMP.leaveAt = 0; toast('Off you go!', 2, 'Press Enter VR again on the map.'); campBeep(880); setTimeout(function () { location.href = '../map2/'; }, 700); }
+    if (t >= CAMP.leaveAt) { CAMP.leaveAt = 0; toast('Off you go!', 2, 'Press Enter VR again on the map.'); campBeep(880); if (typeof shLeave === 'function') shLeave(); setTimeout(function () { location.href = '../map2/'; }, 700); }      /* (what's on you rides along) */
   }
 }
 CAMP.ride = null;

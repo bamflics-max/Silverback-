@@ -8,6 +8,7 @@ PICK = {
   'acUnit': ('cyberpunk_pack/AC_Stacked.glb', 'h', 2.1), 'shelfTall': ('modular_sci_fi/Props_Shelf_Tall.glb', 'h', 2.3),
   'kDrawers': ('house_interior_pack/Kitchen_2Drawers.glb', 'h', 0.92), 'kSink': ('house_interior_pack/Kitchen_Sink.glb', 'h', 1.2),
   'binTall': ('house_interior_pack/Trashcan_Large.glb', 'h', 0.85), 'cooler': ('house_interior_pack/Kitchen_Fridge.glb', 'h', 1.95, 'cola'),
+  'armor': ('rpg_items_pack/Armor_Leather.glb', 'h', 0.55), 'armorM': ('rpg_items_pack/Armor_Metal.glb', 'h', 0.55), 'pack': ('survival_pack/Backpack.glb', 'h', 0.5),      # the vests and bags you wear (the same models as the camp's)
   'kArmor': ('rpg_items_pack/Armor_Metal.glb', 'm', 1.0), 'kPads': ('single_knight_pack/ShoulderPads.glb', 'm', 1.0),
   'pkg': ('medieval_village_pack/Package_1.glb', 'l', 0.85), 'pkg2': ('medieval_village_pack/Package_2.glb', 'l', 0.9), 'boxW': ('real_time_strategy_pack/Crate.glb', 'h', 0.62),
 }
