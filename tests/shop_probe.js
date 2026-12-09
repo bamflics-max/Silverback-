@@ -12,7 +12,7 @@ const [,, pageDir, expr] = process.argv, NM = '/home/claude/silverback/node_modu
   await page.route('http://sb.local/models/ape.glb', r => r.fulfill({ body: fs.readFileSync('/home/claude/silverback-/models/ape.glb'), contentType: 'model/gltf-binary' }));
   await page.goto('http://sb.local/index.html');
   await page.waitForFunction(() => window.__arena, null, { timeout: 200000 });
-  for (let i = 0; i < 120; i++) { const ok = await page.evaluate(() => { const A = window.__arena; for (let k = 0; k < 5; k++) A.tick(0.016); const S = window.__ext.mks; return S.shop.length > 0 && S.shop.every(e => e.th) && window.__cr.ready; }); if (ok) break; await page.waitForTimeout(250); }
+  for (let i = 0; i < 120; i++) { const ok = await page.evaluate(() => { const A = window.__arena; for (let k = 0; k < 5; k++) A.tick(0.016); const S = window.__ext.mks; return S.shop.length > 0 && S.shop.filter(e => e.shelf == null || e.shelf === S.shelf).every(e => e.th) && window.__cr.ready; }); if (ok) break; await page.waitForTimeout(250); }
   await page.evaluate(() => { const A = window.__arena; for (let k = 0; k < 60; k++) A.tick(0.016); });
   console.log(await page.evaluate(expr)); if (errors.length) console.log('errors:', errors.join('\n'));
   await browser.close();

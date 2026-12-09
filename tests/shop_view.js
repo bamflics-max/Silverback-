@@ -19,7 +19,7 @@ const [,, pageDir, outDir, shotsJ] = process.argv, shots = JSON.parse(shotsJ), N
     await page.waitForFunction(() => window.__arena || (document.getElementById('note') && !document.getElementById('note').hidden), null, { timeout: 200000 });
     console.log((land ? 'wide' : 'tall') + ': loaded in', Date.now() - t0, 'ms; problems:', await page.evaluate(() => window.__arena ? (window.__arena.problems.join(' | ') || 'none') : document.getElementById('note').textContent));
     for (let i = 0; i < 120; i++) {
-      const ok = await page.evaluate(() => { const A = window.__arena; for (let k = 0; k < 5; k++) A.tick(0.016); const S = window.__ext.mks; return S.shop.length > 0 && S.shop.every(e => e.th) && window.__cr.ready; });
+      const ok = await page.evaluate(() => { const A = window.__arena; for (let k = 0; k < 5; k++) A.tick(0.016); const S = window.__ext.mks; return S.shop.length > 0 && S.shop.filter(e => e.shelf == null || e.shelf === S.shelf).every(e => e.th) && window.__cr.ready; });
       if (ok) break; await page.waitForTimeout(250);
     }
     await page.evaluate(() => { const A = window.__arena; for (let k = 0; k < 90; k++) A.tick(0.016); });

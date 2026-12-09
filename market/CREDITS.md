@@ -7,3 +7,4 @@
 - The shop's guns and their magazines, the practice crate and its loot are the base plate's (`plate/src/`; the guns' makers are credited in `plate/CREDITS.md`: eight of them are CC BY 4.0).
 - The shop's bells, vests and bags: Quaternius, CC0 (Medieval Village, RPG Items and Survival packs; the camp's pack, `camp/src/camp_pack.js`), recoloured.
 - The scale's dial, slab, lever and coin spout, the price cards, the coins and the coin pouch are drawn from code in `src/part_market_shop.js`.
+- The practice trader and the practice customers are the ape model again, with their own fur colours; the trader's pack and the customer's satchel are Quaternius's backpack (CC0); the straw hat, scarf, coin bundles, slate and stall benches are drawn from code in `src/part_market_trade.js`.

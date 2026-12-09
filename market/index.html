@@ -7133,7 +7133,7 @@ function campStep(dt) {
   }
   CAMP.zips.forEach(function (z) { if (z.s > 0 && CAMP.ride === null && !CAMP.leaveAt && t - z.idleAt > 2.5) { z.s = 0; c3ZipBar(z); } });
   toWorld(XRG.headLocal, ZIPC); var te = CAMP_TRAIL[CAMP_TRAIL.length - 1];
-  if (!CAMP.toBazaar && Math.hypot(ZIPC.x - te[0], ZIPC.z - te[1]) < 3.5 && ZIPC.y < 3) { CAMP.toBazaar = true; toast('To the temple bazaar', 2, 'Following the trail.'); setTimeout(function () { location.href = '../market/'; }, 700); }      /* an empty trolley goes back to the balcony */
+  if (!CAMP.toBazaar && Math.hypot(ZIPC.x - te[0], ZIPC.z - te[1]) < 3.5 && ZIPC.y < 3) { CAMP.toBazaar = true; toast('To the temple bazaar', 2, 'Following the trail.'); setTimeout(function () { if (typeof shLeave === 'function') shLeave(); location.href = '../market/'; }, 700); }      /* an empty trolley goes back to the balcony */
   if (CAMP.leaveAt) {
     var D = CAMP.dest; toWorld(XRG.headLocal, ZIPC);
     if (ZIPC.y < D.DT - 0.9 || Math.hypot(ZIPC.x - D.tree.x, ZIPC.z - D.tree.z) > 3.6) { CAMP.leaveAt = 0; D.idleAt = t; toast('Trip cancelled', 2.5, 'Ride the zipline again to go.'); return; }
@@ -7143,8 +7143,7 @@ function campStep(dt) {
   }
 }
 CAMP.ride = null;
-function pgStep(dt) { campStep(dt); }                           /* no guns at camp yet: the ape's step calls this every frame, so the ziplines listen here */
-function propsStep(dt) { pgStep(dt); }
+/* (the gun code's pgStep runs every frame; the shop part adds campStep to it, as mkStep) */
 
 var CAMP_SPOTS = {
   outside: { pos: V(12, 6.5, -27), at: V(0, 7.5, -4) },
@@ -7165,12 +7164,12 @@ var SCENE = {
   what: 'camp look test', sub: 'A treehouse in the forest', first: 'outside', sky: 0x9cc4e8,
   spots: CAMP_SPOTS,
   build: function (world, step) {
-    step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); if (typeof mkTextures === 'function') mkTextures(); });
-    step('the camp', function () { campBuild(world); });
+    step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); if (typeof mkTextures === 'function') mkTextures(); plateTextures(); });
+    step('the camp', function () { campBuild(world); mkShopBuild(world); });
     this.flicker = []; useLights(ARENA_LIGHTS);
     return [];
   },
-  frame: function (dt) { EX.t += dt || 0.016; if (camera.far !== 500) { camera.far = 500; camera.updateProjectionMatrix(); }
+  frame: function (dt) { EX.t += dt || 0.016; if (camera.far !== 500) { camera.far = 500; camera.updateProjectionMatrix(); } if (!(typeof XRG !== 'undefined' && XRG.on)) pgStep(dt || 0.016);
     var f = CAMP.fire; if (f && f.base) { var t = EX.t; f.colour.copy(f.base).multiplyScalar(0.82 + 0.12 * Math.sin(t * 9.1) + 0.08 * Math.sin(t * 23.7 + 1.3)); } }
 };
 if (window.__manual || window.__xrtest) window.__ext = { EX: EX, renderer: renderer, scene: scene, camp: CAMP };
@@ -8494,22 +8493,6 @@ var MK_L = CAMP_L;
 function mkAllMats() { return campAllMats(); }      /* (the camp's materials now include the bazaar's) */
 function mkZone(fn) { LK = null; useLights(MK_L); fn(); fillLights(); finalize(EX.world, mkAllMats); }
 
-/* a ring-shaped band from (r0, y0) to (r1, y1) round (cx, cz), seg pieces from angle a0 to a1 (0 is +z, turning toward +x);
-   face: 'up', 'down', 'out' (away from the middle) or 'in'; skip(x, z) leaves a piece out */
-function mkBand(key, cx, cz, r0, y0, r1, y1, seg, face, a0, a1, skip) {
-  a0 = a0 || 0; a1 = a1 === undefined ? Math.PI * 2 : a1;
-  for (var i = 0; i < seg; i++) {
-    var t0 = a0 + (a1 - a0) * i / seg, t1 = a0 + (a1 - a0) * (i + 1) / seg, tm = (t0 + t1) / 2, rm = (r0 + r1) / 2;
-    var P = [V(cx + Math.sin(t0) * r0, y0, cz + Math.cos(t0) * r0), V(cx + Math.sin(t1) * r0, y0, cz + Math.cos(t1) * r0), V(cx + Math.sin(t1) * r1, y1, cz + Math.cos(t1) * r1), V(cx + Math.sin(t0) * r1, y1, cz + Math.cos(t0) * r1)];
-    var mx = cx + Math.sin(tm) * rm, mz = cz + Math.cos(tm) * rm;
-    if (skip && skip(mx, mz)) continue;
-    var dir = face === 'up' ? V(0, 1, 0) : face === 'down' ? V(0, -1, 0) : V(Math.sin(tm), 0, Math.cos(tm)).multiplyScalar(face === 'out' ? 1 : -1);
-    var away = V(mx, (y0 + y1) / 2, mz).addScaledVector(dir, -0.5), uv;
-    if (face === 'up' || face === 'down') uv = P.map(function (p) { return [p.x, p.z]; });
-    else { var R = Math.max(r0, r1), L0 = t0 * R, L1 = t1 * R; uv = [[L0, y0], [L1, y0], [L1, y1], [L0, y1]]; }
-    faceUV(key, P, uv, away);
-  }
-}
 function mkStairs(x) { return Math.abs(x) < 5.3; }
 function mkUnderTemple(x, z) { return (Math.abs(x) < 5.3 && z < -13.6) || (Math.abs(x) < 9.2 && z < -21.8); }
 
@@ -8594,26 +8577,6 @@ function mkWater() {                                             /* the pool, th
   MK.water = [pool, bowl, fall];
 }
 /* ---- the great scale: a tall brass balance on the platform. You'll put loot in the near pan; the beam tips and the coins drop ---- */
-function mkScale() {
-  var x = 0, y = MK_TOP, z = -24.9;
-  cyl('mkBlock', V(x, y, z), 0.9, 0.45, 12); mkBand('mkBlock', x, z, 0.6, y + 0.45, 0.9, y + 0.45, 12, 'up');
-  var brass = new THREE.MeshStandardMaterial({ color: 0xc89a3c, metalness: 0.75, roughness: 0.32, emissive: 0x3a2408 }), g = new THREE.Group(); g.position.set(x, y + 0.45, z); EX.world.add(g);
-  var post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.6, 10), brass); post.position.y = 1.3; g.add(post);
-  var knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), brass); knob.position.y = 2.66; g.add(knob);
-  var beam = new THREE.Group(); beam.position.y = 2.55; g.add(beam);
-  var bar = new THREE.Mesh(new THREE.BoxGeometry(MK_ARM * 2 + 0.2, 0.1, 0.1), brass); beam.add(bar);
-  var panY = MK_PAN - 0.05 - 0.45 - 2.55, down = V(0, -1, 0);                                                  /* the pans hang low: their rims at an ape's chest */
-  var pans = [-1, 1].map(function (s) {
-    var hang = new THREE.Group(); hang.position.x = s * MK_ARM; beam.add(hang);
-    for (var c = 0; c < 3; c++) {
-      var a = c / 3 * Math.PI * 2 + 0.5, end = V(Math.sin(a) * 0.72, panY + 0.05, Math.cos(a) * 0.72), ch = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, end.length(), 4), brass);
-      ch.position.copy(end).multiplyScalar(0.5); ch.quaternion.setFromUnitVectors(down, end.clone().normalize()); hang.add(ch);
-    }
-    var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.62, 0.1, 24), brass); pan.position.y = panY; hang.add(pan);
-    return hang;
-  });
-  MK.scale = { g: g, beam: beam, pans: pans, tilt: 0, panY: panY };
-}
 /* ---- the arcade along the west side: three arches, a stone roof behind them, six trade tables in the shade ---- */
 function mkArcade() {
   [-5, 0, 5].forEach(function (z) { xprop('mkArch', -21.3, 0.12, z, Math.PI / 2, 1); });
@@ -8621,12 +8584,12 @@ function mkArcade() {
   box('mkBlock', V(-24.3, 4.95, 0), 6.6, 0.5, 15.6, 0);
   box('mkBlock', V(-27.4, 2.55, 0), 0.6, 5.0, 15.6, 0);
   [-1, 1].forEach(function (s) { box('mkBlock', V(-24.3, 2.55, s * 7.55), 6.0, 5.0, 0.5, 0); });
-  [-6.0, -3.6, -1.2, 1.2, 3.6, 6.0].forEach(function (z) { mkTable(-24.3, 0.12, z); MK.tables.push(V(-24.3, 0.12 + 0.76, z)); });
+  [-6.0, -3.6, -1.2, 1.2, 3.6, 6.0].forEach(function (z) { mkTable(-24.3, 0.12, z); MK.tables.push(V(-24.3, 0.12 + MK_TBL, z)); });
   [-1, 1].forEach(function (s) { mkWallTorch(-27.0, 2.7, s * 3.6); });
 }
 function mkTable(x, y, z) {                                      /* a trade table: two traders face each other across it, along x */
-  box('mkTable', V(x, y + 0.72, z), 1.9, 0.08, 1.0, 0);
-  [[-0.82, -0.4], [0.82, -0.4], [-0.82, 0.4], [0.82, 0.4]].forEach(function (p) { box('cBeam', V(x + p[0], y + 0.34, z + p[1]), 0.09, 0.68, 0.09, 0); });
+  box('mkTable', V(x, y + MK_TBL - 0.03, z), 1.9, 0.06, 1.0, 0);                                    /* at an ape's chest, like everything you handle here */
+  [[-0.82, -0.4], [0.82, -0.4], [-0.82, 0.4], [0.82, 0.4]].forEach(function (p) { box('cBeam', V(x + p[0], y + (MK_TBL - 0.06) / 2, z + p[1]), 0.09, MK_TBL - 0.06, 0.09, 0); });
 }
 function mkWallTorch(x, y, z) {
   box('cIron', V(x + 0.16, y, z), 0.32, 0.06, 0.06, 0); box('cIron', V(x + 0.32, y + 0.1, z), 0.16, 0.14, 0.16, 0); box('mkFire', V(x + 0.32, y + 0.28, z), 0.12, 0.2, 0.12, 0.3);
@@ -8636,7 +8599,9 @@ function mkWallTorch(x, y, z) {
 function mkStalls() {
   for (var i = 0; i < 8; i++) {
     var a = (i + 0.5) / 8 * Math.PI * 2, x = Math.sin(a) * 10.2, z = Math.cos(a) * 10.2;
-    xprop('mkStall', x, MK_F, z, a + Math.PI / 2, 1);      /* its long counter side toward the fountain (the model's counters run along its x) */ MK.stalls.push({ x: x, z: z, a: a });
+    xprop('mkStall', x, MK_F, z, a + Math.PI / 2, 1);      /* its long counter side toward the fountain (the model's counters run along its x) */ var bx = Math.sin(a) * 8.9, bz = Math.cos(a) * 8.9;                                                     /* a low bench in front of it, toward the fountain: what the stall's keeper lays out to sell */
+    box('mkTable', V(bx, MK_F + MK_TBL - 0.03, bz), 2.2, 0.06, 0.8, a); [-0.85, 0.85].forEach(function (u) { box('mkBlock', V(bx + Math.cos(a) * u, MK_F + (MK_TBL - 0.06) / 2, bz - Math.sin(a) * u), 0.3, MK_TBL - 0.06, 0.6, a); });
+    MK.stalls.push({ x: x, z: z, a: a, bx: bx, bz: bz });
   }
 }
 /* ---- the east side: a colonnade that fell long ago, two wall chunks, a market cart ---- */
@@ -8749,7 +8714,7 @@ function mkStep(dt) {
   if (typeof XRG === 'undefined' || !XRG.on) return;
   if (XRG.cam && XRG.cam.far < 420) { XRG.cam.far = 420; XRG.cam.updateProjectionMatrix(); }
   toWorld(XRG.headLocal, MKV);
-  if (!MK.leaving && MKV.z > 57 && Math.abs(MKV.x - mkTrailX(57)) < 7) { MK.leaving = true; toast('Back to camp', 2, 'Following the trail home.'); setTimeout(function () { location.href = '../camp/?from=market'; }, 700); }
+  if (!MK.leaving && MKV.z > 57 && Math.abs(MKV.x - mkTrailX(57)) < 7) { MK.leaving = true; toast('Back to camp', 2, 'Following the trail home.'); if (typeof shLeave === 'function') shLeave(); setTimeout(function () { location.href = '../camp/?from=market'; }, 700); }
 }
 /* (the gun code's pgStep runs every frame; the shop part, loaded after this one, adds mkStep to it) */
 if (typeof XRG !== 'undefined') {
@@ -8774,7 +8739,7 @@ var SCENE = {
   spots: MK_SPOTS,
   build: function (world, step) {
     step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); mkTextures(); plateTextures(); });
-    step('the bazaar', function () { mkBuild(world); mkShopBuild(world); });
+    step('the bazaar', function () { mkBuild(world); mkShopBuild(world); mkTradeBuild(); });
     this.flicker = []; useLights(ARENA_LIGHTS);
     return [];
   },
@@ -8801,8 +8766,10 @@ if (window.__manual || window.__xrtest) window.__ext = { EX: EX, renderer: rende
 /*    you've walked away from it.                                         */
 /*  - The bazaar is a market: no shooting.                                */
 /* ===================================================================== */
-var MKS = { shop: [], coins: [], pans: [], bells: [], lever: null, dial: null, pouch: null, pouchN: 0, flying: 0, shown: -1, tilt: 0, tiltV: 0, tiltPrev: 0, value: 0, inPan: [], crate: null, fillAt: 0, demo: [], seq: 1 };
+var MKS = { shelf: 0, shut: { a: 0 }, making: [], out: {}, shop: [], coins: [], pans: [], bells: [], lever: null, dial: null, pouch: null, pouchN: 0, flying: 0, shown: -1, tilt: 0, tiltV: 0, tiltPrev: 0, value: 0, inPan: [], crate: null, fillAt: 0, demo: [], seq: 1 };
 var mkV1 = V(0, 0, 0), mkV2 = V(0, 0, 0), mkV3 = V(0, 0, 0), mkB = new THREE.Box3();
+var SHP = null;      /* this page's shop: { y (its floor), scale { x, y, z, s, pan, yaw }, lever { x, z, yaw }, near(p), inside(p), floor(x, z, y), lost(p), hints(head) } */
+var MK_VESTS = [['armor', 0xa8744a, 'Vest Mk I'], ['armor', 0x6f7a48, 'Vest Mk II'], ['armorM', 0xa9b0b6, 'Vest Mk III'], ['armorM', 0x3c3f47, 'Vest Mk IV']], MK_BAGS = { small: [0.44, 0xb88f5a, 'Small bag', 'holds 6'], big: [0.62, 0x6c7850, 'Big bag', 'holds 12'] };
 var MK_BENCH = { xa: 5.3, z0: -23.9, z1: -28.9, w: { '-1': 1.4, '1': 2.1 } };      /* the benches' aisle edges (x = -5.3 and 5.3), their ends, and how wide each is (the long guns need more) */
 var MK_ROWS = { '-1': ['g17', 'revolver', 'dbl', 'mac10', 'deagle', 'uzi', 'mp5', 'vector'], '1': ['pump', 'ak47', 'm4', 'aug', 'aa12', 'awp', 'm249'] };      /* cheapest nearest the stairs */
 
@@ -8818,6 +8785,43 @@ function mkCoinIcon(g, x, y, r) {                                 /* the ape coi
 function mkStone(g, w, h, n) { g.fillStyle = '#b6a07a'; g.fillRect(0, 0, w, h); for (var i = 0; i < n; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '60,45,30' : '240,225,190') + ',' + (0.05 + Math.random() * 0.08) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }
 function mkCut(g, txt, x, y) { g.fillStyle = 'rgba(255,240,210,0.55)'; g.fillText(txt, x + 1.5, y + 2); g.fillStyle = '#3a2a1a'; g.fillText(txt, x, y); }      /* carved: the dark cut, a light lower edge */
 
+/* a ring-shaped band from (r0, y0) to (r1, y1) round (cx, cz), seg pieces from angle a0 to a1 (0 is +z, turning toward +x);
+   face: 'up', 'down', 'out' (away from the middle) or 'in'; skip(x, z) leaves a piece out */
+function mkBand(key, cx, cz, r0, y0, r1, y1, seg, face, a0, a1, skip) {
+  a0 = a0 || 0; a1 = a1 === undefined ? Math.PI * 2 : a1;
+  for (var i = 0; i < seg; i++) {
+    var t0 = a0 + (a1 - a0) * i / seg, t1 = a0 + (a1 - a0) * (i + 1) / seg, tm = (t0 + t1) / 2, rm = (r0 + r1) / 2;
+    var P = [V(cx + Math.sin(t0) * r0, y0, cz + Math.cos(t0) * r0), V(cx + Math.sin(t1) * r0, y0, cz + Math.cos(t1) * r0), V(cx + Math.sin(t1) * r1, y1, cz + Math.cos(t1) * r1), V(cx + Math.sin(t0) * r1, y1, cz + Math.cos(t0) * r1)];
+    var mx = cx + Math.sin(tm) * rm, mz = cz + Math.cos(tm) * rm;
+    if (skip && skip(mx, mz)) continue;
+    var dir = face === 'up' ? V(0, 1, 0) : face === 'down' ? V(0, -1, 0) : V(Math.sin(tm), 0, Math.cos(tm)).multiplyScalar(face === 'out' ? 1 : -1);
+    var away = V(mx, (y0 + y1) / 2, mz).addScaledVector(dir, -0.5), uv;
+    if (face === 'up' || face === 'down') uv = P.map(function (p) { return [p.x, p.z]; });
+    else { var R = Math.max(r0, r1), L0 = t0 * R, L1 = t1 * R; uv = [[L0, y0], [L1, y0], [L1, y1], [L0, y1]]; }
+    faceUV(key, P, uv, away);
+  }
+}
+/* ---- the great scale: a pedestal, a post, a beam, two pans on long chains hanging at an ape's chest. SHP.scale says where, how big (s) and how high the pans' rims are ---- */
+function mkScale() {
+  var C = SHP.scale, s = C.s || 1, x = C.x, y = C.y, z = C.z;
+  cyl(C.key || 'mkBlock', V(x, y, z), 0.9 * s, 0.45 * s, 12); mkBand(C.key || 'mkBlock', x, z, 0, y + 0.45 * s, 0.9 * s, y + 0.45 * s, 12, 'up');
+  var brass = new THREE.MeshStandardMaterial({ color: 0xc89a3c, metalness: 0.75, roughness: 0.32, emissive: 0x3a2408 }), g = new THREE.Group(); g.position.set(x, y + 0.45 * s, z); g.scale.setScalar(s); g.rotation.y = C.yaw || 0; EX.world.add(g);
+  var post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.6, 10), brass); post.position.y = 1.3; g.add(post);
+  var knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), brass); knob.position.y = 2.66; g.add(knob);
+  var beam = new THREE.Group(); beam.position.y = 2.55; g.add(beam);
+  var bar = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.1, 0.1), brass); beam.add(bar);
+  var panY = C.pan / s - 0.05 - 0.45 - 2.55, down = V(0, -1, 0);
+  var pans = [-1, 1].map(function (sd) {
+    var hang = new THREE.Group(); hang.position.x = sd * 1.9; beam.add(hang);
+    for (var c = 0; c < 3; c++) {
+      var a = c / 3 * Math.PI * 2 + 0.5, end = V(Math.sin(a) * 0.72, panY + 0.05, Math.cos(a) * 0.72), ch = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, end.length(), 4), brass);
+      ch.position.copy(end).multiplyScalar(0.5); ch.quaternion.setFromUnitVectors(down, end.clone().normalize()); hang.add(ch);
+    }
+    var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.62, 0.1, 24), brass); pan.position.y = panY; hang.add(pan);
+    return hang;
+  });
+  MK.scale = { g: g, beam: beam, pans: pans, tilt: 0, panY: panY, s: s };
+}
 /* ---- the dial: 0 at the stop, then 100, 1K, 10K, 100K, 1M, 10M a quarter-turn apart ---- */
 function mkDialDeg(v) { if (v <= 0) return -135; if (v < 100) return -135 + 22.5 * v / 100; return Math.min(135, -112.5 + 45 * (Math.log(v) / Math.LN10 - 2)); }      /* degrees clockwise from straight up */
 function mkScaleParts() {
@@ -8852,7 +8856,7 @@ function mkScaleParts() {
   var spout = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.14), brass); spout.position.set(0, -0.15, 0.9); S.g.add(spout);
   var slot = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0x120a04 })); slot.position.set(0, -0.15, 0.972); S.g.add(slot);
   /* the lever: on its own stone block in front of the pedestal, between the pan and the dial; you pull it toward you and down */
-  var lev = new THREE.Group(); lev.position.set(MK_LEVER.x, MK_TOP + 0.2, MK_LEVER.z); EX.world.add(lev);
+  var lev = new THREE.Group(); lev.position.set(SHP.lever.x, SHP.y + 0.2, SHP.lever.z); lev.rotation.order = 'YXZ'; lev.rotation.y = SHP.lever.yaw || 0; EX.world.add(lev);
   var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.4, 8), brass); arm.position.y = 0.2; lev.add(arm);
   var knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), new THREE.MeshLambertMaterial({ color: 0x8a1c14 })); knob.position.y = 0.42; lev.add(knob);
   var mount = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), brass); mount.rotation.z = Math.PI / 2; lev.add(mount);
@@ -8884,29 +8888,34 @@ function mkPouchDraw(n) {
 }
 
 /* ---- price cards: one picture with every card on it, one mesh of little cards leaning back on the bench ---- */
-var MK_TAGS = [], MK_TW = 256, MK_TH = 128, MK_TC = 4, MK_TR = 8;
+var MK_TAGS = [], MK_TW = 256, MK_TH = 128, MK_TC = 8, MK_TR = 8;
 function mkTag(t) { MK_TAGS.push(t); return t; }
 function mkTagsBuild() {
-  MKS.tagTex = mkCanvas(MK_TW * MK_TC, MK_TH * MK_TR, mkTagsDraw);
-  var pos = [], uv = [], idx = [], n = 0;
+  MKS.tagTex = mkCanvas(MK_TW * MK_TC, MK_TH * MK_TR, mkTagsDraw); MKS.tagMeshes = {};
+  var by = {};
   MK_TAGS.forEach(function (t, i) {
+    var k = t.shelf == null ? 'all' : t.shelf, G = by[k] || (by[k] = { pos: [], uv: [], idx: [], n: 0 });
     var c = i % MK_TC, r = Math.floor(i / MK_TC), u0 = c / MK_TC, u1 = (c + 1) / MK_TC, v1 = 1 - r / MK_TR, v0 = 1 - (r + 1) / MK_TR;
-    var w = 0.26, hh = 0.13, lean = 0.5, ca = Math.cos(t.yaw), sa = Math.sin(t.yaw);
+    var w = t.w || 0.26, hh = w / 2, lean = 0.5, ca = Math.cos(t.yaw), sa = Math.sin(t.yaw);
     function P(a, b) { var oy = b * Math.cos(lean), oz = -b * Math.sin(lean); return [t.x + a * ca + oz * sa, t.y + oy, t.z - a * sa + oz * ca]; }
-    [P(-w / 2, 0), P(w / 2, 0), P(w / 2, hh), P(-w / 2, hh)].forEach(function (p) { pos.push(p[0], p[1], p[2]); });
-    uv.push(u0, v0, u1, v0, u1, v1, u0, v1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
+    [P(-w / 2, 0), P(w / 2, 0), P(w / 2, hh), P(-w / 2, hh)].forEach(function (p) { G.pos.push(p[0], p[1], p[2]); });
+    G.uv.push(u0, v0, u1, v0, u1, v1, u0, v1); G.idx.push(G.n, G.n + 1, G.n + 2, G.n, G.n + 2, G.n + 3); G.n += 4;
   });
-  var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-  var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: MKS.tagTex, side: THREE.DoubleSide })); m.frustumCulled = false; EX.world.add(m); MKS.tagMesh = m;
-  IH_WATCH.push(function () { if (MKS.tagLevel !== IH_S.level) mkCanvas(0, 0, mkTagsDraw, MKS.tagTex); });
+  var mat = new THREE.MeshBasicMaterial({ map: MKS.tagTex, side: THREE.DoubleSide });
+  Object.keys(by).forEach(function (k) {
+    var G = by[k], geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2)); geo.setIndex(G.idx);
+    var m = new THREE.Mesh(geo, mat); m.frustumCulled = false; EX.world.add(m); MKS.tagMeshes[k] = m;
+  });
+  IH_WATCH.push(function () { if (MKS.tagLevel !== IH_S.level) mkTagsRedraw(); });
 }
+function mkTagsRedraw() { mkCanvas(0, 0, mkTagsDraw, MKS.tagTex); }
 function mkTagsDraw(g) {
   MKS.tagLevel = IH_S.level;
   MK_TAGS.forEach(function (t, i) {
     var x = (i % MK_TC) * MK_TW, y = Math.floor(i / MK_TC) * MK_TH, W = MK_TW, H = MK_TH, locked = t.level > IH_S.level;
     g.fillStyle = '#6e5232'; g.fillRect(x, y, W, H); g.fillStyle = t.sign ? '#3b2a1b' : '#e4d2a8'; g.fillRect(x + 5, y + 5, W - 10, H - 10);
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    if (t.sign) { g.fillStyle = '#f0dcae'; g.font = mkFont(30, 700); g.fillText(t.l1, x + 18, y + 52); g.font = mkFont(19, 500); g.fillStyle = '#d2bd92'; g.fillText(t.l3 || '', x + 18, y + 90); return; }
+    if (t.sign) { g.fillStyle = '#f0dcae'; g.font = mkFont(30, 700); g.fillText(typeof t.l1 === 'function' ? t.l1() : t.l1, x + 18, y + 52); if (typeof t.l3 === 'function') { g.font = mkFont(19, 500); g.fillStyle = '#d2bd92'; g.fillText(t.l3(), x + 18, y + 90); return; } g.font = mkFont(19, 500); g.fillStyle = '#d2bd92'; g.fillText(t.l3 || '', x + 18, y + 90); return; }
     g.fillStyle = '#4a3420'; g.font = mkFont(25, 600); g.fillText(t.l1, x + 16, y + 36);
     mkCoinIcon(g, x + 33, y + 67, 15); g.font = mkFont(38, 700); g.fillStyle = '#2a1c10'; g.fillText(ihFmt(t.price), x + 57, y + 81);
     g.font = mkFont(19, 500); g.fillStyle = '#5a442c';
@@ -8959,15 +8968,15 @@ function mkGoods() {
     var list = MK_ROWS[s], pitch = (MK_BENCH.z0 - 0.85 - (MK_BENCH.z1 + 0.3)) / (list.length - 1);
     list.forEach(function (id, i) {
       var def = defs[id]; if (!def) return; var z = MK_BENCH.z0 - 0.85 - i * pitch, xa = s * MK_BENCH.xa, top = MK_TOP + MK_TBL, a = IH.ammoOf[id], spot = mkSpot(xa, top, z);
-      var ge = mkEntry({ kind: 'gun', key: 'gun:' + id, name: def.name, price: IH.guns[id][0], level: IH.guns[id][1], spot: spot, side: s, xa: xa, z: z, def: def });
+      var ge = mkEntry({ kind: 'gun', key: 'gun:' + id, name: def.name, price: IH.guns[id][0], level: IH.guns[id][1], spot: spot, px: xa, pz: z, ix: s, iz: 0, y: top, def: def });
       ge.spawn = function () { pgMakeGun(def, 0, 0, 0, { crate: spot, ry: 0 }); };
-      var me = mkEntry({ kind: 'mag', key: 'mag:' + id, name: (a === 'shell' ? 'four shells for the ' : id === 'revolver' ? 'a speedloader for the ' : 'a magazine for the ') + def.name, price: IH.ammo[a][0], level: IH.ammo[a][1], spot: mkSpot(xa, top, z), side: s, xa: xa, z: z, def: def });
+      var me = mkEntry({ kind: 'mag', key: 'mag:' + id, name: (a === 'shell' ? 'four shells for the ' : id === 'revolver' ? 'a speedloader for the ' : 'a magazine for the ') + def.name, price: IH.ammo[a][0], level: IH.ammo[a][1], spot: mkSpot(xa, top, z), px: xa, pz: z, ix: s, iz: 0, y: top, def: def });
       mkTag({ l1: def.name, price: ge.price, level: ge.level, l3: a === 'shell' ? '4 shells' : id === 'revolver' ? 'speedloader' : 'magazine', p3: me.price, x: xa + s * 0.085, y: top, z: z - s * 0.11, yaw: -s * Math.PI / 2 });
     });
   });
   /* on the counter, left to right: four vests (Mk I to IV), the two bags, a medkit */
   var top = MK_TOP + MK_CTR, zc = -27.98, cards = -27.56;
-  [['armor', 0xa8744a, 'Vest Mk I'], ['armor', 0x6f7a48, 'Vest Mk II'], ['armorM', 0xa9b0b6, 'Vest Mk III'], ['armorM', 0x3c3f47, 'Vest Mk IV']].forEach(function (m, i) {
+  MK_VESTS.forEach(function (m, i) {
     var x = -2.6 + i * 0.7, e = mkEntry({ kind: 'item', key: 'armor:' + (i + 1), name: m[2], price: IH.armor[i][0], level: IH.armor[i][1] });
     e.spawn = function () { var o = mkPackThing(m[0], 0.42, m[1]); o.position.set(x, top + 0.002, zc); EX.world.add(o); var it = crItemMake('armor', i, o, null); mkItemIn(e, it); };
     mkTag({ l1: m[2], price: e.price, level: e.level, x: x, y: top, z: cards, yaw: 0 });
@@ -8984,9 +8993,9 @@ function mkGoods() {
 function mkItemIn(e, it) { it.inCrate = null; it.shop = e.key; it.state = 'rest'; e.th = it; e.home = it.obj.position.clone(); e.homeQ = it.obj.quaternion.clone(); }
 function mkGunHome(e, g) {                                       /* a display gun on its bench: grip toward the aisle, no magazine in it */
   g.ammo = 0; g.magIn = false; g.magMeshes.forEach(function (q) { q.visible = false; }); pgAmmo(g);
-  g.obj.quaternion.setFromAxisAngle(PG_Y, -e.side * Math.PI / 2).multiply(PG_FLAT);
-  var len = g.box.max.z - g.box.min.z; mkV1.copy(g.mid).applyQuaternion(g.obj.quaternion);
-  g.obj.position.set(e.xa + e.side * (0.44 + len / 2) - mkV1.x, MK_TOP + MK_TBL + g.thick / 2 + 0.004, e.z - mkV1.z);
+  g.obj.quaternion.setFromAxisAngle(PG_Y, Math.atan2(-e.ix, -e.iz)).multiply(PG_FLAT);                              /* barrel into the bench */
+  var len = g.box.max.z - g.box.min.z, d = (e.go || 0.44) + len / 2; mkV1.copy(g.mid).applyQuaternion(g.obj.quaternion);
+  g.obj.position.set(e.px + e.ix * d - mkV1.x, e.y + g.thick / 2 + 0.004, e.pz + e.iz * d - mkV1.z);
   g.state = 'rest'; g.vel.set(0, 0, 0); g.w.set(0, 0, 0); g.inCrate = e.spot; g.placed = true; g.home.copy(g.obj.position); g.homeQ.copy(g.obj.quaternion);
   mkCullable(g, true);
 }
@@ -8994,9 +9003,10 @@ function mkCullable(g, on) { g.obj.traverse(function (o) { if (o.isMesh) o.frust
 function mkMagHome(e, m) {                                       /* its magazine beside it, by the aisle, lying along the bench's width */
   var o = m.obj, best = 0, bx = -1, i;
   if (o.parent !== EX.world) { EX.world.add(o); o.scale.setScalar(1); }
-  for (i = 0; i < 2; i++) { o.quaternion.setFromAxisAngle(PG_Y, i * Math.PI / 2).multiply(PG_FLAT); o.position.set(0, 0, 0); o.updateMatrixWorld(true); mkB.setFromObject(o); if (mkB.max.x - mkB.min.x > bx) { bx = mkB.max.x - mkB.min.x; best = i; } }
+  for (i = 0; i < 2; i++) { o.quaternion.setFromAxisAngle(PG_Y, i * Math.PI / 2).multiply(PG_FLAT); o.position.set(0, 0, 0); o.updateMatrixWorld(true); mkB.setFromObject(o); var ext = Math.abs(e.ix) * (mkB.max.x - mkB.min.x) + Math.abs(e.iz) * (mkB.max.z - mkB.min.z); if (ext > bx) { bx = ext; best = i; } }
   o.quaternion.setFromAxisAngle(PG_Y, best * Math.PI / 2).multiply(PG_FLAT); o.updateMatrixWorld(true); mkB.setFromObject(o);
-  o.position.set(e.xa + e.side * 0.3 - (mkB.min.x + mkB.max.x) / 2, MK_TOP + MK_TBL + 0.003 - mkB.min.y, e.z + e.side * 0.17 - (mkB.min.z + mkB.max.z) / 2);
+  var mo = e.mo || 0.3, mr = e.mr != null ? e.mr : 0.17;
+  o.position.set(e.px + e.ix * mo - e.iz * mr - (mkB.min.x + mkB.max.x) / 2, e.y + 0.003 - mkB.min.y, e.pz + e.iz * mo + e.ix * mr - (mkB.min.z + mkB.max.z) / 2);
   m.hand = null; m.slot = null; m.rest = true; m.sleep = 0; m.vel.set(0, 0, 0); m.w.set(0, 0, 0); m.inCrate = e.spot; m.life = 25;
 }
 /* the practice crate's fill: an AK-47 and its magazine, two wood idols, a stone, a jade and a gold one, a medkit */
@@ -9010,14 +9020,14 @@ crRoll = function (c) {
   MKS.fillAt = typeof XRG !== 'undefined' ? XRG.time : 0;
 };
 /* no shooting in the bazaar */
-function pgShoot(g) { g.cool = 0.4; pgBeep(900, 0.03, 0.2, 'square'); if (g.hand) buzz(g.hand, 0.2); pgSay('noshoot', 'No shooting in the bazaar', 'It\'s a market. Sell it on the scale, or keep it.'); }
+function pgShoot(g) { if (typeof MKT !== 'undefined' && MKT.pricing) { g.cool = 0.3; return; }      /* (at your own stall the trigger sets a price) */
+  g.cool = 0.4; pgBeep(900, 0.03, 0.2, 'square'); if (g.hand) buzz(g.hand, 0.2); pgSay('noshoot', 'No shooting in the bazaar', 'It\'s a market. Sell it on the scale, or keep it.'); }
 
 /* ---- where falling things land: a pan of the scale, a crate (the crate code adds those), or the first solid surface below ---- */
 function pgFloor(x, z, y) {
-  for (var i = 0; i < MKS.pans.length; i++) { var p = MKS.pans[i]; if ((x - p.x) * (x - p.x) + (z - p.z) * (z - p.z) < 0.6 && y > p.y - 0.12) return p.y; }
+  for (var i = 0; i < MKS.pans.length; i++) { var p = MKS.pans[i]; if ((x - p.x) * (x - p.x) + (z - p.z) * (z - p.z) < 0.6 * MK.scale.s * MK.scale.s && y > p.y - 0.12) return p.y; }
   if (typeof XRG !== 'undefined' && XRG.col) { mkV3.set(x, y + 0.05, z); var t = mkRay(mkV3, MKR.d, 40); return t >= 40 ? -100 : y + 0.05 - t; }
-  if (Math.abs(x) < 9.2 && z < -21.8 && z > -31) return MK_TOP;
-  var r = Math.hypot(x, z); return r < MK_R0 ? MK_F : r < MK_R1 ? MK_F + Math.min(5, Math.ceil((r - MK_R0) / 0.4)) * MK_STEP : 0;
+  return SHP.floor(x, z, y);
 }
 /* the first solid triangle along a ray: a walk through the headset's collision grid, cell by cell, each triangle tested once */
 var MKR = { e1: V(0, 0, 0), e2: V(0, 0, 0), p: V(0, 0, 0), q: V(0, 0, 0), t: V(0, 0, 0), d: V(0, -1, 0) };
@@ -9047,9 +9057,9 @@ function mkRay(o, d, maxT) {
 function mkShopBuild(world) {
   PG.noRange = true; pgProps();
   PLATE_GUNS.forEach(function (def, i) { pgMakeGun(def, -3000 + i * 2.5, -600, -3000); });      /* the patterns the shop's guns and magazines are copied from: far past where the eye reaches out here (the sky is 400 m off), so they and their magazine bins are never drawn */
-  CR.lost = function (p) { return p.y < MK_F - 4 || Math.abs(p.x) > 70 || Math.abs(p.z) > 80; };
+  CR.lost = SHP.lost;
   PG.hint.start = 1; PG.hint.take = 1; PG.reloads = 9;                                       /* the firing range's own hints don't belong here */
-  mkScaleParts(); mkShopFurniture(); mkGoods(); mkPouch(); mkTagsBuild();
+  mkShopFurniture(); mkScaleParts(); mkGoods(); if (typeof mkTradeTags === 'function') mkTradeTags(); mkPouch(); mkTagsBuild();
   if (typeof XRG !== 'undefined') XRG.col = null;                                           /* walls again, with the benches and the crate, when the headset comes on */
 }
 
@@ -9061,11 +9071,11 @@ function mkAt(t, out) {                                          /* where a thin
 }
 function mkOnYou(t) { return t.def ? (t.state === 'held' || t.state === 'stow') : t.item ? !!t.hand : (!!t.hand || t.slot != null); }
 function mkGone(t) { return t.def ? PG.guns.indexOf(t) < 0 : t.item ? CR.items.indexOf(t) < 0 : !t.on; }
-function mkInPan(p, P) { var dx = p.x - P.x, dz = p.z - P.z; return dx * dx + dz * dz < 0.64 && p.y > P.y - 0.05 && p.y < P.y + 0.6; }
+function mkInPan(p, P) { var dx = p.x - P.x, dz = p.z - P.z, s = MK.scale.s; return dx * dx + dz * dz < 0.64 * s * s && p.y > P.y - 0.05 && p.y < P.y + 0.6; }
 function mkLoose() {                                            /* everything that's yours and lying about: guns, idols, medkits, vests, bags, magazines */
   var out = [];
   PG.guns.forEach(function (g) { if (g.fromCrate && !g.inCrate && !mkOnYou(g) && !g.shop) out.push(g); });
-  CR.items.forEach(function (it) { if (!it.inCrate && !it.hand && !it.shop) out.push(it); });
+  CR.items.forEach(function (it) { if (!it.inCrate && !it.hand && !it.shop && !it.coins) out.push(it); });
   PG.mags.forEach(function (m) { if (m.on && !m.hand && m.slot == null && !m.inCrate && !m.shop) out.push(m); });
   return out;
 }
@@ -9073,14 +9083,14 @@ function mkShopStep(dt) {
   if (!MK.scale || !MKS.lever) return;
   var live = typeof XRG !== 'undefined' && XRG.on, t = live ? XRG.time : MK.t, k = typeof XRG !== 'undefined' ? XRG.k : 1.3, near = true;
   if (live) { toWorld(XRG.headLocal, mkV2); MKS.head = MKS.head || V(0, 0, 0); MKS.head.copy(mkV2); } else mkV2.copy(camera.position);
-  near = mkV2.y > MK_TOP - 1.0 && Math.hypot(mkV2.x, mkV2.z + 26.5) < 17;                                          /* from the courtyard the benches' tops are out of sight anyway: nothing on them is drawn */
+  near = SHP.near(mkV2);
   if (CR.ready) {
     if (!MKS.hidT) { MKS.hidT = true; PG.guns.forEach(function (g) { if (!g.fromCrate) g.obj.visible = false; }); }      /* the patterns are never drawn */
     MKS.shop.forEach(function (e) { mkEntryStep(e, t, live, near); });
     if (!live && !MKS.demoDone && MKS.pans.length) { MKS.demoDone = true; mkDemo(); }                                                    /* on a phone: something in the pan, so you can see the scale read it */
     if (live && MKS.demo.length) { MKS.demo.forEach(crKill); MKS.demo = []; }
   }
-  if (MKS.tagMesh) MKS.tagMesh.visible = near;
+  if (MKS.tagMeshes) Object.keys(MKS.tagMeshes).forEach(function (k) { MKS.tagMeshes[k].visible = near && (k === 'all' || +k === MKS.shelf); });
   mkScaleStep(dt, live, t, k);
   mkCoinsStep(dt, live);
   mkPouchStep(dt, live);
@@ -9093,9 +9103,7 @@ function mkShopStep(dt) {
         else if (h[key] && B.cool <= 0) { h[key] = false; B.cool = 0.5; mkRing(h, B); }
       });
     });
-    var H = MKS.head;
-    if (!PG.hint.mkScale && Math.hypot(H.x + 1.2, H.z + 23.6) < 3.2 && H.y > MK_TOP - 0.3) pgHint('mkScale', 'The great scale', 'Set what you found in the left pan, then pull the lever.');
-    else if (!PG.hint.mkShop && H.y > MK_TOP - 0.3 && ((Math.abs(H.x) > 3.6 && Math.abs(H.x) < 5.6 && H.z < -23.6) || H.z < -26.4)) pgHint('mkShop', 'The shop', 'Hold what you want and ring a bell to buy it.');
+    if (SHP.hints) SHP.hints(MKS.head);
   }
   /* the practice crate: a looted crate's lid stays up (that's the rule in raids), so this one shuts and fills itself again once it's empty, or once you've walked off */
   var C = MKS.crate;
@@ -9112,6 +9120,11 @@ function mkDemo() {
 /* one piece of the shop's stock: make it if it's missing, send it home if it's left lying about, keep it on the platform until it's paid for */
 function mkEntryStep(e, t, live, near) {
   var th = e.th;
+  if (e.shelf != null && e.shelf !== MKS.shelf && (!th || !e.away)) {      /* a shop that shows one shelf at a time: the other shelves' stock is put away (and can't be taken) */
+    if (th && !th.parked) { th.parked = true; th.obj.visible = false; th.inCrate = MKS.shut; }
+    return;
+  }
+  if (th && th.parked) { th.parked = false; th.inCrate = th.item ? null : e.spot; }
   if (!th) {
     if (e.kind === 'gun') {
       var g = PG.guns.filter(function (q) { return q.inCrate === e.spot && !q.shop; })[0];
@@ -9127,7 +9140,7 @@ function mkEntryStep(e, t, live, near) {
   if (out) { if (!e.away && th.def) mkCullable(th, false); e.away = true; e.dropAt = 0; e.hand = th.hand || e.hand; if (!o.visible) o.visible = true; }
   if (e.away) {
     var p = mkAt(th, mkV1);
-    if (p.z > -21.6 || Math.abs(p.x) > 9.6 || p.y < MK_TOP - 0.6) { mkBack(e, th); pgSay('unpaid', 'That isn\'t paid for', 'Hold it and ring a bell before you leave the temple.'); return; }
+    if (!SHP.inside(p)) { mkBack(e, th); pgSay('unpaid', 'That isn\'t paid for', 'Hold it and ring a bell before you walk off with it.'); return; }
     if (!out) { if (!e.dropAt) e.dropAt = t + 0.9; else if (t >= e.dropAt) mkBack(e, th); }
   } else if (o.visible !== near) o.visible = near;
 }
@@ -9179,7 +9192,7 @@ function mkScaleStep(dt, live, t, k) {
     if (L.hand) {
       var h = L.hand;
       if (!h.tracked || button(h, 1) < 0.4 || h.cur.distanceTo(mkV2) > 1.2 * k) { L.hand = null; L.fired = false; }
-      else L.a = Math.max(-0.25, Math.min(1.4, Math.atan2(h.cur.z - mkV2.z, h.cur.y - mkV2.y)));
+      else { var ly = SHP.lever.yaw || 0; L.a = Math.max(-0.25, Math.min(1.4, Math.atan2((h.cur.x - mkV2.x) * Math.sin(ly) + (h.cur.z - mkV2.z) * Math.cos(ly), h.cur.y - mkV2.y))); }
     }
   }
   if (!L.hand) L.a += (L.rest - L.a) * Math.min(1, dt * 7);
@@ -9218,10 +9231,10 @@ function mkBuy(e) {
   if (IH_S.coins < e.price) return ['Not enough coins', e.name + ' costs ' + ihFmt(e.price) + '. You have ' + ihFmt(IH_S.coins) + '.'];
   var id = Date.now().toString(36) + '-' + (MKS.seq++);
   IH_S.coins -= e.price; IH_S.stash.push({ id: id, k: e.key, at: Date.now() }); ihSave();
-  th.shop = null; th.owned = id; e.th = null; e.away = false; e.dropAt = 0; e.wait = false;
+  th.shop = null; th.owned = id; MKS.out[id] = th; e.th = null; e.away = false; e.dropAt = 0; e.wait = false;
   if (th.def) { th.ammo = th.def.cap; th.magIn = true; th.magMeshes.forEach(function (q) { q.visible = true; }); pgAmmo(th); }      /* a bought gun comes loaded */
   else if (!th.item && th.gun.magKind === 'shell') for (var i = 0; i < 3; i++) {                                                       /* shells come four to a handful: the other three, on the bench */
-    var s = pgMakeMag(th.gun, 1); s.owned = id; s.obj.quaternion.copy(PG_FLAT); s.obj.position.set(e.xa + e.side * (0.22 + i * 0.04), MK_TOP + MK_TBL + 0.02, e.z + e.side * 0.26); s.rest = false; s.life = 60;
+    var s = pgMakeMag(th.gun, 1); s.owned = id; s.obj.quaternion.copy(PG_FLAT); s.obj.position.set(e.px + e.ix * (0.22 + i * 0.04) - e.iz * 0.26, e.y + 0.02, e.pz + e.iz * (0.22 + i * 0.04) + e.ix * 0.26); s.rest = false; s.life = 60;
   }
   return true;
 }
@@ -9232,7 +9245,7 @@ function mkSell() {
   list.forEach(function (th) { total += ihWorth(th); });
   if (total <= 0) { pgSay('nothing', 'The scale won\'t pay for that', 'Sell what you found in raids.'); return; }
   list.forEach(function (th) {
-    if (th.owned) IH_S.stash = IH_S.stash.filter(function (s) { return s.id !== th.owned; });
+    if (th.owned) { IH_S.stash = IH_S.stash.filter(function (s) { return s.id !== th.owned; }); delete MKS.out[th.owned]; }
     if (th.def || th.item) crKill(th); else pgKillMag(th);
   });
   IH_S.coins += total; ihSave(); MKS.flying += total;
@@ -9240,8 +9253,8 @@ function mkSell() {
   MK.scale.g.localToWorld(mkV1.set(0, -0.15, 1.0));
   var n = Math.min(34, 8 + Math.round(Math.log(Math.max(total, 10)) / Math.LN10 * 4)), each = total / n;
   for (var i = 0; i < n; i++) {
-    var c = mkCoin(mkV1.x + (Math.random() - 0.5) * 0.12, mkV1.y, mkV1.z), a = (Math.random() - 0.5) * 1.6, sp = 0.6 + Math.random() * 1.3;
-    c.v.set(Math.sin(a) * sp, 1.6 + Math.random() * 1.6, Math.cos(a) * sp + 0.3); c.delay = i * 0.03; c.home = 0.9 + Math.random() * 0.5 + i * 0.03; c.worth = each; c.to = null;
+    var c = mkCoin(mkV1.x + (Math.random() - 0.5) * 0.12, mkV1.y, mkV1.z), a = (Math.random() - 0.5) * 1.6 + (SHP.scale.yaw || 0), sp = 0.6 + Math.random() * 1.3;
+    c.v.set(Math.sin(a) * (sp + 0.3), 1.6 + Math.random() * 1.6, Math.cos(a) * (sp + 0.3)); c.delay = i * 0.03; c.home = 0.9 + Math.random() * 0.5 + i * 0.03; c.worth = each; c.to = null;
   }
   pgBeep(1500, 0.04, 0.12, 'triangle', 1400);
 }
@@ -9276,14 +9289,385 @@ function mkCoinsStep(dt, live) {
 }
 function mkCoinDone(c, i) { EX.world.remove(c.m); MKS.coins.splice(i, 1); MKS.flying = Math.max(0, MKS.flying - c.worth); if (!MKS.coins.some(function (q) { return q.worth > 0; })) MKS.flying = 0; }
 
-/* ---- the gun code's step runs first, then the bazaar's own (water, torches, the trail home), then the shop's ---- */
+/* ---- what's yours. Your storage (IH_S.stash) is the record: every thing you own has a line there, { id, k } with k like 'gun:g17', 'mag:ak47',
+   'armor:2', 'bag:small', 'medkit', 'idol:jade', 'gun:keeper'. A thing in the world that is yours carries that line's id (thing.owned). ---- */
+function shKey(t) {
+  if (t.def) return /Keeper/.test(t.def.name || '') ? 'gun:keeper' : 'gun:' + t.def.id;
+  if (t.item) return t.kind === 'idol' ? 'idol:' + t.tier : t.kind === 'armor' ? 'armor:' + (t.tier + 1) : t.kind === 'bag' ? 'bag:' + t.tier : t.kind === 'medkit' ? 'medkit' : null;
+  return t.gun ? 'mag:' + t.kind : null;
+}
+function shOwn(t) { if (t.owned || t.shop || t.trader) return t.owned; var k = shKey(t); if (!k) return null; t.owned = Date.now().toString(36) + '-' + (MKS.seq++); IH_S.stash.push({ id: t.owned, k: k, at: Date.now() }); ihSave(); MKS.out[t.owned] = t; return t.owned; }
+function shDisown(t) { if (!t.owned) return; var id = t.owned; IH_S.stash = IH_S.stash.filter(function (s) { return s.id !== id; }); delete MKS.out[id]; t.owned = null; ihSave(); }
+function shValue(t) {                                             /* what a thing is worth in a trade: idols their worth, gear its shop price, coins their count */
+  if (t.coins) return t.coins;
+  if (t.item) return t.kind === 'idol' ? IH.idols[t.tier] || 0 : t.kind === 'medkit' ? IH.medkit[0] : t.kind === 'bag' ? IH.bags[t.tier][0] : t.kind === 'armor' ? IH.armor[t.tier][0] : 0;
+  if (t.def) return /Keeper/.test(t.def.name || '') ? IH.keeperDeagle : (IH.guns[t.def.id] || [0])[0];
+  return ihWorth(t) * 2;
+}
+function shName(t) { return t.coins ? ihFmt(t.coins) + ' coins' : t.def ? t.def.name : t.item ? (t.kind === 'idol' ? t.tier + ' idol' : t.kind === 'armor' ? MK_VESTS[t.tier][2] : t.kind === 'bag' ? MK_BAGS[t.tier][2] : t.kind) : (t.gun.magKind === 'shell' ? 'shell' : t.gun.def.name + ' magazine'); }
+function shKeeperDef() { var d = crDef('deagle'), o = {}; Object.keys(d).forEach(function (k) { o[k] = d[k]; }); o.name = "The Keeper's Desert Eagle"; o.dmg = Math.round(d.dmg * 1.25); return o; }
+/* make the real thing for a storage key, lying at (x, y, z); cb(thing) once it exists (a gun's model arrives a moment later) */
+function shMake(key, x, y, z, cb) {
+  var p = key.split(':'), kind = p[0], id = p[1], spot = mkSpot(x, y, z), t = null, o;
+  if (kind === 'gun') { var def = id === 'keeper' ? shKeeperDef() : crDef(id); if (!def) return; pgMakeGun(def, x, y, z, { crate: spot, ry: 0 }); MKS.making.push({ spot: spot, cb: cb }); return; }
+  if (kind === 'mag') { var tpl = crTable(id); if (!tpl || !tpl.magTpl) return; t = pgMakeMag(tpl, tpl.magKind === 'shell' ? 1 : undefined); t.obj.quaternion.copy(PG_FLAT); t.obj.position.set(x, y + 0.03, z); t.rest = false; t.life = 90; }
+  else if (kind === 'armor') { var m = MK_VESTS[+id - 1]; o = mkPackThing(m[0], 0.42, m[1]); o.position.set(x, y + 0.002, z); EX.world.add(o); t = crItemMake('armor', +id - 1, o, null); }
+  else if (kind === 'bag') { var b = MK_BAGS[id]; o = mkPackThing('pack', b[0], b[1]); o.position.set(x, y + 0.002, z); EX.world.add(o); t = crItemMake('bag', id, o, null); }
+  else if (kind === 'medkit') { t = crMedkit(spot, 0, 0); t.inCrate = null; }
+  else if (kind === 'idol') { t = crIdol(spot, id, 0, 0); t.inCrate = null; }
+  if (t && cb) cb(t);
+}
+/* ---- lay a thing down flat at a spot (a gun on its side, an idol standing) ---- */
+function shLay(t, x, y, z, yaw) {
+  if (t.def) { t.obj.quaternion.setFromAxisAngle(PG_Y, yaw || 0).multiply(PG_FLAT); mkV1.copy(t.mid).applyQuaternion(t.obj.quaternion); t.obj.position.set(x - mkV1.x, y + t.thick / 2 + 0.004, z - mkV1.z); t.state = 'rest'; t.vel.set(0, 0, 0); t.w.set(0, 0, 0); return; }
+  var o = t.obj; if (!t.item) o.quaternion.setFromAxisAngle(PG_Y, yaw || 0).multiply(PG_FLAT);
+  o.position.set(0, 0, 0); o.updateMatrixWorld(true); mkB.setFromObject(o);
+  o.position.set(x - (mkB.min.x + mkB.max.x) / 2, y + 0.003 - mkB.min.y, z - (mkB.min.z + mkB.max.z) / 2); if (t.item) t.state = 'rest'; else t.rest = true; t.vel.set(0, 0, 0); t.w.set(0, 0, 0);
+}
+function shOnYou() {                                              /* what you're carrying: in your hands, on your chest and hip, in your magazine slots */
+  var out = []; if (PG.chest) out.push(PG.chest); if (PG.hip) out.push(PG.hip);
+  XRG.hands.forEach(function (h) { if (h.pgGun) out.push(h.pgGun); if (h.pgItem) out.push(h.pgItem); if (h.pgMag) out.push(h.pgMag); });
+  PG.slots.forEach(function (S) { if (S.m) out.push(S.m); });
+  return out.filter(function (t, i) { return !t.shop && !t.trader && !t.coins && out.indexOf(t) === i; });
+}
+function shLeave() {                                              /* walking off to another place: what you carry is yours, and comes with you */
+  if (typeof XRG === 'undefined' || !XRG.on) return;
+  IH_S.carry = shOnYou().map(function (t) { return shOwn(t); }).filter(function (id) { return !!id; }); ihSave();
+}
+function shArrive() {                                             /* ...and here it is again: guns where you carry them, magazines in your slots, the rest at your feet */
+  var list = IH_S.carry || [], A = { x: MKS.head.x, y: MKS.head.y - 0.44, z: MKS.head.z, yaw: MKS.bodyYaw || 0 }, n = 0; IH_S.carry = []; if (list.length) ihSave();
+  list.forEach(function (id) {
+    var r = IH_S.stash.filter(function (s) { return s.id === id; })[0]; if (!r || MKS.out[id]) return; MKS.out[id] = true;      /* (on its way: nothing else should make it meanwhile) */
+    var u = (n % 4 - 1.5) * 0.3, v = 0.7 + Math.floor(n / 4) * 0.3; n++;
+    shMake(r.k, A.x + Math.sin(A.yaw) * v + Math.cos(A.yaw) * u, A.y, A.z + Math.cos(A.yaw) * v - Math.sin(A.yaw) * u, function (t) {
+      t.owned = id; MKS.out[id] = t;
+      if (t.def) { var slot = pgSlotOf(t); if (!(slot === 'hip' ? PG.hip : PG.chest)) { t.state = 'stow'; if (slot === 'hip') PG.hip = t; else PG.chest = t; } }
+      else if (!t.item && t.gun.magKind !== 'shell') {
+        for (var i = 0; i < 4; i++) { var S = PG.slots[i]; if (S.m || S.shells) continue; S.m = t; t.slot = i; t.rest = true; var P = pgSlotPouch(i); P.add(t.obj); t.obj.scale.setScalar(CR_SLOT_SC); t.obj.quaternion.identity(); pgSlotOff(t.gun, t.obj.position); break; }
+      }
+    });
+  });
+  if (list.length) toast('You brought ' + list.length + (list.length === 1 ? ' thing' : ' things') + ' with you', 3, 'Guns where you carry them, the rest at your feet.');
+}
+function shStep(dt) {
+  if (!CR.ready) return;
+  for (var i = MKS.making.length - 1; i >= 0; i--) {                /* guns ordered by shMake that have arrived */
+    var M = MKS.making[i], g = PG.guns.filter(function (q) { return q.inCrate === M.spot; })[0]; if (!g) continue;
+    g.inCrate = null; g.placed = true; g.state = 'rest'; MKS.making.splice(i, 1); if (M.cb) M.cb(g);
+  }
+  if (typeof XRG !== 'undefined' && XRG.on && !MKS.arrived) { MKS.arrived = true; shArrive(); }
+}
+
+/* ---- the gun code's step runs first, then this page's own (the bazaar's water and torches, the camp's ziplines), then the shop's ---- */
 var mkPg0 = pgStep;
-pgStep = function (dt) { mkPg0(dt); mkStep(dt || 0.016); mkShopStep(dt || 0.016); };
-MK_SPOTS.scale = { pos: V(-0.95, MK_TOP + 0.95, -22.2), at: V(-0.6, MK_TOP + 0.7, -24.9) };
-MK_SPOTS.guns = { pos: V(-4.0, MK_TOP + 0.95, -24.3), at: V(-6.0, MK_TOP + 0.3, -26.3) };
-MK_SPOTS.rifles = { pos: V(4.0, MK_TOP + 1.0, -24.2), at: V(6.3, MK_TOP + 0.3, -26.5) };
-MK_SPOTS.counter = { pos: V(-0.5, MK_TOP + 0.8, -26.2), at: V(-0.6, MK_TOP + 0.42, -28.0) };
-if (window.__manual || window.__xrtest) { window.__ext = { EX: EX, renderer: renderer, scene: scene, mk: MK, mks: MKS, ih: function () { return IH_S; }, sell: mkSell, ring: mkRing, worth: ihWorth, loose: mkLoose, floor: function (x, z, y) { return pgFloor(x, z, y); } }; window.__pg = PG; window.__cr = CR; }
+pgStep = function (dt) { mkPg0(dt); mkStep(dt || 0.016); mkShopStep(dt || 0.016); shStep(dt || 0.016); if (typeof mkTradeStep === 'function') mkTradeStep(dt || 0.016); };
+if (typeof MK_SPOTS !== 'undefined') {                             /* the bazaar's shop: up on the temple platform */
+  SHP = { y: MK_TOP, scale: { x: 0, y: MK_TOP, z: -24.9, s: 1, pan: MK_PAN, yaw: 0 }, lever: { x: MK_LEVER.x, z: MK_LEVER.z, yaw: 0 }, 
+    near: function (p) { return p.y > MK_TOP - 1.0 && Math.hypot(p.x, p.z + 26.5) < 17; },      /* from the courtyard the benches' tops are out of sight anyway: nothing on them is drawn */
+    inside: function (p) { return !(p.z > -21.6 || Math.abs(p.x) > 9.6 || p.y < MK_TOP - 0.6); },
+    floor: function (x, z, y) { if (Math.abs(x) < 9.2 && z < -21.8 && z > -31) return MK_TOP; var r = Math.hypot(x, z); return r < MK_R0 ? MK_F : r < MK_R1 ? MK_F + Math.min(5, Math.ceil((r - MK_R0) / 0.4)) * MK_STEP : 0; },
+    lost: function (p) { return p.y < MK_F - 4 || Math.abs(p.x) > 70 || Math.abs(p.z) > 80; },
+    hints: function (H) {
+      if (!PG.hint.mkScale && Math.hypot(H.x + 1.2, H.z + 23.6) < 3.2 && H.y > MK_TOP - 0.3) pgHint('mkScale', 'The great scale', 'Set what you found in the left pan, then pull the lever.');
+      else if (!PG.hint.mkShop && H.y > MK_TOP - 0.3 && ((Math.abs(H.x) > 3.6 && Math.abs(H.x) < 5.6 && H.z < -23.6) || H.z < -26.4)) pgHint('mkShop', 'The shop', 'Hold what you want and ring a bell to buy it.');
+    } };
+  MK_SPOTS.scale = { pos: V(-0.95, MK_TOP + 0.95, -22.2), at: V(-0.6, MK_TOP + 0.7, -24.9) };
+  MK_SPOTS.guns = { pos: V(-4.0, MK_TOP + 0.95, -24.3), at: V(-6.0, MK_TOP + 0.3, -26.3) };
+  MK_SPOTS.rifles = { pos: V(4.0, MK_TOP + 1.0, -24.2), at: V(6.3, MK_TOP + 0.3, -26.5) };
+  MK_SPOTS.counter = { pos: V(-0.5, MK_TOP + 0.8, -26.2), at: V(-0.6, MK_TOP + 0.42, -28.0) };
+}
+if (window.__manual || window.__xrtest) { window.__ext = { EX: EX, renderer: renderer, scene: scene, mk: typeof MK !== 'undefined' ? MK : null, mks: MKS, ih: function () { return IH_S; }, sell: mkSell, ring: mkRing, worth: ihWorth, loose: mkLoose, make: shMake, own: shOwn, leave: shLeave, floor: function (x, z, y) { return pgFloor(x, z, y); } }; window.__pg = PG; window.__cr = CR; }
+/* ===================================================================== */
+/* The bazaar's trade, step two (Dec 8, 2026).                            */
+/*  - Coins in your hand: squeeze grip on the pouch at your left hip and  */
+/*    you pull out a tied bundle of coins. Trigger makes it bigger, A or  */
+/*    X smaller. Coins only leave your pouch when a trade is shaken on;   */
+/*    a bundle left lying about goes back by itself.                      */
+/*  - Trade tables under the arches: each trader lays up to six things    */
+/*    on their own side (six squares each), then they shake hands over    */
+/*    the middle and hold for two seconds. Coins lose a 5% fee on the     */
+/*    way. Until the game is online a practice trader stands at the       */
+/*    third table, with a new offer each time.                            */
+/*  - Stalls round the fountain: slap a stall's card twice to rent it     */
+/*    for 1,000 coins, once, for good. Lay what you want to sell on its   */
+/*    low bench; hold a thing near your stall and trigger / A or X set    */
+/*    its asking price. Stand at it and practice customers come by: they  */
+/*    buy what's fairly priced (5% fee), and tell you when it isn't.      */
+/* ===================================================================== */
+var MKT = { bundles: [], T: null, C: null, broker: null, cust: null, deal: 0, labels: [], held: null, stallSlap: {}, pricing: false };
+var MK_STEPS = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000, 5000000, 10000000];
+var MK_ASK = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
+var MK_DEALS = [['idol:jade'], ['gun:mp5', 'mag:mp5'], ['coins:20000'], ['gun:pump', 'mag:pump', 'mag:pump'], ['idol:stone', 'medkit'], ['coins:150000'], ['armor:2', 'bag:small'], ['gun:ak47', 'mag:ak47']];
+var NPC_SIDE = { L: { up: 'Left_arm_start_05', fo: 'Left_arm_end_06', ha: 'Hand_07' }, R: { up: 'Right_Arm_Start_020', fo: 'Right_Arm_End_021', ha: 'Right_hand_022' } };
+var mtV1 = V(0, 0, 0), mtV2 = V(0, 0, 0), mtQ = new THREE.Quaternion(), mtQ2 = new THREE.Quaternion();
+
+function mktKill(t) { if (t.owned) shDisown(t); if (t.coins) { var i = MKT.bundles.indexOf(t); if (i >= 0) MKT.bundles.splice(i, 1); } if (t.hand) { if (t.def) pgLetGo(t.hand); else if (t.item) { t.hand.pgItem = null; t.hand = null; } else { t.hand.pgMag = null; t.hand = null; } } t.inCrate = null; if (t.def || t.item) crKill(t); else pgKillMag(t); }
+function mktLabel(w, h) { var t = mkCanvas(256, 72, function () { }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(w || 0.17, h || 0.048, 1); s.renderOrder = 12; return { s: s, t: t, text: null }; }
+function mktLabelSet(L, text, sub) {
+  var key = text + '|' + (sub || ''); if (L.text === key) return; L.text = key;
+  mkCanvas(256, 72, function (g, w, h) {
+    g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(24,16,10,0.8)'; g.beginPath(); g.moveTo(20, 6); g.lineTo(w - 20, 6); g.quadraticCurveTo(w - 4, 6, w - 4, 22); g.lineTo(w - 4, h - 22); g.quadraticCurveTo(w - 4, h - 6, w - 20, h - 6); g.lineTo(20, h - 6); g.quadraticCurveTo(4, h - 6, 4, h - 22); g.lineTo(4, 22); g.quadraticCurveTo(4, 6, 20, 6); g.fill();
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    if (sub) { g.font = mkFont(20, 600); g.fillStyle = '#d2bd92'; g.fillText(sub, 18, 38); var sw = g.measureText(sub).width; mkCoinIcon(g, 18 + sw + 24, 36, 15); g.font = mkFont(32, 700); g.fillStyle = '#f3e3c0'; g.fillText(text, 18 + sw + 46, 38); }
+    else { mkCoinIcon(g, 38, 36, 20); g.font = mkFont(36, 600); g.fillStyle = '#f3e3c0'; g.fillText(text, 68, 38); }
+  }, L.t);
+}
+
+/* ---- coin bundles ---- */
+function mktFree(except) { var out = IH_S.coins; MKT.bundles.forEach(function (b) { if (b !== except) out -= b.coins; }); return Math.max(0, out); }
+function mktBundle(amount, x, y, z, his) {
+  var g = new THREE.Group(), M = MKT.mats || (MKT.mats = { sack: new THREE.MeshLambertMaterial({ color: 0x8f6234 }), tie: new THREE.MeshLambertMaterial({ color: 0xd9a63a, emissive: 0x2a1a00 }) });
+  var sack = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), M.sack); sack.scale.set(1, 0.85, 1); sack.position.y = 0.046; g.add(sack);
+  var tie = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.032, 0.03, 8), M.tie); tie.position.y = 0.1; g.add(tie);
+  g.position.set(x, y, z); EX.world.add(g);
+  var it = crItemMake('coins', null, g, null); it.coins = amount; it.idle = 0;
+  it.lab = mktLabel(); it.lab.s.position.y = 0.19; g.add(it.lab.s); mktLabelSet(it.lab, ihFmt(amount));
+  if (his) it.trader = true; else MKT.bundles.push(it); return it;
+}
+function mktBundleStep(dt, live, t, k) {
+  if (!live || !MKS.pouch) return;
+  XRG.hands.forEach(function (h) {
+    var grip = !!h.pgGrip, edge = grip && !h.mktGrip, trig = button(h, 0) > 0.5, a = button(h, 4) > 0.5, tEdge = trig && !h.mktTrig, aEdge = a && !h.mktA; h.mktGrip = grip; h.mktTrig = trig; h.mktA = a;
+    if (edge && h.tracked && !h.pgGun && !h.pgItem && !h.pgMag && !h.pgLid && !h.pgSup && h.cur.distanceTo(MKS.pouch.g.position) < 0.17 * k) {
+      var free = mktFree(null); if (free < 100) { pgSay('nocoins', 'Your pouch is empty', 'Sell something on the scale first.'); return; }
+      var it = mktBundle(Math.min(1000, free), h.cur.x, h.cur.y, h.cur.z); it.hand = h; it.state = 'held'; h.pgItem = it; buzz(h, 0.4); pgBeep(1500, 0.04, 0.1, 'triangle', 1400);
+      pgHint('mkBundle', 'A bundle of coins', 'Trigger: more. A or X: less. Set it on your side of a trade table.');
+    }
+    var b = h.pgItem;
+    if (b && b.coins && !b.trader && (tEdge || aEdge)) {
+      var cap = mktFree(b), v = b.coins, i;
+      if (tEdge) { for (i = 0; i < MK_STEPS.length && MK_STEPS[i] <= v; i++) { } v = Math.min(cap, i < MK_STEPS.length ? MK_STEPS[i] : cap); }
+      else { for (i = MK_STEPS.length - 1; i >= 0 && MK_STEPS[i] >= v; i--) { } v = i >= 0 ? MK_STEPS[i] : 100; }
+      if (v !== b.coins) { b.coins = v; mktLabelSet(b.lab, ihFmt(v)); pgBeep(tEdge ? 900 : 600, 0.03, 0.12, 'triangle'); buzz(h, 0.25); } else { pgBeep(200, 0.05, 0.12, 'square'); if (tEdge) pgSay('allcoins', 'That\'s all your coins', ihFmt(cap) + ' in the bundle.'); }
+    }
+  });
+  MKT.bundles.slice().forEach(function (b) {                       /* a bundle let go next to your pouch, or left lying, goes back in */
+    if (b.hand) { b.idle = 0; return; }
+    if (b.obj.position.distanceTo(MKS.pouch.g.position) < 0.24 * k) { mktKill(b); pgBeep(1300, 0.04, 0.1, 'triangle', 1500); return; }
+    if (b.onTable) { b.idle = 0; b.onTable = false; return; }
+    b.idle += dt; if (b.idle > 25) mktKill(b);
+  });
+}
+
+/* ---- the bazaar's two traders: your own ape's model, each with their own look ---- */
+function npcBuf(cb) {
+  if (MKT.buf) { cb(MKT.buf); return; }
+  if (window.__APE_B64) { MKT.buf = b64buf(window.__APE_B64); cb(MKT.buf); return; }
+  function get(u) { return fetch(u).catch(function () { return { ok: false }; }); }
+  get(APE.url).then(function (r) { return r.ok ? r : get('models/ape.glb'); }).then(function (r) { if (!r.ok) throw new Error('ape model'); return r.arrayBuffer(); }).then(function (b) { MKT.buf = b; cb(b); }).catch(function (e) { problem('traders', e); });
+}
+function npcMake(look, cb) {
+  npcBuf(function (buf) {
+    new THREE.GLTFLoader().parse(buf.slice(0), '', function (res) {
+      var root = res.scene, holder = new THREE.Group(), B = {}, N = { B: B, holder: holder, t: 0 };
+      root.traverse(function (o) {
+        if (o.isBone) B[o.name] = o;
+        if (o.isMesh) { o.frustumCulled = false; var n = o.material.name, map = o.material.map; if (map) { map.encoding = THREE.LinearEncoding; map.needsUpdate = true; }
+          o.material = new THREE.MeshLambertMaterial({ map: map, color: n === 'Main_Fur' ? look.fur : n === 'Other_Fur' ? look.fur2 : 0xffffff, skinning: !!o.isSkinnedMesh }); }      /* the face is your ape's own, untouched */
+      });
+      if (!B.Head_Bone_03 || !B[NPC_SIDE.L.up] || !B[NPC_SIDE.R.ha]) { problem('traders', new Error('the ape model is missing bones')); return; }
+      holder.add(root); EX.world.add(holder); holder.updateMatrixWorld(true);
+      function wp(k) { return B[k].getWorldPosition(new THREE.Vector3()); }
+      var raw = wp(NPC_SIDE.L.up).distanceTo(wp(NPC_SIDE.L.fo)) + wp(NPC_SIDE.L.fo).distanceTo(wp(NPC_SIDE.L.ha)); N.k = 0.42 / raw; holder.scale.setScalar(N.k); holder.updateMatrixWorld(true);
+      ['L', 'R'].forEach(function (s) {                             /* each arm as it rests, measured with the model standing at the origin, unturned */
+        var S = NPC_SIDE[s], b = B[S.up]; N[s] = { bone: b, hand: B[S.ha], sh: wp(S.up), dir: wp(S.ha).sub(wp(S.up)).normalize(), wq: b.getWorldQuaternion(new THREE.Quaternion()), pq: b.parent.getWorldQuaternion(new THREE.Quaternion()), lq: b.quaternion.clone(), to: V(0, 0, 0), amt: 0 };
+      });
+      N.head = wp('Head_Bone_03'); N.shMid = N.L.sh.clone().add(N.R.sh).multiplyScalar(0.5); N.top = B.Head_Bone_end_035 ? wp('Head_Bone_end_035').y : N.head.y + 0.13;
+      N.foot = N.shMid.y - 0.335;      /* these apes have no legs: the body hangs with its shoulders about a third of a metre off the ground, like yours */
+      look.dress(N); cb(N);
+    }, function (e) { problem('traders', e); });
+  });
+}
+function npcAdd(N, m, x, y, z) { m.position.set(x / N.k, y / N.k, z / N.k); m.scale.multiplyScalar(1 / N.k); N.holder.add(m); return m; }      /* (x, y, z in metres on the body: it faces +x, its right side is +z) */
+function npcPlace(N, x, y, z, dx, dz) { N.holder.position.set(x, y - N.foot, z); N.holder.rotation.y = Math.atan2(-dz, dx); }
+function npcArms(N, dt) {                                          /* each arm swings toward where it's meant to point (a straight reach from the shoulder) */
+  N.holder.updateMatrixWorld(true);
+  ['L', 'R'].forEach(function (s) {
+    var A = N[s]; if (A.amt <= 0.001 && !A.on) { A.bone.quaternion.copy(A.lq); return; }
+    A.amt += ((A.on ? 1 : 0) - A.amt) * Math.min(1, dt * 7);
+    mtV1.copy(A.to); N.holder.worldToLocal(mtV1).multiplyScalar(N.k).sub(A.sh); if (mtV1.lengthSq() < 1e-6) return; mtV1.normalize();
+    mtQ.setFromUnitVectors(A.dir, mtV1).multiply(A.wq); mtQ2.copy(A.pq).invert().multiply(mtQ);
+    A.bone.quaternion.copy(A.lq).slerp(mtQ2, A.amt);
+  });
+}
+function npcHand(N, s, out) { return N[s].hand.getWorldPosition(out); }
+function mktBroker(N) {                                           /* the practice trader: sandy old fur, a straw hat, a pack of goods on his back, a string of coins */
+  var straw = new THREE.MeshLambertMaterial({ color: 0xd9b867 }), band = new THREE.MeshLambertMaterial({ color: 0x9a2a1e }), gold = new THREE.MeshLambertMaterial({ color: 0xd9a63a, emissive: 0x2a1a00 });
+  npcAdd(N, new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.09, 18), straw), N.head.x, N.top + 0.03, N.head.z);
+  npcAdd(N, new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.125, 0.022, 18), band), N.head.x, N.top + 0.0, N.head.z);
+  var pack = mkPackThing('pack', 0.58, 0x7a5a3a); if (pack) { pack.rotation.y = -Math.PI / 2; npcAdd(N, pack, N.shMid.x - 0.2, N.shMid.y - 0.2, N.shMid.z); }
+  var roll = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.3, 10), band); roll.rotation.x = Math.PI / 2; npcAdd(N, roll, N.shMid.x - 0.2, N.shMid.y + 0.13, N.shMid.z);
+  for (var i = 0; i < 5; i++) { var c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 10), gold); c.rotation.z = Math.PI / 2; npcAdd(N, c, N.shMid.x + 0.115 - Math.abs(i - 2) * 0.012, N.shMid.y - 0.05 - (2 - Math.abs(i - 2)) * 0.018, N.shMid.z + (i - 2) * 0.042); }
+}
+function mktCustomer(N) {                                         /* a passer-by: slate fur, a red scarf, a little satchel */
+  var red = new THREE.MeshLambertMaterial({ color: 0xb0352a });
+  var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.028, 8, 16), red); scarf.rotation.x = Math.PI / 2; npcAdd(N, scarf, N.shMid.x + 0.01, N.shMid.y + 0.045, N.shMid.z);
+  var tail = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.05), red); npcAdd(N, tail, N.shMid.x + 0.1, N.shMid.y - 0.04, N.shMid.z + 0.04);
+  var bag = mkPackThing('pack', 0.26, 0x8a6a40); if (bag) npcAdd(N, bag, N.shMid.x - 0.02, N.shMid.y - 0.3, N.shMid.z - 0.17);
+}
+
+/* ---- trade tables: squares painted on all six, the practice trader at the third ---- */
+var MK_SQ = [-0.75, -0.45, -0.15, 0.15, 0.45, 0.75];
+function mktTables() {
+  var tex = mkCanvas(512, 256, function (g, w, h) {
+    g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(40,28,16,0.55)'; g.lineWidth = 5; g.beginPath(); g.moveTo(10, h / 2); g.lineTo(w - 10, h / 2); g.stroke();
+    g.lineWidth = 3; g.strokeStyle = 'rgba(250,236,200,0.5)';
+    MK_SQ.forEach(function (u) { [-0.26, 0.26].forEach(function (v) { g.strokeRect((u + 0.95) / 1.9 * w - 31, (v + 0.5) * h - 31, 62, 62); }); });
+  });
+  var pos = [], uv = [], idx = [], n = 0;
+  MK.tables.forEach(function (T) { [[-0.95, -0.5, 0, 1], [0.95, -0.5, 1, 1], [0.95, 0.5, 1, 0], [-0.95, 0.5, 0, 0]].forEach(function (c) { pos.push(T.x + c[0], T.y + 0.003, T.z + c[1]); uv.push(c[2], c[3]); }); idx.push(n, n + 2, n + 1, n, n + 3, n + 2); n += 4; });
+  var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  EX.world.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })));
+  var T0 = MK.tables[2], T = MKT.T = { x: T0.x, z: T0.z, top: T0.y, his: [], state: 'idle', shake: 0, at: 0, away: 0, text: null, making: 0 };
+  /* the slate at the table's end: what each side is worth, and what's still missing */
+  var post = new THREE.Mesh(new THREE.BoxGeometry(0.05, T.top + 0.2 - 0.12, 0.05), new THREE.MeshLambertMaterial({ color: 0x4a3423 })); post.position.set(T.x - 1.2, (T.top + 0.2 + 0.12) / 2, T.z + 0.05); EX.world.add(post);
+  T.slateT = mkCanvas(512, 256, function () { }); var sl = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.28), new THREE.MeshBasicMaterial({ map: T.slateT, side: THREE.DoubleSide })); sl.position.set(T.x - 1.2, T.top + 0.32, T.z + 0.05); sl.rotation.y = 0.9; EX.world.add(sl);
+  mktSlate(['Practice trader', 'Lay your offer on your side', 'of the table: up to six things.']);
+  npcMake({ fur: 0xcaa56c, fur2: 0xead9b0, dress: mktBroker }, function (N) { MKT.broker = N; npcPlace(N, T.x, 0.24, T.z - 0.64, 0, 1); });
+  var stool = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.3), new THREE.MeshLambertMaterial({ color: 0x5a3f28 })); stool.position.set(T.x, 0.18, T.z - 0.66); EX.world.add(stool);      /* he stands on a box, so more of him shows over the table */
+}
+function mktSlate(lines) {
+  var T = MKT.T, key = lines.join('|'); if (T.text === key) return; T.text = key;
+  mkCanvas(512, 256, function (g, w, h) {
+    g.fillStyle = '#2b2620'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6e5232'; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12);
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    lines.forEach(function (l, i) { g.font = mkFont(i === 2 ? 34 : 36, i === 2 ? 700 : 500); g.fillStyle = i === 2 ? (/^Shake/.test(l) ? '#9be08a' : '#f0c36a') : '#efe6d2'; g.fillText(l, 30, 58 + i * 70); });
+  }, T.slateT);
+}
+function mktHisSpot(i) { var T = MKT.T; return [T.x + MK_SQ[i], T.z - 0.26]; }
+function mktOffer() {                                              /* he lays out his next offer */
+  var T = MKT.T, keys = MK_DEALS[MKT.deal % MK_DEALS.length], at = 0; T.state = 'laying'; T.making = keys.length;
+  keys.forEach(function (key) {
+    var gun = /^gun:/.test(key), i = at; at += gun ? 3 : 1; var p = mktHisSpot(gun ? i + 1 : i);
+    function got(t) { t.trader = true; t.inCrate = MKS.shut; shLay(t, p[0], T.top, p[1], Math.PI / 2); T.his.push(t); T.making--; }
+    if (/^coins:/.test(key)) got(mktBundle(+key.split(':')[1], p[0], T.top, p[1], true)); else shMake(key, p[0], T.top, p[1], got);
+  });
+}
+function mktClear() { var T = MKT.T; T.his.forEach(function (t) { t.trader = false; mktKill(t); }); T.his = []; T.state = 'idle'; T.shake = 0; }
+function mktTradeStep(dt, live, t, k) {
+  var T = MKT.T, N = MKT.broker; if (!T || !N) return;
+  var H = live ? MKS.head : camera.position, d = Math.hypot(H.x - T.x, H.z - T.z), here = live ? d < 2.8 && H.y < 3 : true;      /* (on a phone his offer is always laid out, so you can see a table in use) */
+  N.holder.visible = d < 30; if (!N.holder.visible) return;
+  N.t += dt; N.holder.position.y = 0.24 - N.foot + Math.sin(N.t * 1.7) * 0.006;
+  if (T.state === 'idle') { if (here && t >= T.at && CR.ready) mktOffer(); }
+  if (!here && T.state !== 'idle') { T.away += dt; if (T.away > 25) { mktClear(); T.at = 0; mktSlate(['Practice trader', 'Lay your offer on your side', 'of the table: up to six things.']); } } else T.away = 0;
+  if (T.state === 'laying' && T.making <= 0) T.state = 'offer';
+  var mine = [], mineV = 0, hisV = 0, ok = false;
+  if (T.state === 'offer' || T.state === 'ready') {
+    mkLoose().concat(MKT.bundles.filter(function (b) { return !b.hand; })).forEach(function (th) {
+      var p = mkAt(th, mkV1); if (Math.abs(p.x - T.x) < 0.98 && p.z > T.z + 0.01 && p.z < T.z + 0.56 && p.y > T.top - 0.05 && p.y < T.top + 0.4) { mine.push(th); mineV += shValue(th); if (th.coins) th.onTable = true; else if (th.life !== undefined) th.life = 25; }
+    });
+    T.his.forEach(function (th) { hisV += shValue(th); });
+    var need = Math.ceil(hisV * 0.9); ok = mine.length > 0 && mine.length <= 6 && mineV >= need; T.mine = mine; T.state = ok ? 'ready' : 'offer';
+    mktSlate(['Yours: ' + ihFmt(mineV), 'His: ' + ihFmt(hisV), mine.length > 6 ? 'Six things at most' : ok ? 'Shake on it: hold 2 seconds' : mine.length ? 'He wants ' + ihFmt(need - mineV) + ' more' : 'Lay your offer on your side']);
+  }
+  /* his arms: resting on the table's edge, or his right hand out over the middle once he's happy */
+  N.L.on = N.R.on = true; N.L.to.set(T.x - 0.2, T.top + 0.04, T.z - 0.48); N.R.to.set(T.x + 0.2, T.top + 0.04, T.z - 0.48);
+  if (T.state === 'ready') N.R.to.set(T.x + 0.12, T.top + 0.3 + (T.shake > 0 ? Math.sin(t * 14) * 0.03 : 0), T.z + 0.2);
+  npcArms(N, dt);
+  if (T.state === 'ready' && live) {
+    npcHand(N, 'R', mtV2); var held = false;
+    XRG.hands.forEach(function (h) { if (h.tracked && !h.pgGun && !h.pgItem && !h.pgMag && h.cur.distanceTo(mtV2) < 0.17 * k) { held = true; if (Math.floor((T.shake + dt) * 2) > Math.floor(T.shake * 2)) { buzz(h, 0.5); pgBeep(500 + T.shake * 200, 0.05, 0.14, 'triangle'); } } });
+    T.shake = held ? T.shake + dt : Math.max(0, T.shake - dt * 2);
+    if (T.shake >= 2) mktDeal();
+  } else if (T.state !== 'ready') T.shake = 0;
+  if (live && !PG.hint.mkTrade && here) pgHint('mkTrade', 'A trade table', 'Lay up to six things on your side. When he\'s happy, shake his hand and hold.');
+}
+function mktDeal() {                                               /* shaken on: his things are yours, yours are his; coins lose 5% on the way */
+  var T = MKT.T, paid = 0, got = 0, names = [];
+  T.mine.forEach(function (th) { if (th.coins) { paid += th.coins; } mktKill(th); });
+  T.his.forEach(function (th) {
+    th.trader = false; th.inCrate = null;
+    if (th.coins) { got += th.coins; var p = th.obj.position.clone(); mktKill(th); mktCoinsToPouch(p, Math.round(th.coins * (1 - IH.tradeFee))); }
+    else { shOwn(th); names.push(shName(th)); if (!th.item && !th.def) { th.rest = false; th.life = 90; } }
+  });
+  T.his = []; IH_S.coins += Math.round(got * (1 - IH.tradeFee)) - paid; ihSave(); MKT.deal++; T.state = 'done'; T.shake = 0; T.at = (typeof XRG !== 'undefined' ? XRG.time : 0) + 5; T.state = 'idle';
+  var fee = Math.round((got + paid) * IH.tradeFee);
+  toast('Trade done', 3.2, (names.length ? 'You got: ' + names.join(', ') + '. ' : '') + (got ? '+' + ihFmt(Math.round(got * (1 - IH.tradeFee))) + ' coins. ' : '') + (fee ? 'The 5% fee on coins: ' + ihFmt(fee) + '.' : ''));
+  [0, 90, 180, 270].forEach(function (d, i) { setTimeout(function () { pgBeep(660 + i * 165, 0.08, 0.14, 'triangle'); }, d); });
+  mktSlate(['Trade done', 'A new offer in a moment', '']);
+}
+function mktCoinsToPouch(p, total) {
+  var n = Math.min(24, 6 + Math.round(Math.log(Math.max(total, 10)) / Math.LN10 * 3)); MKS.flying += total;
+  for (var i = 0; i < n; i++) { var c = mkCoin(p.x + (Math.random() - 0.5) * 0.1, p.y + 0.05, p.z + (Math.random() - 0.5) * 0.1); c.worth = total / n; c.delay = i * 0.03; c.home = 0; }
+}
+
+/* ---- stalls ---- */
+function mktStallCard(i) { var S = MK.stalls[i], a = S.a; return V(S.bx + Math.cos(a) * 0.9 - Math.sin(a) * 0.28, MK_F + MK_TBL, S.bz - Math.sin(a) * 0.9 - Math.cos(a) * 0.28); }
+function mkTradeTags() {                                           /* called while the price cards are being gathered */
+  MK.stalls.forEach(function (S, i) {
+    var p = mktStallCard(i);
+    mkTag({ sign: true, l1: function () { return IH_S.stall === i ? 'Your stall' : 'For rent'; }, l3: function () { return IH_S.stall === i ? 'Lay out what you sell' : IH_S.stall != null ? 'You already rent one' : '1,000 coins: slap twice'; }, x: p.x, y: p.y, z: p.z, yaw: S.a + Math.PI });
+  });
+}
+function mktAskStep(v, up) { var e = Math.pow(10, Math.floor(Math.log(Math.max(v, 1)) / Math.LN10 + 1e-9)), m = v / e, i; if (up) { for (i = 0; i < MK_ASK.length && MK_ASK[i] <= m * 1.001; i++) { } return Math.round(i < MK_ASK.length ? MK_ASK[i] * e : 10 * e); } for (i = MK_ASK.length - 1; i >= 0 && MK_ASK[i] >= m * 0.999; i--) { } return Math.max(100, Math.round(i >= 0 ? MK_ASK[i] * e : 0.8 * e)); }
+function mktOnBench(S, p) { var dx = p.x - S.bx, dz = p.z - S.bz, u = dx * Math.cos(S.a) - dz * Math.sin(S.a), v = dx * Math.sin(S.a) + dz * Math.cos(S.a); return Math.abs(u) < 1.12 && Math.abs(v) < 0.42 && p.y > MK_F + MK_TBL - 0.05 && p.y < MK_F + MK_TBL + 0.4; }
+function mktStallStep(dt, live, t, k) {
+  var top = MK_F + MK_TBL, mineI = IH_S.stall, S = mineI != null ? MK.stalls[mineI] : null, H = live ? MKS.head : camera.position;
+  if (live) MK.stalls.forEach(function (St, i) {                   /* renting: two slaps on the stall's card */
+    var p = mktStallCard(i); p.y += 0.05;
+    XRG.hands.forEach(function (h) {
+      var key = 'mkStall' + i, touch = h.tracked && h.coll && h.last.distanceTo(p) < 0.24; if (!touch) { h[key] = true; return; } if (!h[key]) return; h[key] = false;
+      if (IH_S.stall === i) { pgSay('mystall', 'This is your stall', 'Lay what you want to sell on the bench.'); return; }
+      if (IH_S.stall != null) { pgSay('onestall', 'You already rent a stall', 'One stall each.'); return; }
+      if (!(MKT.stallSlap.i === i && t - MKT.stallSlap.t < 4)) { MKT.stallSlap = { i: i, t: t }; toast('Rent this stall for 1,000 coins?', 3.5, 'Slap its card again. It\'s yours for good.'); pgBeep(700, 0.05, 0.14, 'triangle'); buzz(h, 0.4); return; }
+      if (IH_S.coins < IH.stallRent) { toast('Not enough coins', 2.6, 'A stall costs ' + ihFmt(IH.stallRent) + '. You have ' + ihFmt(IH_S.coins) + '.'); pgBeep(180, 0.15, 0.2, 'square', 120); return; }
+      IH_S.coins -= IH.stallRent; IH_S.stall = i; ihSave(); mkTagsRedraw(); MKT.stallSlap = {}; buzz(h, 0.8);
+      toast('The stall is yours', 3.5, 'Lay things on its bench. Trigger and A or X set a held thing\'s price.'); [0, 100, 200].forEach(function (d, j) { setTimeout(function () { pgBeep(660 + j * 220, 0.09, 0.15, 'triangle'); }, d); });
+    });
+  });
+  var sale = [], near = !!S && Math.hypot(H.x - S.bx, H.z - S.bz) < 3.6;
+  if (S) mkLoose().forEach(function (th) { if (sale.length < 6 && mktOnBench(S, mkAt(th, mkV1))) { if (th.ask == null) th.ask = shValue(th); if (th.life !== undefined) th.life = 25; sale.push(th); } });
+  MKT.sale = sale;
+  /* asking prices: a little label over each thing on your bench, and over what you hold near your stall */
+  MKT.pricing = false;
+  if (S && live && near) XRG.hands.forEach(function (h) {
+    var th = h.pgGun || h.pgItem || h.pgMag; if (!th || th.shop || th.trader || th.coins) return; MKT.pricing = true;
+    if (th.ask == null) th.ask = shValue(th);
+    var trig = button(h, 0) > 0.5, a = button(h, 4) > 0.5; if (trig && !h.mktPT) { th.ask = mktAskStep(th.ask, true); pgBeep(900, 0.03, 0.12, 'triangle'); buzz(h, 0.25); } if (a && !h.mktPA) { th.ask = mktAskStep(th.ask, false); pgBeep(600, 0.03, 0.12, 'triangle'); buzz(h, 0.25); } h.mktPT = trig; h.mktPA = a;
+    sale.push(th);
+    pgHint('mkAsk', 'Set its price', 'Trigger: higher. A or X: lower. Then lay it on your bench.');
+  });
+  for (var i = 0; i < Math.max(sale.length, MKT.labels.length); i++) {
+    var L = MKT.labels[i]; if (!L) { L = MKT.labels[i] = mktLabel(0.2, 0.056); EX.world.add(L.s); }
+    var th = sale[i]; L.s.visible = !!th && (near || !live); if (!th) continue;
+    mkAt(th, mkV1); L.s.position.set(mkV1.x, mkV1.y + 0.2, mkV1.z); mktLabelSet(L, ihFmt(th.ask), 'Ask');
+  }
+  mktCustStep(dt, live, t, S, near, sale.filter(function (th) { return !mkOnYou(th); }));
+}
+/* ---- practice customers: one comes by while you stand at your stall with something laid out ---- */
+function mktCustStep(dt, live, t, S, near, sale) {
+  var C = MKT.C || (MKT.C = { state: 'away', next: 0, u: 0 }), N = MKT.cust;
+  if (!N) { if (S && !MKT.custAsked) { MKT.custAsked = true; npcMake({ fur: 0x5a6672, fur2: 0x8f9ba8, dress: mktCustomer }, function (n) { MKT.cust = n; n.holder.visible = false; }); } return; }
+  if (!S || !live) { N.holder.visible = false; C.state = 'away'; return; }
+  var a = S.a, rx = Math.sin(a), rz = Math.cos(a), tx = Math.cos(a), tz = -Math.sin(a), stand = [S.bx - rx * 0.78, S.bz - rz * 0.78], from = [S.bx - rx * 3.4 + tx * 1.6, S.bz - rz * 3.4 + tz * 1.6];
+  function at(u, hop) { npcPlace(N, from[0] + (stand[0] - from[0]) * u, MK_F + Math.abs(Math.sin(u * Math.PI * 4)) * 0.1 * (hop ? 1 : 0), from[1] + (stand[1] - from[1]) * u, rx, rz); }
+  N.t += dt; N.L.on = N.R.on = false;
+  if (C.state === 'away') { N.holder.visible = false; if (!C.next) C.next = t + 6 + Math.random() * 5; if (near && sale.length && t >= C.next) { C.state = 'coming'; C.u = 0; N.holder.visible = true; } if (!near || !sale.length) C.next = 0; }
+  else if (C.state === 'coming') { C.u = Math.min(1, C.u + dt / 1.5); at(C.u, true); if (C.u >= 1) { C.state = 'looking'; C.at = t + 1.1; } }
+  else if (C.state === 'looking') { at(1, false); if (!sale.length || !near) { C.state = 'leaving'; } else if (t >= C.at) { C.pick = sale[Math.floor(Math.random() * sale.length)]; C.state = 'pointing'; C.at = t + 1.2; } }
+  else if (C.state === 'pointing') {
+    at(1, false); var th = C.pick; if (!th || sale.indexOf(th) < 0) { C.state = 'leaving'; }
+    else { N.R.on = true; mkAt(th, N.R.to); if (t >= C.at) {
+      var fair = shValue(th), nm = shName(th);
+      if (th.ask <= fair * 1.15) { var net = Math.round(th.ask * (1 - IH.tradeFee)); mkAt(th, mtV2); var p = mtV2.clone(); mktKill(th); IH_S.coins += net; ihSave(); mktCoinsToPouch(p, net); toast('Sold: ' + nm + ' for ' + ihFmt(th.ask), 3.2, '+' + ihFmt(net) + ' coins after the 5% fee.'); [0, 90, 180].forEach(function (d, j) { setTimeout(function () { pgBeep(880 + j * 220, 0.07, 0.14, 'triangle'); }, d); }); }
+      else { toast('Too pricey for him', 3, nm + ' at ' + ihFmt(th.ask) + '. He\'d pay about ' + ihFmt(mktAskStep(fair * 1.15, false)) + '.'); pgBeep(240, 0.12, 0.14, 'square', 180); }
+      C.state = 'leaving'; } }
+  }
+  if (C.state === 'leaving') { C.u = Math.max(0, C.u - dt / 1.3); at(C.u, true); N.holder.rotation.y += Math.PI; if (C.u <= 0) { C.state = 'away'; C.next = t + 7 + Math.random() * 6; N.holder.visible = false; } }
+  if (N.holder.visible) npcArms(N, dt);
+}
+
+/* ---- building and stepping ---- */
+function mkTradeBuild() { mktTables(); }
+function mkTradeStep(dt) {
+  if (!MKT.T) return;
+  var live = typeof XRG !== 'undefined' && XRG.on, t = live ? XRG.time : MK.t, k = typeof XRG !== 'undefined' ? XRG.k : 1.3;
+  if (live && !MKS.head) return;
+  mktBundleStep(dt, live, t, k); mktTradeStep(dt, live, t, k); mktStallStep(dt, live, t, k);
+}
+MK_SPOTS.arcade = { pos: V(-22.5, 1.0, 0.75), at: V(-24.35, 0.56, -1.35) };
+if (window.__manual || window.__xrtest) window.__mkt = { MKT: MKT, bundle: mktBundle, deal: mktDeal, free: mktFree, ask: mktAskStep, card: mktStallCard, hand: function (s) { return MKT.broker ? npcHand(MKT.broker, s, new THREE.Vector3()).toArray() : null; } };
 
 /* ================================================================== */
 /* You: the Idol Hands ape. CartoonsFR's "Gorilla Tag type Chimp      */

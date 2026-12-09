@@ -1,6 +1,6 @@
 // node shop_vr.js <out dir> <part: sell | buy | views>  — the bazaar's shop in an emulated Quest 2: open the practice crate, sell on the scale, buy at a bell, level gates, unpaid goods, selling back
 const path = require('path'), fs = require('fs'); const { chromium } = require('playwright');
-const [,, outDir, PART] = process.argv, NM = '/home/claude/silverback/node_modules';
+const [,, outDir, PART] = process.argv, SITE = process.env.SITE || 'market', NM = '/home/claude/silverback/node_modules';
 const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.min.js', 'utf8');
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
@@ -11,10 +11,9 @@ const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.m
   await page.addInitScript({ content: IWER + '\n;(function(){ window.__xrtest = true; var d = new IWER.XRDevice(IWER.metaQuest2); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__dev = d; })();' });
   await page.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(NM + '/three/build/three.min.js') }));
   await page.route('**/fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: '' })); await page.route('**/fonts.gstatic.com/**', r => r.abort());
-  await page.route('https://sb.local/market/**', r => r.fulfill({ contentType: 'text/html', body: fs.readFileSync('/home/claude/ext/out_market/index.html') }));
-  await page.route('https://sb.local/camp/**', r => r.fulfill({ contentType: 'text/html', body: '<html><body>camp stub</body></html>' }));
+  for (const w of ['market', 'camp', 'map2']) await page.route('https://sb.local/' + w + '/**', r => r.fulfill({ contentType: 'text/html', body: w === SITE ? fs.readFileSync('/home/claude/ext/out_' + w + '/index.html') : '<html><body>' + w + ' stub</body></html>' }));
   await page.route('https://sb.local/models/ape.glb', r => r.fulfill({ contentType: 'model/gltf-binary', body: fs.readFileSync('/home/claude/silverback-/models/ape.glb') }));
-  await page.goto('https://sb.local/market/index.html');
+  await page.goto('https://sb.local/' + SITE + '/index.html' + (process.env.QUERY || ''));
   await page.waitForSelector('.xr:not([hidden])', { timeout: 150000 });
   await page.waitForFunction(() => window.__ext && window.__ape && (window.__ape.ready || window.__ape.failed), null, { timeout: 90000 });
   await page.click('.xr');
@@ -32,10 +31,10 @@ const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.m
   const hand = (i) => page.evaluate((i) => window.__xrg.hands[i].cur.toArray().map(v => +v.toFixed(2)), i);
   const S = () => page.evaluate(() => { const M = window.__ext.mks, I = window.__ext.ih(); return { coins: I.coins, stash: I.stash.map(s => s.k).join(' '), pan: Math.round(M.value), inPan: M.inPan.length, tilt: +M.tilt.toFixed(3), needle: Math.round(M.dial.deg), flying: Math.round(M.flying), coinsInAir: M.coins.length, away: M.shop.filter(e => e.away).map(e => e.key).join(' ') }; });
   const calls = () => page.evaluate(() => window.__ext.renderer.info.render.calls);
-  const F = 3.0, EYE = 0.5;
+  const F = SITE === 'camp' ? 4.0 : 3.0, EYE = 0.5;
   if (PART !== 'views') await page.evaluate(() => { const W = window.__ext.EX.world; W.children.forEach(o => { const k = o.userData && o.userData.key; if (k === 'cFol' || k === 'cForest' || (o.material && o.material.type === 'ShaderMaterial' && !k)) o.visible = false; }); });
   console.log('spawn head', JSON.stringify(await head()), 'calls', await calls());
-  await page.waitForFunction(() => window.__cr.ready && window.__ext.mks.shop.every(e => e.th), null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__cr.ready && window.__ext.mks.shop.filter(e => e.shelf == null || e.shelf === window.__ext.mks.shelf).every(e => e.th), null, { timeout: 120000 });
   await frames(80);
   console.log('at the gate: stock in', await page.evaluate(() => window.__ext.mks.shop.length), 'draw calls', await calls(), JSON.stringify(await S()));
   if (PART === 'views') { await put(0, -1.8 + EYE, 6); await page.evaluate(() => { window.__xrg.yaw = 0; }); await frames(30); console.log('courtyard, facing the temple: draw calls', await calls()); }
@@ -163,6 +162,92 @@ const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.m
     console.log('opened, the gold idol taken:', JSON.stringify(await where()));
     await put(4.2, F + EYE, -26.4); await frames(140);
     console.log('after walking to the far bench:', JSON.stringify(await where()));
+  }
+  if (PART === 'camp') {      /* the camp: storage tray, the porch scale, the shelf card, buying, keeping, carrying over */
+    const CS = () => page.evaluate(() => { const C = window.__ct, M = window.__ext.mks, I = window.__ext.ih(); return { coins: I.coins, stash: I.stash.map(s => s.k).join(' '), tray: C.slots.filter(S => S.th).map(S => (S.th.def ? S.th.def.id : S.th.item ? (S.th.tier || S.th.kind) : 'mag')).join(' '), count: C.count, shelf: M.shelf, pan: Math.round(M.value), away: M.shop.filter(e => e.away).map(e => e.key).join(' '), chest: window.__pg.chest ? window.__pg.chest.def.id : '-', hip: window.__pg.hip ? window.__pg.hip.def.id : '-' }; });
+    const thingAt = (sel) => page.evaluate((sel) => { const C = window.__ct; const S = C.slots.filter(S => S.th && (sel === 'gun' ? !!S.th.def : S.th.item && S.th.tier === sel))[0]; if (!S) return null; const t = S.th, v = t.def ? t.obj.position.clone() : t.com.clone().applyQuaternion(t.obj.quaternion).add(t.obj.position); return v.toArray(); }, sel);
+    const take = async (at, side) => { const hq = await head(); await place(side, [hq[0], hq[1] + 0.35, hq[2]]); await frames(4); await place(side, [at[0], at[1] + 0.3, at[2]]); await frames(5); const m = await reachTo(side, [at[0], at[1] + 0.07, at[2]]); await btn(side, 'squeeze', 1); await frames(8); await place(side, [at[0], at[1] + 0.4, at[2]]); await frames(6); return m; };
+    console.log('arrived:', JSON.stringify(await head()), JSON.stringify(await CS()));
+    await page.evaluate(() => { const I = window.__ext.ih(); I.stash.push({ id: 't1', k: 'gun:ak47' }, { id: 't2', k: 'idol:gold' }, { id: 't3', k: 'mag:ak47' }, { id: 't4', k: 'armor:2' }); });
+    await put(-3.2, F + EYE, -5.9); await page.evaluate(() => { window.__xrg.yaw = 0; }); await frames(20);
+    await page.waitForFunction(() => window.__ct.slots.filter(S => S.th).length >= 4, null, { timeout: 120000 }); await frames(20);
+    console.log('storage laid out:', JSON.stringify(await CS())); await page.screenshot({ path: path.join(outDir, 'camp_storage.png') });
+    let at = await thingAt('gold'); console.log('gold idol: missed by', (await take(at, 'right')).toFixed(3), 'holds', await page.evaluate(() => { const i = window.__xrg.hands[1].pgItem; return i ? i.tier + ' owned ' + i.owned : 'nothing'; }));
+    const pan = await page.evaluate(() => window.__ext.mks.pans[0]);
+    await put(pan.x + 0.05, F + EYE, pan.z + 0.95); await frames(10); await place('right', [pan.x, pan.y + 0.3, pan.z]); await frames(10); await btn('right', 'squeeze', 0); await frames(70); await rest();
+    console.log('on the porch scale:', JSON.stringify(await CS())); await page.screenshot({ path: path.join(outDir, 'camp_scale.png') });
+    const lev = await page.evaluate(() => { const L = window.__ext.mks.lever, p = new THREE.Vector3(), k = new THREE.Vector3(); L.g.getWorldPosition(p); L.knob.getWorldPosition(k); return { p: p.toArray(), k: k.toArray() }; });
+    await put(lev.p[0] + 0.05, F + EYE, lev.p[2] + 0.75); await frames(10); await reachTo('right', lev.k); await btn('right', 'squeeze', 1); await frames(6);
+    for (const a of [0.3, 0.6, 0.9, 1.15, 1.3]) { await place('right', [lev.p[0], lev.p[1] + 0.42 * Math.cos(a), lev.p[2] + 0.42 * Math.sin(a)]); await frames(5); }
+    await btn('right', 'squeeze', 0); await rest(); await frames(140); console.log('lever pulled:', JSON.stringify(await CS()));
+    /* the shelf card, then a G17 off the pistols shelf, paid at the bell */
+    const card = await page.evaluate(() => window.__ct.shelfCard.toArray());
+    await put(card[0], F + EYE, card[2] + 0.8); await frames(10);
+    const slapAt = async (p, side) => { const hq = await head(); await place(side, [hq[0], hq[1] + 0.35, hq[2]]); await frames(5); await place(side, [p[0], p[1] + 0.4, p[2]]); await frames(6); await place(side, [p[0], p[1] - 0.04, p[2]]); await frames(8); await place(side, [p[0], p[1] + 0.45, p[2]]); await frames(8); };
+    await slapAt(card, 'left'); await frames(60); console.log('slapped the shelf card:', JSON.stringify(await CS()), 'on the bench:', await page.evaluate(() => window.__ext.mks.shop.filter(e => e.shelf === window.__ext.mks.shelf && e.th).map(e => e.key).join(' ')));
+    await page.screenshot({ path: path.join(outDir, 'camp_shelf2.png') });
+    await page.evaluate(() => { window.__ext.mks.shelf = 0; }); await frames(30);
+    const g17 = await page.evaluate(() => { const e = window.__ext.mks.shop.filter(e => e.key === 'gun:g17')[0]; return e.th.obj.position.toArray(); });
+    await put(g17[0], F + EYE, g17[2] + 0.75); await frames(10); console.log('G17: missed by', (await take(g17, 'right')).toFixed(3), 'holds', await page.evaluate(() => { const g = window.__xrg.hands[1].pgGun; return g ? g.def.id + ' shop ' + g.shop : 'nothing'; }));
+    const bell = await page.evaluate(() => window.__ext.mks.bells[0].p.toArray());
+    await put(bell[0], F + EYE, bell[2] + 0.85); await frames(10); await slapAt([bell[0], bell[1] + 0.06, bell[2]], 'left'); await frames(30); await rest();
+    console.log('rang the bell:', JSON.stringify(await CS()), 'gun owned', await page.evaluate(() => { const g = window.__xrg.hands[1].pgGun; return g ? !!g.owned + ' ammo ' + g.ammo : 'not held'; }));
+    /* keep it: lay it on the storage tray */
+    await put(-3.2, F + EYE, -5.9); await frames(10); await place('right', [-3.4, F + 0.34 + 0.3, -7.25]); await frames(10); await btn('right', 'squeeze', 0); await frames(120); await rest(); await frames(40);
+    console.log('laid on the tray:', JSON.stringify(await CS()));
+    /* carry: take the AK, walk off (the save notes it), arrive again */
+    at = await thingAt('gun'); const which = await page.evaluate(() => window.__ct.slots.filter(S => S.th && S.th.def)[0].th.def.id);
+    console.log('taking the', which, ': missed by', (await take(at, 'right')).toFixed(3));
+    await page.evaluate(() => window.__ext.leave()); console.log('walked off: the save carries', await page.evaluate(() => JSON.stringify(window.__ext.ih().carry)));
+    await page.evaluate(() => { const M = window.__ext.mks, h = window.__xrg.hands[1], g = h.pgGun; h.pgGun = null; g.hand = null; g.state = 'rest'; delete M.out[g.owned]; const i = window.__pg.guns.indexOf(g); window.__pg.guns.splice(i, 1); g.obj.parent.remove(g.obj); M.arrived = false; });
+    await btn('right', 'squeeze', 0); await rest(); await frames(120);
+    console.log('arrived again:', JSON.stringify(await CS()), 'carry now', await page.evaluate(() => JSON.stringify(window.__ext.ih().carry)));
+    for (const v of [['at the porch scale', -0.5, -10.4, 0], ['at the shop bench', 3.6, -10.5, 0], ['at storage', -3.2, -5.6, 0], ['spawn, facing the board', -0.3, -4.8, Math.PI]]) { await put(v[1], F + EYE, v[2]); await page.evaluate((y) => { window.__xrg.yaw = y; }, v[3]); await frames(25); console.log(v[0].padEnd(24), 'draw calls', await calls()); await page.screenshot({ path: path.join(outDir, 'camp_' + v[0].replace(/[ ,]/g, '_') + '.png') }); }
+  }
+  if (PART === 'trade') {      /* a coin bundle out of the pouch, onto the trade table, a handshake with the practice trader */
+    const T = await page.evaluate(() => { const T = window.__mkt.MKT.T; return { x: T.x, z: T.z, top: T.top }; });
+    await page.evaluate(() => { window.__ext.ih().coins = 200000; });
+    await put(T.x, 0.12 + EYE, T.z + 0.78); await page.evaluate(() => { window.__xrg.yaw = 0; }); await frames(40);
+    await page.waitForFunction(() => window.__mkt.MKT.broker && window.__mkt.MKT.T.state === 'offer', null, { timeout: 120000 });
+    const TS = () => page.evaluate(() => { const M = window.__mkt.MKT, T = M.T, I = window.__ext.ih(); return { state: T.state, his: T.his.length, mine: (T.mine || []).length, slate: T.text, shake: +T.shake.toFixed(2), coins: I.coins, stash: I.stash.map(s => s.k).join(' '), bundles: M.bundles.map(b => b.coins).join(','), deal: M.deal }; });
+    console.log('at the table:', JSON.stringify(await TS()), 'head', JSON.stringify(await head()));
+    await page.screenshot({ path: path.join(outDir, 'trade_offer.png') });
+    const pouch = await page.evaluate(() => window.__ext.mks.pouch.g.position.toArray());
+    const hq = await head(); await place('right', [hq[0] + 0.25, hq[1] - 0.1, hq[2] - 0.25]); await frames(4);
+    console.log('hand off the pouch by', (await reachTo('right', [pouch[0], pouch[1] + 0.03, pouch[2]])).toFixed(3)); await btn('right', 'squeeze', 1); await frames(8);
+    console.log('pulled out:', await page.evaluate(() => { const i = window.__xrg.hands[1].pgItem; return i ? 'a bundle of ' + i.coins : 'nothing'; }));
+    await place('right', [hq[0] + 0.25, hq[1], hq[2] - 0.3]); await frames(4);
+    for (let i = 0; i < 6; i++) { await btn('right', 'trigger', 1); await frames(3); await btn('right', 'trigger', 0); await frames(3); }
+    console.log('six trigger pulls:', await page.evaluate(() => window.__xrg.hands[1].pgItem.coins)); await btn('right', 'a-button', 1); await frames(3); await btn('right', 'a-button', 0); await frames(3);
+    console.log('one A press:', await page.evaluate(() => window.__xrg.hands[1].pgItem.coins)); await btn('right', 'trigger', 1); await frames(3); await btn('right', 'trigger', 0); await frames(3);
+    await place('right', [T.x + 0.45, T.top + 0.3, T.z + 0.27]); await frames(10); await btn('right', 'squeeze', 0); await frames(60); await rest(); await frames(10);
+    console.log('bundle on my side:', JSON.stringify(await TS()));
+    await page.screenshot({ path: path.join(outDir, 'trade_ready.png') });
+    for (let i = 0; i < 14; i++) { const hp = await page.evaluate(() => window.__mkt.hand('R')); await place('left', [hp[0], hp[1], hp[2] + 0.03]); await frames(12); const s = await TS(); if (i % 3 === 0 || s.state !== 'ready') console.log('  shaking:', JSON.stringify(s)); if (s.state !== 'ready') break; }
+    await rest(); await frames(40);
+    console.log('after the shake:', JSON.stringify(await TS()), 'idol in the world:', await page.evaluate(() => window.__cr.items.filter(i => i.kind === 'idol' && i.tier === 'jade' && i.owned).length));
+    await page.screenshot({ path: path.join(outDir, 'trade_done.png') });
+    await page.waitForFunction(() => window.__mkt.MKT.T.state === 'offer' || window.__mkt.MKT.T.state === 'ready', null, { timeout: 240000 }); await frames(20);
+    console.log('his next offer:', JSON.stringify(await TS()), await page.evaluate(() => window.__mkt.MKT.T.his.map(t => t.def ? t.def.id : t.kind).join(' ')));
+  }
+  if (PART === 'stall') {      /* rent a stall with two slaps, lay things out, a practice customer buys one and turns one down */
+    await page.evaluate(() => { window.__ext.ih().coins = 5000; });
+    const SI = await page.evaluate(() => { const S = window.__ext.mk.stalls[0], c = window.__mkt.card(0); return { a: S.a, bx: S.bx, bz: S.bz, card: c.toArray() }; }), F0 = -1.8;
+    const rx = Math.sin(SI.a), rz = Math.cos(SI.a);
+    await put(SI.card[0] - rx * 0.7, F0 + EYE, SI.card[2] - rz * 0.7); await page.evaluate((a) => { window.__xrg.yaw = a + Math.PI; }, SI.a); await frames(30);
+    const slap = async () => { const hq = await head(); await place('right', [hq[0], hq[1] + 0.35, hq[2]]); await frames(5); await place('right', [SI.card[0], SI.card[1] + 0.4, SI.card[2]]); await frames(6); await place('right', [SI.card[0], SI.card[1] + 0.0, SI.card[2]]); await frames(8); await place('right', [SI.card[0], SI.card[1] + 0.45, SI.card[2]]); await frames(8); };
+    const SS = () => page.evaluate(() => { const M = window.__mkt.MKT, I = window.__ext.ih(); return { stall: I.stall, coins: I.coins, sale: (M.sale || []).map(t => (t.def ? t.def.id : t.tier || t.kind) + '@' + t.ask).join(' '), cust: M.C ? M.C.state : '-', flying: Math.round(window.__ext.mks.flying) }; });
+    await slap(); console.log('first slap:', JSON.stringify(await SS())); await slap(); console.log('second slap:', JSON.stringify(await SS())); await rest();
+    await page.screenshot({ path: path.join(outDir, 'stall_rented.png') });
+    await page.evaluate(([bx, bz, a]) => { const top = -1.8 + 0.34, tx = Math.cos(a), tz = -Math.sin(a); window.__ext.make('idol:stone', bx - tx * 0.5, top + 0.02, bz - tz * 0.5, t => { t.state = 'free'; }); window.__ext.make('medkit', bx + tx * 0.3, top + 0.05, bz + tz * 0.3, t => { t.state = 'free'; t.ask = 9000; }); }, [SI.bx, SI.bz, SI.a]);
+    await put(SI.bx + rx * 0.9, F0 + EYE, SI.bz + rz * 0.9); await page.evaluate((a) => { window.__xrg.yaw = a; }, SI.a); await frames(60);
+    console.log('laid out (the medkit priced at 9,000 on purpose):', JSON.stringify(await SS()));
+    for (let round = 0; round < 2; round++) {
+      await page.evaluate(() => { window.__mkt.MKT.C.next = 0.01; });
+      for (let i = 0; i < 30; i++) { await frames(25); const s = await SS(); if (i === 6) await page.screenshot({ path: path.join(outDir, 'stall_customer' + round + '.png') }); if (s.cust === 'away' && i > 3) break; }
+      await frames(60); console.log('after customer ' + (round + 1) + ':', JSON.stringify(await SS()));
+    }
+    console.log('ask steps: 10,000 up ->', await page.evaluate(() => window.__mkt.ask(10000, true)), ', down ->', await page.evaluate(() => window.__mkt.ask(10000, false)), ', 1,500 up ->', await page.evaluate(() => window.__mkt.ask(1500, true)));
   }
   if (PART === 'bag') {
     await page.evaluate(() => { window.__ext.ih().coins = 30000; });

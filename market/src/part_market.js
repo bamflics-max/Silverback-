@@ -26,22 +26,6 @@ var MK_L = CAMP_L;
 function mkAllMats() { return campAllMats(); }      /* (the camp's materials now include the bazaar's) */
 function mkZone(fn) { LK = null; useLights(MK_L); fn(); fillLights(); finalize(EX.world, mkAllMats); }
 
-/* a ring-shaped band from (r0, y0) to (r1, y1) round (cx, cz), seg pieces from angle a0 to a1 (0 is +z, turning toward +x);
-   face: 'up', 'down', 'out' (away from the middle) or 'in'; skip(x, z) leaves a piece out */
-function mkBand(key, cx, cz, r0, y0, r1, y1, seg, face, a0, a1, skip) {
-  a0 = a0 || 0; a1 = a1 === undefined ? Math.PI * 2 : a1;
-  for (var i = 0; i < seg; i++) {
-    var t0 = a0 + (a1 - a0) * i / seg, t1 = a0 + (a1 - a0) * (i + 1) / seg, tm = (t0 + t1) / 2, rm = (r0 + r1) / 2;
-    var P = [V(cx + Math.sin(t0) * r0, y0, cz + Math.cos(t0) * r0), V(cx + Math.sin(t1) * r0, y0, cz + Math.cos(t1) * r0), V(cx + Math.sin(t1) * r1, y1, cz + Math.cos(t1) * r1), V(cx + Math.sin(t0) * r1, y1, cz + Math.cos(t0) * r1)];
-    var mx = cx + Math.sin(tm) * rm, mz = cz + Math.cos(tm) * rm;
-    if (skip && skip(mx, mz)) continue;
-    var dir = face === 'up' ? V(0, 1, 0) : face === 'down' ? V(0, -1, 0) : V(Math.sin(tm), 0, Math.cos(tm)).multiplyScalar(face === 'out' ? 1 : -1);
-    var away = V(mx, (y0 + y1) / 2, mz).addScaledVector(dir, -0.5), uv;
-    if (face === 'up' || face === 'down') uv = P.map(function (p) { return [p.x, p.z]; });
-    else { var R = Math.max(r0, r1), L0 = t0 * R, L1 = t1 * R; uv = [[L0, y0], [L1, y0], [L1, y1], [L0, y1]]; }
-    faceUV(key, P, uv, away);
-  }
-}
 function mkStairs(x) { return Math.abs(x) < 5.3; }
 function mkUnderTemple(x, z) { return (Math.abs(x) < 5.3 && z < -13.6) || (Math.abs(x) < 9.2 && z < -21.8); }
 
@@ -126,26 +110,6 @@ function mkWater() {                                             /* the pool, th
   MK.water = [pool, bowl, fall];
 }
 /* ---- the great scale: a tall brass balance on the platform. You'll put loot in the near pan; the beam tips and the coins drop ---- */
-function mkScale() {
-  var x = 0, y = MK_TOP, z = -24.9;
-  cyl('mkBlock', V(x, y, z), 0.9, 0.45, 12); mkBand('mkBlock', x, z, 0.6, y + 0.45, 0.9, y + 0.45, 12, 'up');
-  var brass = new THREE.MeshStandardMaterial({ color: 0xc89a3c, metalness: 0.75, roughness: 0.32, emissive: 0x3a2408 }), g = new THREE.Group(); g.position.set(x, y + 0.45, z); EX.world.add(g);
-  var post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.6, 10), brass); post.position.y = 1.3; g.add(post);
-  var knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), brass); knob.position.y = 2.66; g.add(knob);
-  var beam = new THREE.Group(); beam.position.y = 2.55; g.add(beam);
-  var bar = new THREE.Mesh(new THREE.BoxGeometry(MK_ARM * 2 + 0.2, 0.1, 0.1), brass); beam.add(bar);
-  var panY = MK_PAN - 0.05 - 0.45 - 2.55, down = V(0, -1, 0);                                                  /* the pans hang low: their rims at an ape's chest */
-  var pans = [-1, 1].map(function (s) {
-    var hang = new THREE.Group(); hang.position.x = s * MK_ARM; beam.add(hang);
-    for (var c = 0; c < 3; c++) {
-      var a = c / 3 * Math.PI * 2 + 0.5, end = V(Math.sin(a) * 0.72, panY + 0.05, Math.cos(a) * 0.72), ch = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, end.length(), 4), brass);
-      ch.position.copy(end).multiplyScalar(0.5); ch.quaternion.setFromUnitVectors(down, end.clone().normalize()); hang.add(ch);
-    }
-    var pan = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.62, 0.1, 24), brass); pan.position.y = panY; hang.add(pan);
-    return hang;
-  });
-  MK.scale = { g: g, beam: beam, pans: pans, tilt: 0, panY: panY };
-}
 /* ---- the arcade along the west side: three arches, a stone roof behind them, six trade tables in the shade ---- */
 function mkArcade() {
   [-5, 0, 5].forEach(function (z) { xprop('mkArch', -21.3, 0.12, z, Math.PI / 2, 1); });
@@ -153,12 +117,12 @@ function mkArcade() {
   box('mkBlock', V(-24.3, 4.95, 0), 6.6, 0.5, 15.6, 0);
   box('mkBlock', V(-27.4, 2.55, 0), 0.6, 5.0, 15.6, 0);
   [-1, 1].forEach(function (s) { box('mkBlock', V(-24.3, 2.55, s * 7.55), 6.0, 5.0, 0.5, 0); });
-  [-6.0, -3.6, -1.2, 1.2, 3.6, 6.0].forEach(function (z) { mkTable(-24.3, 0.12, z); MK.tables.push(V(-24.3, 0.12 + 0.76, z)); });
+  [-6.0, -3.6, -1.2, 1.2, 3.6, 6.0].forEach(function (z) { mkTable(-24.3, 0.12, z); MK.tables.push(V(-24.3, 0.12 + MK_TBL, z)); });
   [-1, 1].forEach(function (s) { mkWallTorch(-27.0, 2.7, s * 3.6); });
 }
 function mkTable(x, y, z) {                                      /* a trade table: two traders face each other across it, along x */
-  box('mkTable', V(x, y + 0.72, z), 1.9, 0.08, 1.0, 0);
-  [[-0.82, -0.4], [0.82, -0.4], [-0.82, 0.4], [0.82, 0.4]].forEach(function (p) { box('cBeam', V(x + p[0], y + 0.34, z + p[1]), 0.09, 0.68, 0.09, 0); });
+  box('mkTable', V(x, y + MK_TBL - 0.03, z), 1.9, 0.06, 1.0, 0);                                    /* at an ape's chest, like everything you handle here */
+  [[-0.82, -0.4], [0.82, -0.4], [-0.82, 0.4], [0.82, 0.4]].forEach(function (p) { box('cBeam', V(x + p[0], y + (MK_TBL - 0.06) / 2, z + p[1]), 0.09, MK_TBL - 0.06, 0.09, 0); });
 }
 function mkWallTorch(x, y, z) {
   box('cIron', V(x + 0.16, y, z), 0.32, 0.06, 0.06, 0); box('cIron', V(x + 0.32, y + 0.1, z), 0.16, 0.14, 0.16, 0); box('mkFire', V(x + 0.32, y + 0.28, z), 0.12, 0.2, 0.12, 0.3);
@@ -168,7 +132,9 @@ function mkWallTorch(x, y, z) {
 function mkStalls() {
   for (var i = 0; i < 8; i++) {
     var a = (i + 0.5) / 8 * Math.PI * 2, x = Math.sin(a) * 10.2, z = Math.cos(a) * 10.2;
-    xprop('mkStall', x, MK_F, z, a + Math.PI / 2, 1);      /* its long counter side toward the fountain (the model's counters run along its x) */ MK.stalls.push({ x: x, z: z, a: a });
+    xprop('mkStall', x, MK_F, z, a + Math.PI / 2, 1);      /* its long counter side toward the fountain (the model's counters run along its x) */ var bx = Math.sin(a) * 8.9, bz = Math.cos(a) * 8.9;                                                     /* a low bench in front of it, toward the fountain: what the stall's keeper lays out to sell */
+    box('mkTable', V(bx, MK_F + MK_TBL - 0.03, bz), 2.2, 0.06, 0.8, a); [-0.85, 0.85].forEach(function (u) { box('mkBlock', V(bx + Math.cos(a) * u, MK_F + (MK_TBL - 0.06) / 2, bz - Math.sin(a) * u), 0.3, MK_TBL - 0.06, 0.6, a); });
+    MK.stalls.push({ x: x, z: z, a: a, bx: bx, bz: bz });
   }
 }
 /* ---- the east side: a colonnade that fell long ago, two wall chunks, a market cart ---- */
@@ -281,7 +247,7 @@ function mkStep(dt) {
   if (typeof XRG === 'undefined' || !XRG.on) return;
   if (XRG.cam && XRG.cam.far < 420) { XRG.cam.far = 420; XRG.cam.updateProjectionMatrix(); }
   toWorld(XRG.headLocal, MKV);
-  if (!MK.leaving && MKV.z > 57 && Math.abs(MKV.x - mkTrailX(57)) < 7) { MK.leaving = true; toast('Back to camp', 2, 'Following the trail home.'); setTimeout(function () { location.href = '../camp/?from=market'; }, 700); }
+  if (!MK.leaving && MKV.z > 57 && Math.abs(MKV.x - mkTrailX(57)) < 7) { MK.leaving = true; toast('Back to camp', 2, 'Following the trail home.'); if (typeof shLeave === 'function') shLeave(); setTimeout(function () { location.href = '../camp/?from=market'; }, 700); }
 }
 /* (the gun code's pgStep runs every frame; the shop part, loaded after this one, adds mkStep to it) */
 if (typeof XRG !== 'undefined') {
@@ -306,7 +272,7 @@ var SCENE = {
   spots: MK_SPOTS,
   build: function (world, step) {
     step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); mkTextures(); plateTextures(); });
-    step('the bazaar', function () { mkBuild(world); mkShopBuild(world); });
+    step('the bazaar', function () { mkBuild(world); mkShopBuild(world); mkTradeBuild(); });
     this.flicker = []; useLights(ARENA_LIGHTS);
     return [];
   },

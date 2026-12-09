@@ -660,7 +660,7 @@ function campStep(dt) {
   }
   CAMP.zips.forEach(function (z) { if (z.s > 0 && CAMP.ride === null && !CAMP.leaveAt && t - z.idleAt > 2.5) { z.s = 0; c3ZipBar(z); } });
   toWorld(XRG.headLocal, ZIPC); var te = CAMP_TRAIL[CAMP_TRAIL.length - 1];
-  if (!CAMP.toBazaar && Math.hypot(ZIPC.x - te[0], ZIPC.z - te[1]) < 3.5 && ZIPC.y < 3) { CAMP.toBazaar = true; toast('To the temple bazaar', 2, 'Following the trail.'); setTimeout(function () { location.href = '../market/'; }, 700); }      /* an empty trolley goes back to the balcony */
+  if (!CAMP.toBazaar && Math.hypot(ZIPC.x - te[0], ZIPC.z - te[1]) < 3.5 && ZIPC.y < 3) { CAMP.toBazaar = true; toast('To the temple bazaar', 2, 'Following the trail.'); setTimeout(function () { if (typeof shLeave === 'function') shLeave(); location.href = '../market/'; }, 700); }      /* an empty trolley goes back to the balcony */
   if (CAMP.leaveAt) {
     var D = CAMP.dest; toWorld(XRG.headLocal, ZIPC);
     if (ZIPC.y < D.DT - 0.9 || Math.hypot(ZIPC.x - D.tree.x, ZIPC.z - D.tree.z) > 3.6) { CAMP.leaveAt = 0; D.idleAt = t; toast('Trip cancelled', 2.5, 'Ride the zipline again to go.'); return; }
@@ -670,8 +670,7 @@ function campStep(dt) {
   }
 }
 CAMP.ride = null;
-function pgStep(dt) { campStep(dt); }                           /* no guns at camp yet: the ape's step calls this every frame, so the ziplines listen here */
-function propsStep(dt) { pgStep(dt); }
+/* (the gun code's pgStep runs every frame; the shop part adds campStep to it, as mkStep) */
 
 var CAMP_SPOTS = {
   outside: { pos: V(12, 6.5, -27), at: V(0, 7.5, -4) },
@@ -692,12 +691,12 @@ var SCENE = {
   what: 'camp look test', sub: 'A treehouse in the forest', first: 'outside', sky: 0x9cc4e8,
   spots: CAMP_SPOTS,
   build: function (world, step) {
-    step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); if (typeof mkTextures === 'function') mkTextures(); });
-    step('the camp', function () { campBuild(world); });
+    step('texture pack', function () { extTextures(); campTextures(); campSignTextures(); if (typeof mkTextures === 'function') mkTextures(); plateTextures(); });
+    step('the camp', function () { campBuild(world); mkShopBuild(world); });
     this.flicker = []; useLights(ARENA_LIGHTS);
     return [];
   },
-  frame: function (dt) { EX.t += dt || 0.016; if (camera.far !== 500) { camera.far = 500; camera.updateProjectionMatrix(); }
+  frame: function (dt) { EX.t += dt || 0.016; if (camera.far !== 500) { camera.far = 500; camera.updateProjectionMatrix(); } if (!(typeof XRG !== 'undefined' && XRG.on)) pgStep(dt || 0.016);
     var f = CAMP.fire; if (f && f.base) { var t = EX.t; f.colour.copy(f.base).multiplyScalar(0.82 + 0.12 * Math.sin(t * 9.1) + 0.08 * Math.sin(t * 23.7 + 1.3)); } }
 };
 if (window.__manual || window.__xrtest) window.__ext = { EX: EX, renderer: renderer, scene: scene, camp: CAMP };

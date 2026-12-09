@@ -12,6 +12,7 @@
 var KD = { on: false, sk: null, trail: new THREE.Vector3(), px: 0, pz: 0, c1: new THREE.Vector3(), c2: new THREE.Vector3() };
 var KD_A = -0.55, KD_L = 1.43, KD_NK = 12, KD_NJ = 36;                 /* where the robe starts to hang, how far it falls, its rings and their points */
 var KD_RIGID = [[0.24, 0.32, 0.38], [0.05, 0.40, 0.50], [-0.22, 0.40, 0.48], [KD_A, 0.44, 0.50]];      /* y, depth radius, width radius: the robe round his chest, tucked in under the stone plate */
+var KD_EYE = [0.43, 0.69, 0.085];                                             /* where his eyes are: forward, up, and out to each side (metres on his body) */
 var KD_HOOD = [                                                          /* y, depth radius, width radius, centre forward, half-width of the face opening (degrees) */
   [1.12, 0.03, 0.03, -0.20, 0], [1.07, 0.20, 0.22, -0.10, 0], [0.99, 0.37, 0.40, -0.03, 0], [0.89, 0.47, 0.48, 0.02, 36],
   [0.73, 0.51, 0.52, 0.03, 55], [0.53, 0.50, 0.53, 0.02, 60], [0.37, 0.49, 0.55, 0.0, 63], [0.22, 0.53, 0.63, -0.01, 69],
@@ -102,6 +103,14 @@ function kpDress() {
   sk.attributes.position.setUsage(THREE.DynamicDrawUsage); KD.sk = new THREE.Mesh(sk, mRobe); KD.sk.frustumCulled = false; g.add(KD.sk);
   /* the hood and cowl, with a gold rim round the opening */
   var hood = new THREE.Mesh(kdRingGeo(KD_HOOD, 30, 0, 1, 0), mHood); g.add(hood);
+  /* his eyes: two red coals under the hood, lit only once he's awake (Dec 8) */
+  var eyeM = new THREE.MeshBasicMaterial({ color: 0xff2a14 }), glowT = kdCanvas(64, 64, function (c, w, h) { var gr = c.createRadialGradient(32, 32, 1, 32, 32, 31); gr.addColorStop(0, 'rgba(255,130,90,1)'); gr.addColorStop(0.3, 'rgba(255,40,20,0.5)'); gr.addColorStop(1, 'rgba(255,20,10,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  KD.eyes = new THREE.Group(); KD.eyes.visible = false; g.add(KD.eyes);
+  [-1, 1].forEach(function (sd) {
+    var e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), eyeM); e.position.set(KD_EYE[0], KD_EYE[1], sd * KD_EYE[2]); KD.eyes.add(e);
+    var gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); gl.scale.set(0.36, 0.36, 1); gl.position.copy(e.position); gl.position.x += 0.04; KD.eyes.add(gl);
+  });
+  H.updateMatrixWorld(true); KP.B.Head_Bone_03.attach(KD.eyes);                                        /* they ride on his head, wherever it turns */
   var hp = hood.geometry.attributes.position, NJh = 30, edge = [], r;
   for (r = KD_HOOD.length - 1; r >= 3; r--) edge.push(new THREE.Vector3().fromBufferAttribute(hp, r * (NJh + 1)));
   edge.push(new THREE.Vector3().fromBufferAttribute(hp, 2 * (NJh + 1)));
@@ -133,6 +142,7 @@ function kdFloor(x, z) {
 var kdM = new THREE.Matrix4(), kdI = new THREE.Matrix4(), kdP = new THREE.Vector3(), kdQ = new THREE.Vector3(), kdC = new THREE.Vector3(), kdF = new THREE.Vector3(), kdS = new THREE.Vector3();
 function kdStep(dt) {
   if (!KD.on || !KD.sk) return;
+  if (KD.eyes) KD.eyes.visible = KP.state !== 'sleep' && KP.state !== 'load' && KP.state !== 'dead';
   /* how fast he's going: the hem trails behind him */
   var vx = (KP.x - KD.px) / Math.max(dt, 1e-3), vz = (KP.z - KD.pz) / Math.max(dt, 1e-3); KD.px = KP.x; KD.pz = KP.z;
   var k = 1 - Math.exp(-dt * 4); KD.trail.x += (Math.max(-0.5, Math.min(0.5, -vx * 0.22)) - KD.trail.x) * k; KD.trail.z += (Math.max(-0.5, Math.min(0.5, -vz * 0.22)) - KD.trail.z) * k;
