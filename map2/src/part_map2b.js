@@ -202,7 +202,13 @@ function m2Vault() {
   /* deposit boxes on the long walls */
   [z0 + 0.15, z1 - 0.15].forEach(function (z) { for (i = 0; i < 8; i++) for (j = 0; j < 5; j++) box(((i + j) % 3) ? 'm2Steel' : 'm2Frame', V(24.6 + i * 1.0, y + 0.45 + j * 0.6, z), 0.94, 0.54, 0.3, 0); });
   /* the special crate on a raised plinth in the middle, two crates either side */
-  m2Keep(28.6, y, 29, function () { box('m2Steel', V(28.6, y + 0.3, 29), 2.4, 0.6, 1.6, 0); vaultCrate(28.6, y + 0.6, 29, 0); });      /* real size, like every crate */
+  /* (Dec 9: it is a real crate now. Lift its lid: any gun, with every attachment that fits it. It stands on four gold feet, turned so its lid's edge faces the door.) */
+  m2Keep(28.6, y, 29, function () {
+    box('m2Steel', V(28.6, y + 0.3, 29), 2.3, 0.6, 2.4, 0);      /* (long enough for the crate: a kitted AWP is 1.77 from end to end, and low enough that you look down into it from the plinth) */
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { box('xGold', V(28.6 + c[0] * 0.34, y + 0.65, 29 + c[1] * 0.86), 0.16, 0.1, 0.16, 0); });
+    addLight(V(28.1, y + 2.45, 29), [1.0, 0.8, 0.42], 0.85, 0, 0, 4.4, 'none');
+  });
+  m2Crate(28.6, y + 0.7, 29, -Math.PI / 2, 'vault');      /* (its front, where the lid lifts, toward the round door in the west wall) */
   [[28.6, 26.4], [26.2, 26.4], [28.6, 31.6], [26.2, 31.6]].forEach(function (p, k) { m2Crate(p[0] + 1.2, y, p[1], (k % 2 ? 0.1 : -0.1), false); });
   m2PanelLight(25.5, Hv, 29, M2COOL, 0.5, 5.5); m2PanelLight(31.5, Hv, 29, M2COOL, 0.5, 5.5); addLight(V(28.6, y + 2.6, 29), M2WARM, 0.5, 0, 0, 5, 'none');
   box('m2RedL', V(x0 + 0.1, Hv - 0.3, 26.6), 0.06, 0.16, 0.16, 0); addLight(V(x0 + 0.6, Hv - 0.4, 26.6), [1.0, 0.2, 0.15], 0.35, 0, 0, 4, 'none');
@@ -284,17 +290,17 @@ if (typeof XRG !== 'undefined') {
 /* which rooms can be seen from which (rays between points an ape could stand at, worked out by src/pvs.js; run it again whenever the rooms change) */
 var M2PVS = [[0,1,2,3,4,5,6,7,8,10,11,12,13,14,15,21,22,25,26,27,29,33],[0,1,2,3,4,7,8,10,11,22,25,26],[0,1,2,3,4,12,13,14,15,22,28],[0,1,2,3,4,5,6,7,8,10,11,12,14,22,25],[0,1,2,3,4,8,9,11,13,14,15,22,27],[0,3,5,6,7,10,11,12,13,21,22,23,25,26,27,33],[0,3,5,6,7,10,11,12,13,14,21,22,23,24,25,26,27,33],[0,1,3,5,6,7,10,11,12,13,21,22,25,26,27,33],[0,1,3,4,8,15,26],[4,9,10,26,27],[0,1,3,5,6,7,9,10,11,12,13,14,21,22,25,26,27,33],[0,1,3,4,5,6,7,10,11,12,13,14,21,22,25,26,27,33],[0,2,3,5,6,7,10,11,12,13,14,15,21,22,25,26,27,28,29,33],[0,2,4,5,6,7,10,11,12,13,14,15,21,22,25,26,27,29,33],[0,2,3,4,6,10,11,12,13,14,15,16,22,27,30],[0,2,4,8,12,13,14,15,17,18,31],[14,16,17,18,19,30,31,32],[15,16,17,18,19,30,31,32],[15,16,17,18,30,32],[16,17,19,20],[19,20],[0,5,6,7,10,11,12,13,21,22,25,26,27,33],[0,1,2,3,4,5,6,7,10,11,12,13,14,21,22,25,26,27,29,33],[5,6,23],[6,24],[0,1,3,5,6,7,10,11,12,13,21,22,25,26,27,33],[0,1,5,6,7,8,9,10,11,12,13,21,22,25,26,27,33],[0,4,5,6,7,9,10,11,12,13,14,21,22,25,26,27,33],[2,12,28,29],[0,12,13,22,28,29],[14,16,17,18,30,31,32],[15,16,17,30,31,32],[16,17,18,30,31,32],[0,5,6,7,10,11,12,13,21,22,25,26,27,33]];
 var M2CRATES = [];
-function m2Crate(x, y, z, ry, big) { M2CRATES.push({ x: x * M2S, y: y * M2S, z: z * M2S, ry: ry, big: !!big, set: M2ZONE }); }      /* noted with its room; built once every wall stands */
+function m2Crate(x, y, z, ry, big) { M2CRATES.push({ x: x * M2S, y: y * M2S, z: z * M2S, ry: ry, big: !!big, size: big === 'vault' ? 'vault' : big ? 'big' : 'small', set: M2ZONE }); }      /* noted with its room; built once every wall stands */
 function m2PlaceCrates() {                                    /* each crate turned so its front (the edge you lift) faces open floor, built with its own room's lamps */
   if (!M2CRATES.length || typeof buildCollision !== 'function') return;
   buildCollision(EX.world);
   var groups = [];
   M2CRATES.forEach(function (c) {
-    var S = CR_SIZE[c.big ? 'big' : 'small'];
+    var S = CR_SIZE[c.size];
     function open(r) { var ca = Math.cos(r), sa = Math.sin(r), n = 0; [0.55, 1.0].forEach(function (dv) { [-0.35, 0, 0.35].forEach(function (u) { var px = c.x + u * S.L * ca + (S.W / 2 + dv) * sa, pz = c.z - u * S.L * sa + (S.W / 2 + dv) * ca; if (!nearest(px, c.y + 0.35, pz, 0.22).hit) n++; }); }); return n; }
     var ry = open(c.ry + Math.PI) > open(c.ry) ? c.ry + Math.PI : c.ry, g = groups.filter(function (q) { return q.set === c.set; })[0];
     if (!g) { g = { set: c.set, list: [] }; groups.push(g); }
-    g.list.push([c.x, c.z, ry, c.big ? 'big' : 'small', c.y]);
+    g.list.push([c.x, c.z, ry, c.size, c.y]);
   });
   groups.forEach(function (g) { m2zone(g.set, function () { g.list.forEach(function (c) { crBuild(c[0], c[1], c[2], c[3], false, c[4]); }); }); });
   XRG.col = null;                                             /* walls again, with the crates, when the headset comes on */

@@ -38,7 +38,7 @@ function raidExtract() {
   var keep = {}, loot = 0, n = 0; (IH_S.carry || []).forEach(function (id) { keep[id] = 1; });
   wearIds().forEach(function (id) { keep[id] = 1; });
   IH_S.stash = IH_S.stash.filter(function (r) { return keep[r.id] || (RAID.before[r.id] && !RAID.came[r.id]); });      /* anything you took in, or found, and aren't leaving with stays in Sanctum */
-  IH_S.stash.forEach(function (r) { if (!RAID.before[r.id]) { loot += ihKeyWorth(r.k); n++; } });
+  IH_S.stash.forEach(function (r) { if (!RAID.before[r.id]) { loot += ihRecWorth(r); n++; } });
   var xp = IH.xp.extract + Math.min(IH.xp.lootMax, Math.round(loot / IH.xp.per)); delete IH_S.raid;
   IH_S.last = { how: 'out', n: n, loot: loot, xp: xp, up: ihAddXp(xp), level: IH_S.level }; ihSave();
   toast('You\'re out', 2.5, n ? n + (n === 1 ? ' new thing' : ' new things') + ' worth ' + ihFmt(loot) + '. +' + ihFmt(xp) + ' XP.' : '+' + ihFmt(xp) + ' XP.');
@@ -81,4 +81,4 @@ if (typeof kpDie === 'function') {                                 /* the Keeper
   var raidKp0 = kpDie;
   kpDie = function () { raidKp0(); var up = ihAddXp(IH.xp.keeper); setTimeout(function () { toast('+' + ihFmt(IH.xp.keeper) + ' XP', 3, up ? 'Level ' + IH_S.level + '!' : 'For the Keeper.'); }, 3200); };
 }
-if (window.__manual || window.__xrtest) { window.__raid = RAID; window.__own = { mks: MKS, ih: function () { return IH_S; }, make: shMake, onYou: shOnYou, extract: raidExtract, die: raidDie, hurt: function (d) { hlHurt(d); } }; }
+if (window.__manual || window.__xrtest) { window.__raid = RAID; window.__own = { mks: MKS, ih: function () { return IH_S; }, make: shMake, onYou: shOnYou, extract: raidExtract, die: raidDie, hurt: function (d, part) { hlHurt(d, null, part); } }; }

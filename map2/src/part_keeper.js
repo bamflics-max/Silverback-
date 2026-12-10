@@ -340,14 +340,14 @@ function kpShoot(me) {
   var spr = (KP.rage ? 1.6 : 2.3) * Math.PI / 180, a = Math.random() * Math.PI * 2, m = Math.random() * spr;
   var t1 = new THREE.Vector3(aim.y, -aim.x, 0); if (t1.lengthSq() < 1e-6) t1.set(1, 0, 0); t1.normalize(); var t2 = new THREE.Vector3().crossVectors(aim, t1);
   aim.addScaledVector(t1, Math.cos(a) * m).addScaledVector(t2, Math.sin(a) * m).normalize();
-  var wall = m2Ray(o, aim, 80), hit = null;
-  [[me, 0.17], [new THREE.Vector3().copy(me).addScaledVector(KY, -0.22), 0.21]].forEach(function (s) {
+  var wall = m2Ray(o, aim, 80), hit = null, head = false;
+  [[me, 0.17], [new THREE.Vector3().copy(me).addScaledVector(KY, -0.22), 0.21]].forEach(function (s, si) {      /* your head, then your body */
     var ox = o.x - s[0].x, oy = o.y - s[0].y, oz = o.z - s[0].z, b = ox * aim.x + oy * aim.y + oz * aim.z, c = ox * ox + oy * oy + oz * oz - s[1] * s[1], h = b * b - c;
-    if (h >= 0) { var t = -b - Math.sqrt(h); if (t > 0 && t < wall && (!hit || t < hit)) hit = t; }
+    if (h >= 0) { var t = -b - Math.sqrt(h); if (t > 0 && t < wall && (!hit || t < hit)) { hit = t; head = si === 0; } }
   });
   var end = new THREE.Vector3().copy(o).addScaledVector(aim, hit || wall); pgTrace(o, end);
   if (typeof pgPlay === 'function') pgPlay('heavyp', 0.72, 1.0);
-  if (hit) hlHurt(30, null);
+  if (hit) hlHurt(head ? 45 : 30, null, head ? 'head' : 'body');      /* (Dec 9: a shot to the head hurts half as much again, and it's your helmet and face shield that stop it, not your vest) */
 }
 
 /* ---- your bullets: his spheres first, then the walls ---- */

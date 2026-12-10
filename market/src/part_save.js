@@ -16,11 +16,14 @@ var IH = {
   armor: [[4000, 1], [15000, 5], [45000, 10], [120000, 25]],                       /* one piece (vest, helmet or face shield), Mk I to Mk IV */
   bags: { small: [3000, 1], big: [20000, 1] },
   medkit: [1500, 1], food: [300, 1], rig: [1500, 1],                 /* (the ammo rig: four magazine pouches. Not something everyone just has: you buy it. Dec 9) */
-  attach: { sight: 3000, scope: 8000, suppressor: 6000, bigmag: 5000, grip: 2000, laser: 2000, light: 2000 },
-  knives: { kitchen: 1000, hunting: 3000, karambit: 15000, butterfly: 20000, special: 100000, crazy: 500000 },
+  attach: { sight: 3000, scope2: 5000, scope4: 8000, supp: 6000, bigmag: 5000, grip: 2000, laser: 2000, light: 2000 },      /* (the 2x scope's 5,000 is mine; the rest are his. The switch is never sold: crates only, 1 in 100) */
+  switchWorth: 25000,                                                                   /* what the scale pays for a switch */
+  knives: { kitchen: 1000, hunting: 3000, karambit: 15000, butterfly: 20000, kukri: 100000, gold: 500000 },      /* (his picks for the two dear ones, Dec 9: the kukri and the solid gold karambit) */
   idols: { wood: 2000, stone: 10000, jade: 75000, gold: 500000, diamond: 1000000, mistake: 2500000, ghost: 5000000, rainbow: 15000000 },
   keeperDeagle: 25000, cut: [0.13, 0.23, 0.33, 0.43], sellBack: 0.5, start: 5700, stallRent: 1000, tradeFee: 0.05
 };
+/* the shop's level for knives and attachments goes by price, like the guns' (his pick, Dec 9): under 5,000 level 1, then 5, then 10 from 15,000, then 25 from 50,000 */
+function ihLevelFor(price) { return price >= 50000 ? 25 : price >= 15000 ? 10 : price >= 5000 ? 5 : 1; }
 var IH_KEY = 'idolhands.save1';
 function ihLoad() {
   try {
@@ -33,6 +36,8 @@ function ihLoad() {
         s.stash = s.stash.filter(function (r) { return had.indexOf(r.id) >= 0; });
         if (had.indexOf(s.worn.vest) < 0) s.worn.vest = null;
         if (had.indexOf(s.worn.rig) < 0) s.worn.rig = null;
+        if (had.indexOf(s.worn.helmet) < 0) s.worn.helmet = null;
+        if (had.indexOf(s.worn.shield) < 0 || !s.worn.helmet) s.worn.shield = null;
         if (had.indexOf(s.worn.bag) < 0) { s.worn.bag = null; s.worn.items = []; }
         s.worn.items = s.worn.items.filter(function (id) { return had.indexOf(id) >= 0; });
         s.carry = []; s.last = { how: 'left' }; delete s.raid; IH_FIX = true;
@@ -58,8 +63,13 @@ function ihKeyWorth(k) {                                           /* what the s
   if (p[0] === 'mag') { a = IH.ammoOf[p[1]]; return a ? Math.round((a === 'shell' ? IH.ammo[a][0] / 4 : IH.ammo[a][0]) * IH.sellBack) : 0; }
   if (p[0] === 'armor') return Math.round((IH.armor[+p[1] - 1] || [0])[0] * IH.sellBack);
   if (p[0] === 'bag') return Math.round((IH.bags[p[1]] || [0])[0] * IH.sellBack);
+  if (p[0] === 'helmet' || p[0] === 'shield') return Math.round((IH.armor[+p[1] - 1] || [0])[0] * IH.sellBack);
+  if (p[0] === 'knife') return Math.round((IH.knives[p[1]] || 0) * IH.sellBack);
+  if (p[0] === 'food') return Math.round(IH.food[0] * IH.sellBack);
+  if (p[0] === 'att') return p[1] === 'switch' ? IH.switchWorth : Math.round((IH.attach[p[1]] || 0) * IH.sellBack);
   return p[0] === 'medkit' ? Math.round(IH.medkit[0] * IH.sellBack) : p[0] === 'rig' ? Math.round(IH.rig[0] * IH.sellBack) : 0;
 }
+function ihRecWorth(r) { var w = ihKeyWorth(r.k); (r.a || []).forEach(function (a) { w += ihKeyWorth('att:' + a); }); return w; }      /* a stored thing with what's on it: a gun and its attachments */
 /* what the scale pays for something you found (the shop's own display pieces are worth nothing to it) */
 function ihWorth(t) {
   if (!t || t.shop) return 0;
@@ -69,9 +79,11 @@ function ihWorth(t) {
     if (t.kind === 'bag') return (IH.bags[t.tier] || [0])[0] * IH.sellBack;
     if (t.kind === 'armor') return (IH.armor[t.tier] || [0])[0] * IH.sellBack;
     if (t.kind === 'rig') return IH.rig[0] * IH.sellBack;
+    if (t.kind === 'helmet' || t.kind === 'shield') return (IH.armor[t.tier] || [0])[0] * IH.sellBack;
+    if (t.kind === 'knife' || t.kind === 'food' || t.kind === 'att') return ihKeyWorth(t.kind + ':' + t.tier);
     return 0;
   }
-  if (t.def) { if (/Keeper/.test(t.def.name || '')) return IH.keeperDeagle; var p = IH.guns[t.def.id]; return p ? p[0] * IH.sellBack : 0; }
+  if (t.def) { var on = 0; if (t.att) Object.keys(t.att).forEach(function (s) { on += ihKeyWorth('att:' + t.att[s].kind); }); if (/Keeper/.test(t.def.name || '')) return IH.keeperDeagle + on; var p = IH.guns[t.def.id]; return (p ? p[0] * IH.sellBack : 0) + on; }      /* a gun, and whatever is on it */
   if (t.gun && t.kind) {                                                             /* a magazine (worth what it still holds), or one shell */
     var a = IH.ammoOf[t.kind], per = a ? IH.ammo[a][0] : 0, cap = t.gun.def && t.gun.def.cap || 1;
     return Math.round((a === 'shell' ? (t.rounds > 0 ? per / 4 : 0) : per * Math.min(1, (t.rounds || 0) / cap)) * IH.sellBack);

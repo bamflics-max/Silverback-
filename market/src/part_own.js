@@ -49,7 +49,7 @@ function mkAt(t, out) {                                          /* where a thin
   if (t.item) return out.copy(t.com).applyQuaternion(t.obj.quaternion).add(t.obj.position);
   return t.obj.getWorldPosition(out);                           /* (a magazine in a chest slot hangs off its pouch) */
 }
-function mkOnYou(t) { return t.def ? (t.state === 'held' || t.state === 'stow') : t.item ? !!t.hand : (!!t.hand || t.slot != null); }
+function mkOnYou(t) { return t.def ? (t.state === 'held' || t.state === 'stow') : t.item ? (!!t.hand || t.state === 'stow') : (!!t.hand || t.slot != null); }      /* (an item that is stowed: the knife on your hip) */
 function mkGone(t) { return t.def ? PG.guns.indexOf(t) < 0 : t.item ? CR.items.indexOf(t) < 0 : !t.on; }
 function mkLoose() {                                            /* everything that's yours and lying about: guns, idols, medkits, vests, bags, magazines */
   var out = [];
@@ -62,7 +62,7 @@ function mkLoose() {                                            /* everything th
    'armor:2', 'bag:small', 'medkit', 'idol:jade', 'gun:keeper'. A thing in the world that is yours carries that line's id (thing.owned). ---- */
 function shKey(t) {
   if (t.def) return /Keeper/.test(t.def.name || '') ? 'gun:keeper' : 'gun:' + t.def.id;
-  if (t.item) return t.kind === 'idol' ? 'idol:' + t.tier : t.kind === 'armor' ? 'armor:' + (t.tier + 1) : t.kind === 'bag' ? 'bag:' + t.tier : t.kind === 'medkit' ? 'medkit' : t.kind === 'rig' ? 'rig' : null;
+  if (t.item) return t.kind === 'idol' ? 'idol:' + t.tier : t.kind === 'armor' ? 'armor:' + (t.tier + 1) : t.kind === 'bag' ? 'bag:' + t.tier : t.kind === 'medkit' ? 'medkit' : t.kind === 'rig' ? 'rig' : t.kind === 'helmet' || t.kind === 'shield' ? t.kind + ':' + (t.tier + 1) : t.kind === 'knife' || t.kind === 'food' || t.kind === 'att' ? t.kind + ':' + t.tier : null;      /* (Dec 9: 'helmet:2', 'shield:4', 'knife:kukri', 'food:beans', 'att:sight'; a gun's line also lists what is on it, a: ['sight', 'supp']) */
   return t.gun ? 'mag:' + t.kind : null;
 }
 function shOwn(t) { if (t.owned || t.shop || t.trader) return t.owned; var k = shKey(t); if (!k) return null; t.owned = Date.now().toString(36) + '-' + (MKS.seq++); IH_S.stash.push({ id: t.owned, k: k, at: Date.now() }); ihSave(); MKS.out[t.owned] = t; return t.owned; }
@@ -70,28 +70,30 @@ function shKeep(t) {                                              /* yours, with
   if (!t.def && !t.item && t.gun && t.gun.magKind !== 'shell' && t.rounds <= 0) { if (t.owned) shDisown(t); return null; }
   var id = shOwn(t); if (!id) return null;
   var r = IH_S.stash.filter(function (s) { return s.id === id; })[0];
-  if (r) { if (t.def) r.n = (t.magIn || t.magKind === 'shell') ? t.ammo : -1; else if (!t.item) r.n = t.rounds; }
+  if (r) { if (t.def) { r.n = (t.magIn || t.magKind === 'shell') ? t.ammo : -1; var on = typeof gearList === 'function' ? gearList(t) : []; if (on.length) r.a = on; else delete r.a; } else if (!t.item) r.n = t.rounds; }
   return id;
 }
 function shDisown(t) { if (!t.owned) return; var id = t.owned; IH_S.stash = IH_S.stash.filter(function (s) { return s.id !== id; }); delete MKS.out[id]; t.owned = null; ihSave(); }
 function shValue(t) {                                             /* what a thing is worth in a trade: idols their worth, gear its shop price, coins their count */
   if (t.coins) return t.coins;
-  if (t.item) return t.kind === 'idol' ? IH.idols[t.tier] || 0 : t.kind === 'medkit' ? IH.medkit[0] : t.kind === 'bag' ? IH.bags[t.tier][0] : t.kind === 'armor' ? IH.armor[t.tier][0] : t.kind === 'rig' ? IH.rig[0] : 0;
-  if (t.def) return /Keeper/.test(t.def.name || '') ? IH.keeperDeagle : (IH.guns[t.def.id] || [0])[0];
+  if (t.item) return t.kind === 'idol' ? IH.idols[t.tier] || 0 : t.kind === 'medkit' ? IH.medkit[0] : t.kind === 'bag' ? IH.bags[t.tier][0] : t.kind === 'armor' || t.kind === 'helmet' || t.kind === 'shield' ? IH.armor[t.tier][0] : t.kind === 'rig' ? IH.rig[0] : t.kind === 'knife' ? IH.knives[t.tier] || 0 : t.kind === 'food' ? IH.food[0] : t.kind === 'att' ? (t.tier === 'switch' ? IH.switchWorth * 2 : IH.attach[t.tier] || 0) : 0;
+  if (t.def) { var on = 0; if (t.att) Object.keys(t.att).forEach(function (sl) { var kd = t.att[sl].kind; on += kd === 'switch' ? IH.switchWorth * 2 : IH.attach[kd] || 0; }); return (/Keeper/.test(t.def.name || '') ? IH.keeperDeagle : (IH.guns[t.def.id] || [0])[0]) + on; }
   return ihWorth(t) * 2;
 }
-function shName(t) { return t.coins ? ihFmt(t.coins) + ' coins' : t.def ? t.def.name : t.item ? (t.kind === 'idol' ? t.tier + ' idol' : t.kind === 'armor' ? MK_VESTS[t.tier][2] : t.kind === 'bag' ? MK_BAGS[t.tier][2] : t.kind === 'rig' ? 'ammo rig' : t.kind) : (t.gun.magKind === 'shell' ? 'shell' : t.gun.def.name + ' magazine'); }
+function shName(t) { return t.coins ? ihFmt(t.coins) + ' coins' : t.def ? t.def.name : t.item ? (t.kind === 'idol' ? t.tier + ' idol' : t.kind === 'armor' ? MK_VESTS[t.tier][2] : t.kind === 'bag' ? MK_BAGS[t.tier][2] : t.kind === 'rig' ? 'ammo rig' : typeof gearName === 'function' && /^(helmet|shield|knife|food|att)$/.test(t.kind) ? gearName(t.kind, t.tier) : t.kind) : (t.gun.magKind === 'shell' ? 'shell' : t.gun.def.name + ' magazine'); }
 function shKeeperDef() { var d = crDef('deagle'), o = {}; Object.keys(d).forEach(function (k) { o[k] = d[k]; }); o.name = "The Keeper's Desert Eagle"; o.dmg = Math.round(d.dmg * 1.25); return o; }
 /* make the real thing for a storage key, lying at (x, y, z); cb(thing) once it exists (a gun's model arrives a moment later) */
-function shMake(key, x, y, z, cb, n) {                           /* n: the rounds it holds (a gun's: -1 for no magazine in it); left out, it's full */
+function shMake(key, x, y, z, cb, n, a) {                        /* n: the rounds it holds (a gun's: -1 for no magazine in it); left out, it's full. a: the attachments on a gun */
   var p = key.split(':'), kind = p[0], id = p[1], spot = mkSpot(x, y, z), t = null, o;
-  if (kind === 'gun') { var def = id === 'keeper' ? shKeeperDef() : crDef(id); if (!def) return; pgMakeGun(def, x, y, z, { crate: spot, ry: 0 }); MKS.making.push({ spot: spot, cb: cb, n: n }); return; }
+  if (kind === 'gun') { var def = id === 'keeper' ? shKeeperDef() : crDef(id); if (!def) return; pgMakeGun(def, x, y, z, { crate: spot, ry: 0 }); MKS.making.push({ spot: spot, cb: cb, n: n, a: a }); return; }
   if (kind === 'mag') { var tpl = crTable(id); if (!tpl || !tpl.magTpl) return; t = pgMakeMag(tpl, tpl.magKind === 'shell' ? 1 : n == null ? undefined : n); t.obj.quaternion.copy(PG_FLAT); t.obj.position.set(x, y + 0.03, z); t.rest = false; t.life = 90; }
   else if (kind === 'rig') { o = rigThing(VEST.ITEM); o.position.set(x, y + 0.002, z); EX.world.add(o); t = crItemMake('rig', 0, o, null); }
   else if (kind === 'armor') { o = vestThing(+id - 1, VEST.ITEM); o.position.set(x, y + 0.002, z); EX.world.add(o); t = crItemMake('armor', +id - 1, o, null); }
   else if (kind === 'bag') { var b = MK_BAGS[id]; o = mkPackThing('pack', b[0], b[1]); o.position.set(x, y + 0.002, z); EX.world.add(o); t = crItemMake('bag', id, o, null); }
   else if (kind === 'medkit') { t = crMedkit(spot, 0, 0); t.inCrate = null; }
   else if (kind === 'idol') { t = crIdol(spot, id, 0, 0); t.inCrate = null; }
+  else if (kind === 'helmet' || kind === 'shield') t = gearItem(kind, +id - 1, x, y, z, 0);
+  else if (kind === 'knife' || kind === 'food' || kind === 'att') t = gearItem(kind, id, x, y, z, 0);
   if (t && cb) cb(t);
 }
 /* ---- lay a thing down flat at a spot (a gun on its side, an idol standing) ---- */
@@ -102,7 +104,7 @@ function shLay(t, x, y, z, yaw) {
   o.position.set(x - (mkB.min.x + mkB.max.x) / 2, y + 0.003 - mkB.min.y, z - (mkB.min.z + mkB.max.z) / 2); if (t.item) t.state = 'rest'; else t.rest = true; t.vel.set(0, 0, 0); t.w.set(0, 0, 0);
 }
 function shOnYou() {                                              /* what you're carrying: in your hands, on your chest and hip, in your magazine slots */
-  var out = []; if (PG.chest) out.push(PG.chest); if (PG.hip) out.push(PG.hip);
+  var out = []; if (PG.chest) out.push(PG.chest); if (PG.hip) out.push(PG.hip); if (typeof GEAR !== 'undefined' && GEAR.knife) out.push(GEAR.knife);
   XRG.hands.forEach(function (h) { if (h.pgGun) out.push(h.pgGun); if (h.pgItem) out.push(h.pgItem); if (h.pgMag) out.push(h.pgMag); });
   PG.slots.forEach(function (S) { if (S.m) out.push(S.m); });
   return out.filter(function (t, i) { return !t.shop && !t.trader && !t.coins && out.indexOf(t) === i; });
@@ -119,10 +121,11 @@ function shArrive() {                                             /* ...and here
     shMake(r.k, A.x + Math.sin(A.yaw) * v + Math.cos(A.yaw) * u, A.y, A.z + Math.cos(A.yaw) * v - Math.sin(A.yaw) * u, function (t) {
       t.owned = id; MKS.out[id] = t;
       if (t.def) { var slot = pgSlotOf(t); if (!(slot === 'hip' ? PG.hip : PG.chest)) { t.state = 'stow'; if (slot === 'hip') PG.hip = t; else PG.chest = t; } }
+      else if (t.item && t.kind === 'knife' && typeof GEAR !== 'undefined' && !GEAR.knife) { t.state = 'stow'; GEAR.knife = t; }      /* (a knife: back on your left hip) */
       else if (!t.item && t.gun.magKind !== 'shell' && IH_S.worn && IH_S.worn.rig) {      /* (magazines into your rig's pouches, if you have a rig on) */
         for (var i = 0; i < 4; i++) { var S = PG.slots[i]; if (S.m || S.shells) continue; S.m = t; t.slot = i; t.rest = true; var P = pgSlotPouch(i); P.add(t.obj); t.obj.scale.setScalar(CR_SLOT_SC); t.obj.quaternion.identity(); pgSlotOff(t.gun, t.obj.position); break; }
       }
-    }, r.n);
+    }, r.n, r.a);
   });
   if (list.length && !/from=(raid|dead)/.test(location.search)) toast('You brought ' + list.length + (list.length === 1 ? ' thing' : ' things') + ' with you', 3, 'Guns where you carry them, the rest at your feet.');
 }
@@ -131,6 +134,7 @@ function shStep(dt) {
   for (var i = MKS.making.length - 1; i >= 0; i--) {                /* guns ordered by shMake that have arrived */
     var M = MKS.making[i], g = PG.guns.filter(function (q) { return q.inCrate === M.spot; })[0]; if (!g) continue;
     g.inCrate = null; g.placed = true; g.state = 'rest'; MKS.making.splice(i, 1);
+    if (M.a && typeof gearAttach === 'function') M.a.forEach(function (kd) { gearAttach(g, kd, true); });      /* what was on it when it was stored (before its rounds: they were counted with a bigger magazine on) */
     if (M.n != null) { if (M.n < 0) { g.magIn = false; g.ammo = 0; g.magMeshes.forEach(function (q) { q.visible = false; }); } else g.ammo = M.n; }
     if (M.cb) M.cb(g);
   }

@@ -22,7 +22,35 @@ var MK_BENCH = { xa: 5.3, z0: -23.9, z1: -28.9, w: { '-1': 1.4, '1': 2.1 } };   
 var MK_ROWS = { '-1': ['g17', 'revolver', 'dbl', 'mac10', 'deagle', 'uzi', 'mp5', 'vector'], '1': ['pump', 'ak47', 'm4', 'aug', 'aa12', 'awp', 'm249'] };      /* cheapest nearest the stairs */
 
 function mkCanvas(w, h, draw, old) { var c = old ? old.image : document.createElement('canvas'); if (!old) { c.width = w; c.height = h; } draw(c.getContext('2d'), w, h); if (old) { old.needsUpdate = true; return old; } var t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
-function mkFont(px, w) { return (w || 600) + ' ' + px + 'px "Space Grotesk", "Manrope", "Segoe UI", system-ui, sans-serif'; }
+/* Price tags are paper tags written by hand in marker (his pick, Dec 9: the printed cards looked machine-made). The hand is Caveat Brush, carried in the page
+   itself (tag_font.js) so it is there with no network; until it has loaded, and if it can't, the page's own face stands in. */
+function mkFont(px, w) { return px + 'px "Caveat Brush", "Urbanist", "Segoe UI", system-ui, sans-serif'; }
+(function () {
+  if (typeof TAG_FONT_B64 === 'undefined' || typeof FontFace === 'undefined' || !document.fonts) return;
+  try {
+    new FontFace('Caveat Brush', 'url(data:font/woff;base64,' + TAG_FONT_B64 + ')').load().then(function (f) {
+      document.fonts.add(f); MKS.fontOk = true; if (MKS.tagTex) mkTagsRedraw(); if (MKS.pouch) MKS.pouch.shown = -1;
+    }, function () { });
+  } catch (e) { }
+})();
+/* a paper tag on the canvas: brown paper with its corners clipped at the hole's end, the hole punched through, and twine tied through it. sign: a scrap of dark card written in pale paint marker */
+function mkPaper(g, x, y, W, H, sign, seed) {
+  var m = 7, c = 24, hx = x + m + 19, hy = y + H / 2, i, r = (seed * 9301 + 49297) % 233280;
+  function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
+  g.clearRect(x, y, W, H);
+  g.strokeStyle = sign ? '#3d2c1c' : '#6d4c2c'; g.lineWidth = 3.5; g.lineCap = 'round';                    /* the twine: a loop through the hole, off the tag's end */
+  g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(x + 2, hy - 10, x + 3, y + 8); g.stroke(); g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(x + 6, hy + 14, x + 2, y + H - 16); g.stroke();
+  g.beginPath(); g.moveTo(x + m + c, y + m); g.lineTo(x + W - m, y + m); g.lineTo(x + W - m, y + H - m); g.lineTo(x + m + c, y + H - m); g.lineTo(x + m, y + H - m - c); g.lineTo(x + m, y + m + c); g.closePath();
+  g.fillStyle = sign ? '#5b4430' : '#d8c49c'; g.fill();
+  g.save(); g.clip();
+  for (i = 0; i < 90; i++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '70,50,30' : '255,244,214') + ',' + (0.04 + rnd() * 0.07) + ')'; g.fillRect(x + rnd() * W, y + rnd() * H, 1 + rnd() * 5, 1); }      /* fibres in the paper */
+  g.fillStyle = 'rgba(60,40,20,0.10)'; g.fillRect(x, y + H - m - 5, W, 5);
+  g.restore();
+  g.lineWidth = 1.5; g.strokeStyle = sign ? '#3f2e1e' : '#b39c72'; g.stroke();
+  g.beginPath(); g.arc(hx, hy, 9.5, 0, 6.283); g.fillStyle = sign ? '#7a624a' : '#efe3c6'; g.fill(); g.lineWidth = 1; g.strokeStyle = sign ? '#3f2e1e' : '#a89068'; g.stroke();      /* the reinforcing ring */
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(hx, hy, 4.5, 0, 6.283); g.fill(); g.restore();
+  g.strokeStyle = sign ? '#3d2c1c' : '#6d4c2c'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(hx - 3, hy - 2); g.lineTo(hx + 2, hy + 2); g.stroke();                                    /* the twine where it passes through */
+}
 function mkCarve(px) { return '700 ' + px + 'px Georgia, "Times New Roman", serif'; }
 function mkCoinIcon(g, x, y, r) {                                 /* the ape coin, drawn plainly: a gold disc, a darker rim, an ape's head in relief */
   g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fillStyle = '#d9a63a'; g.fill(); g.lineWidth = Math.max(2, r * 0.15); g.strokeStyle = '#8a6218'; g.stroke();
@@ -125,18 +153,19 @@ function mkPouch() {
   var g = new THREE.Group(), leather = new THREE.MeshLambertMaterial({ color: 0x6a4424 });
   var bag = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), leather); bag.scale.set(1, 1.15, 0.75); g.add(bag);
   var tie = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.022, 10), new THREE.MeshLambertMaterial({ color: 0x3a2412 })); tie.position.y = 0.05; g.add(tie);
-  var lt = mkCanvas(256, 72, function () { }), lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: lt, transparent: true, depthWrite: false })); lab.scale.set(0.16, 0.045, 1); lab.position.y = 0.115; lab.renderOrder = 12; g.add(lab);
+  var lt = mkCanvas(256, 72, function () { }), lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: lt, transparent: true, depthWrite: false })); lab.scale.set(0.17, 0.048, 1); lab.position.y = 0.115; lab.renderOrder = 12; g.add(lab);
   g.visible = false; EX.world.add(g); MKS.pouch = { g: g, lt: lt, shown: -1 }; MKS.pouchN = IH_S.coins;
 }
 function mkPouchDraw(n) {
   mkCanvas(256, 72, function (g, w, h) {
-    g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(24,16,10,0.78)'; g.beginPath(); g.moveTo(20, 6); g.lineTo(w - 20, 6); g.quadraticCurveTo(w - 4, 6, w - 4, 22); g.lineTo(w - 4, h - 22); g.quadraticCurveTo(w - 4, h - 6, w - 20, h - 6); g.lineTo(20, h - 6); g.quadraticCurveTo(4, h - 6, 4, h - 22); g.lineTo(4, 22); g.quadraticCurveTo(4, 6, 20, 6); g.fill();
-    mkCoinIcon(g, 38, 36, 20); g.font = mkFont(36, 600); g.fillStyle = '#f3e3c0'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(ihFmt(n), 68, 38);
+    var txt = ihFmt(n); g.font = mkFont(46); var tw = Math.min(w - 96, g.measureText(txt).width), W = Math.round(tw + 92);
+    g.clearRect(0, 0, w, h); mkPaper(g, (w - W) / 2, 0, W, h, false, 5);                                      /* (Dec 9: a paper tag tied to the pouch, the count in marker; it was a dark rounded box) */
+    mkCoinIcon(g, (w - W) / 2 + 56, 36, 15); g.fillStyle = '#26221e'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, (w - W) / 2 + 76, 39, w - 96);
   }, MKS.pouch.lt);
 }
 
 /* ---- price cards: one picture with every card on it, one mesh of little cards leaning back on the bench ---- */
-var MK_TAGS = [], MK_TW = 256, MK_TH = 128, MK_TC = 8, MK_TR = 8;
+var MK_TAGS = [], MK_TW = 256, MK_TH = 128, MK_TC = 8, MK_TR = 12;
 function mkTag(t) { MK_TAGS.push(t); return t; }
 function mkTagsBuild() {
   MKS.tagTex = mkCanvas(MK_TW * MK_TC, MK_TH * MK_TR, mkTagsDraw); MKS.tagMeshes = {};
@@ -144,12 +173,16 @@ function mkTagsBuild() {
   MK_TAGS.forEach(function (t, i) {
     var k = t.shelf == null ? 'all' : t.shelf, G = by[k] || (by[k] = { pos: [], uv: [], idx: [], n: 0 });
     var c = i % MK_TC, r = Math.floor(i / MK_TC), u0 = c / MK_TC, u1 = (c + 1) / MK_TC, v1 = 1 - r / MK_TR, v0 = 1 - (r + 1) / MK_TR;
-    var w = t.w || 0.26, hh = w / 2, lean = 0.5, ca = Math.cos(t.yaw), sa = Math.sin(t.yaw);
+    var jig = t.sign ? 0 : (((i * 37) % 11) - 5) / 5 * 0.09, w = t.w || 0.26, hh = w / 2, lean = 0.5, ca = Math.cos(t.yaw + jig), sa = Math.sin(t.yaw + jig);      /* (each tag set down a little askew, as a hand would) */
     function P(a, b) { var oy = b * Math.cos(lean), oz = -b * Math.sin(lean); return [t.x + a * ca + oz * sa, t.y + oy, t.z - a * sa + oz * ca]; }
     [P(-w / 2, 0), P(w / 2, 0), P(w / 2, hh), P(-w / 2, hh)].forEach(function (p) { G.pos.push(p[0], p[1], p[2]); });
     G.uv.push(u0, v0, u1, v0, u1, v1, u0, v1); G.idx.push(G.n, G.n + 1, G.n + 2, G.n, G.n + 2, G.n + 3); G.n += 4;
+    {                                                             /* and its back, written the same: the stalls by the entrance are seen from behind as you walk in */
+      [P(-w / 2, 0), P(w / 2, 0), P(w / 2, hh), P(-w / 2, hh)].forEach(function (p) { G.pos.push(p[0], p[1], p[2]); });
+      G.uv.push(u1, v0, u0, v0, u0, v1, u1, v1); G.idx.push(G.n, G.n + 2, G.n + 1, G.n, G.n + 3, G.n + 2); G.n += 4;
+    }
   });
-  var mat = new THREE.MeshBasicMaterial({ map: MKS.tagTex, side: THREE.DoubleSide });
+  var mat = new THREE.MeshBasicMaterial({ map: MKS.tagTex, side: THREE.FrontSide, alphaTest: 0.5 });
   Object.keys(by).forEach(function (k) {
     var G = by[k], geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2)); geo.setIndex(G.idx);
     var m = new THREE.Mesh(geo, mat); m.frustumCulled = false; EX.world.add(m); MKS.tagMeshes[k] = m;
@@ -158,17 +191,23 @@ function mkTagsBuild() {
 }
 function mkTagsRedraw() { mkCanvas(0, 0, mkTagsDraw, MKS.tagTex); }
 function mkTagsDraw(g) {
-  MKS.tagLevel = IH_S.level;
+  MKS.tagLevel = IH_S.level; g.clearRect(0, 0, MK_TW * MK_TC, MK_TH * MK_TR);
   MK_TAGS.forEach(function (t, i) {
-    var x = (i % MK_TC) * MK_TW, y = Math.floor(i / MK_TC) * MK_TH, W = MK_TW, H = MK_TH, locked = t.level > IH_S.level;
-    g.fillStyle = '#6e5232'; g.fillRect(x, y, W, H); g.fillStyle = t.sign ? '#3b2a1b' : '#e4d2a8'; g.fillRect(x + 5, y + 5, W - 10, H - 10);
+    var x = (i % MK_TC) * MK_TW, y = Math.floor(i / MK_TC) * MK_TH, W = MK_TW, H = MK_TH, locked = t.level > IH_S.level, x0 = x + 50;
+    mkPaper(g, x, y, W, H, !!t.sign, i + 1);
+    g.save(); g.translate(x + W / 2, y + H / 2); g.rotate((((i * 53) % 9) - 4) * 0.004); g.translate(-(x + W / 2), -(y + H / 2));      /* written a touch off the level */
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    if (t.sign) { g.fillStyle = '#f0dcae'; g.font = mkFont(30, 700); g.fillText(typeof t.l1 === 'function' ? t.l1() : t.l1, x + 18, y + 52); if (typeof t.l3 === 'function') { g.font = mkFont(19, 500); g.fillStyle = '#d2bd92'; g.fillText(t.l3(), x + 18, y + 90); return; } g.font = mkFont(19, 500); g.fillStyle = '#d2bd92'; g.fillText(t.l3 || '', x + 18, y + 90); return; }
-    g.fillStyle = '#4a3420'; g.font = mkFont(25, 600); g.fillText(t.l1, x + 16, y + 36);
-    mkCoinIcon(g, x + 33, y + 67, 15); g.font = mkFont(38, 700); g.fillStyle = '#2a1c10'; g.fillText(ihFmt(t.price), x + 57, y + 81);
-    g.font = mkFont(19, 500); g.fillStyle = '#5a442c';
-    if (t.l3) { g.fillText(t.l3, x + 16, y + 112); if (t.p3 != null) { var tw = g.measureText(t.l3).width; mkCoinIcon(g, x + 16 + tw + 16, y + 105, 8); g.fillText(ihFmt(t.p3), x + 16 + tw + 29, y + 112); } }
-    if (locked) { g.font = mkFont(19, 700); g.fillStyle = '#9a2a1a'; g.textAlign = 'right'; g.fillText('Level ' + t.level, x + W - 16, y + 112); }
+    if (t.sign) {
+      g.fillStyle = '#f4ead4'; g.font = mkFont(36); g.fillText(typeof t.l1 === 'function' ? t.l1() : t.l1, x0, y + 56, W - 64);
+      g.font = mkFont(23); g.fillStyle = '#dccba6'; g.fillText(typeof t.l3 === 'function' ? t.l3() : (t.l3 || ''), x0, y + 92, W - 64);
+    } else {
+      g.fillStyle = '#2b2622'; g.font = mkFont(31); g.fillText(t.l1, x0, y + 40, W - 62);
+      mkCoinIcon(g, x0 + 15, y + 68, 14); g.font = mkFont(48); g.fillStyle = '#1f1b18'; g.fillText(ihFmt(t.price), x0 + 36, y + 86, W - 100);
+      g.font = mkFont(22); g.fillStyle = '#4c4138';
+      if (t.l3) { g.fillText(t.l3, x0, y + 113, locked ? 108 : W - 62); if (t.p3 != null && !locked) { var tw = Math.min(g.measureText(t.l3).width, W - 62); mkCoinIcon(g, x0 + tw + 15, y + 106, 8); g.fillText(ihFmt(t.p3), x0 + tw + 27, y + 113); } }
+      if (locked) { g.font = mkFont(25); g.fillStyle = '#a3261c'; g.textAlign = 'right'; var lv = 'Level ' + t.level; g.fillText(lv, x + W - 14, y + 113); var lw = g.measureText(lv).width; g.strokeStyle = '#a3261c'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + W - 14 - lw, y + 118); g.lineTo(x + W - 12, y + 116); g.stroke(); }
+    }
+    g.restore();
   });
 }
 
@@ -182,10 +221,17 @@ function mkShopFurniture() {
       mkBell(s * (MK_BENCH.xa + 0.16), MK_TOP + MK_TBL, MK_BENCH.z0 - 0.15, s > 0 ? -Math.PI / 2 : Math.PI / 2, s * (MK_BENCH.xa + 0.085), MK_BENCH.z0 - 0.42);
     });
     mkBell(2.55, MK_TOP + MK_CTR, -27.95, 0, 2.95, -27.56);
+    MK_TABS.forEach(function (T) {                              /* (Dec 9: separate tables for the new goods, his pick: two corner stalls inside the entrance. Each bench's bell is a step away, so they have none of their own) */
+      box('mkTable', V(T.x, MK_TOP + MK_CTR - 0.03, T.z), MK_TABL, 0.06, MK_TABD, T.f); box('mkBlock', V(T.x, MK_TOP + (MK_CTR - 0.06) / 2, T.z), MK_TABL - 0.22, MK_CTR - 0.06, MK_TABD - 0.2, T.f);
+    });
     box('mkBlock', V(MK_LEVER.x, MK_TOP + 0.1, MK_LEVER.z), 0.26, 0.2, 0.26, 0);
   });
   mkTag({ sign: true, l1: 'The scale', l3: 'Left pan, then the lever', x: MK_LEVER.x + 0.42, y: MK_TOP, z: MK_LEVER.z + 0.05, yaw: 0 });
 }
+/* the four small tables: where each stands, and which way its goods face (f: 0 faces +z, the stairs). On one: a runs along it (to your right as you face it), b comes toward you */
+/* (Two corner stalls just inside the entrance, one each side: two tables set in a V that opens into the hall, so you stand in the V with a table at each hand. The first try put two of them in the back corners, which shut off the far end of each gun bench, and two hard against the benches' bells.) */
+var MK_TABS = [{ key: 'head', x: -4.45, z: -22.6, f: 3 * Math.PI / 4 }, { key: 'knives', x: 4.45, z: -22.6, f: -3 * Math.PI / 4 }, { key: 'parts', x: -2.45, z: -22.6, f: -3 * Math.PI / 4 }, { key: 'supplies', x: 2.45, z: -22.6, f: 3 * Math.PI / 4 }], MK_TABL = 1.7, MK_TABD = 0.8;
+function mkTabAt(T, a, b) { var c = Math.cos(T.f), s = Math.sin(T.f); return [T.x + a * c + b * s, T.z - a * s + b * c]; }
 function mkBell(x, y, z, yaw, sx, sz) {
   xprop('bell', x, y, z, yaw, 0.7); MKS.bells.push({ p: V(x, y + 0.11, z), cool: 0 });
   mkTag({ sign: true, l1: 'Ring to pay', l3: 'Hold what you want first', x: sx, y: y, z: sz, yaw: yaw });
@@ -205,24 +251,49 @@ function mkGoods() {
       mkTag({ l1: def.name, price: ge.price, level: ge.level, l3: a === 'shell' ? '4 shells' : id === 'revolver' ? 'speedloader' : 'magazine', p3: me.price, x: xa + s * 0.085, y: top, z: z - s * 0.11, yaw: -s * Math.PI / 2 });
     });
   });
-  /* on the counter, left to right: four vests (Mk I to IV), the two bags, a medkit, an ammo rig; the counter's bell stands at x 2.55, so nothing goes there */
+  /* on the counter, left to right: four vests (Mk I to IV) and the two bags; its bell stands at x 2.55 */
   var top = MK_TOP + MK_CTR, zc = -27.98, cards = -27.56;
   MK_VESTS.forEach(function (m, i) {
-    var x = -2.6 + i * 0.7, e = mkEntry({ kind: 'item', key: 'armor:' + (i + 1), name: m[2], price: IH.armor[i][0], level: IH.armor[i][1] });
+    var x = -2.7 + i * 0.86, e = mkEntry({ kind: 'item', key: 'armor:' + (i + 1), name: m[2], price: IH.armor[i][0], level: IH.armor[i][1] });
     e.spawn = function () { var o = vestThing(i, VEST.ITEM); o.position.set(x, top + 0.002, zc); EX.world.add(o); var it = crItemMake('armor', i, o, null); mkItemIn(e, it); };
     mkTag({ l1: m[2], price: e.price, level: e.level, x: x, y: top, z: cards, yaw: 0 });
   });
   [['small', 0.44, 0xb88f5a, 'Small bag', 'holds 6'], ['big', 0.62, 0x6c7850, 'Big bag', 'holds 12']].forEach(function (b, i) {
-    var x = 0.35 + i * 0.72, e = mkEntry({ kind: 'item', key: 'bag:' + b[0], name: b[3], price: IH.bags[b[0]][0], level: IH.bags[b[0]][1] });
+    var x = 0.92 + i * 0.84, e = mkEntry({ kind: 'item', key: 'bag:' + b[0], name: b[3], price: IH.bags[b[0]][0], level: IH.bags[b[0]][1] });
     e.spawn = function () { var o = mkPackThing('pack', b[1], b[2]); o.position.set(x, top + 0.002, zc); EX.world.add(o); var it = crItemMake('bag', b[0], o, null); mkItemIn(e, it); };
     mkTag({ l1: b[3], price: e.price, level: e.level, l3: b[4], x: x, y: top, z: cards, yaw: 0 });
   });
-  var ms = mkSpot(1.62, top, zc), em = mkEntry({ kind: 'item', key: 'medkit', name: 'Medkit', price: IH.medkit[0], level: IH.medkit[1] });
-  em.spawn = function () { var it = crMedkit(ms, 0, 0); it.obj.rotation.y = 0.2; mkItemIn(em, it); };
-  mkTag({ l1: 'Medkit', price: em.price, level: em.level, l3: 'heals you to full', x: 1.62, y: top, z: cards, yaw: 0 });
-  var er = mkEntry({ kind: 'item', key: 'rig', name: 'Ammo rig', price: IH.rig[0], level: IH.rig[1] });
-  er.spawn = function () { var o = rigThing(VEST.ITEM); o.position.set(2.1, top + 0.002, zc); EX.world.add(o); mkItemIn(er, crItemMake('rig', 0, o, null)); };
-  mkTag({ l1: 'Ammo rig', price: er.price, level: er.level, l3: 'holds 4 magazines', x: 2.1, y: top, z: cards, yaw: 0 });
+  /* the four small tables (Dec 9). Each piece's tag stands just in front of it, tied to it */
+  var T, MK4 = ['I', 'II', 'III', 'IV'];
+  function gearOn(T, a, b, kind, id, name, price, level, note, tagB, tw) {
+    var p = mkTabAt(T, a, b), q = mkTabAt(T, a, tagB), key = kind + ':' + (kind === 'helmet' || kind === 'shield' ? id + 1 : id), e = mkEntry({ kind: 'item', key: key, name: name, price: price, level: level });
+    e.spawn = function () { var it = gearItem(kind, id, p[0], top, p[1], T.f); if (it) mkItemIn(e, it); };
+    if (tagB != null) mkTag({ l1: name, price: price, level: level, l3: note, x: q[0], y: top, z: q[1], yaw: T.f, w: tw || 0.2 });
+  }
+  T = MK_TABS[0];                                              /* head armor: each Mark's helmet at the back, its face shield in front and half a step to the side, and one tag for the pair (your eyes are barely above the table: a tag standing behind a face shield could not be read) */
+  [0, 1, 2, 3].forEach(function (i) {
+    var a = -0.62 + i * 0.41, q = mkTabAt(T, a, 0.31);
+    gearOn(T, a - 0.07, -0.22, 'helmet', i, 'Helmet Mk ' + MK4[i], IH.armor[i][0], IH.armor[i][1], null, null);
+    gearOn(T, a + 0.07, 0.05, 'shield', i, 'Shield Mk ' + MK4[i], IH.armor[i][0], IH.armor[i][1], null, null);
+    mkTag({ l1: 'Helmet Mk ' + MK4[i], price: IH.armor[i][0], level: IH.armor[i][1], l3: 'face shield', p3: IH.armor[i][0], x: q[0], y: top, z: q[1], yaw: T.f, w: 0.24 });
+  });
+  T = MK_TABS[1];                                              /* knives, cheapest to dearest, their grips toward you */
+  ['kitchen', 'hunting', 'karambit', 'butterfly', 'kukri', 'gold'].forEach(function (id, i) {
+    gearOn(T, -0.69 + i * 0.275, 0.08, 'knife', id, GEAR_KNIFE[id].name, IH.knives[id], ihLevelFor(IH.knives[id]), id === 'kukri' ? 'long reach, hits hard' : id === 'karambit' || id === 'gold' ? 'quick' : id === 'butterfly' ? 'flicks open' : null, 0.32, 0.2);
+  });
+  T = MK_TABS[2];                                              /* attachments: two rows of four */
+  [['sight', 'on top of a gun'], ['scope2', 'on top of a gun'], ['scope4', 'on top of a gun'], ['supp', 'on the muzzle'], ['grip', 'under a long gun'], ['laser', 'on the side'], ['light', 'on the side'], ['bigmag', 'half as many again']].forEach(function (q, i) {
+    var row = i < 4 ? 0 : 1, a = -0.6 + (i % 4) * 0.4;
+    gearOn(T, a, row ? 0.13 : -0.26, 'att', q[0], GEAR_ATT[q[0]].name, IH.attach[q[0]], ihLevelFor(IH.attach[q[0]]), q[1], row ? 0.33 : -0.07, 0.2);
+  });
+  T = MK_TABS[3];                                              /* supplies: food, the medkit, the ammo rig */
+  [['fruit', 'Mango'], ['bar', 'Ration bar'], ['beans', 'Can of beans']].forEach(function (q, i) { gearOn(T, -0.66 + i * 0.3, -0.05, 'food', q[0], q[1], IH.food[0], IH.food[1], 'gives back 25 health', 0.2, 0.2); });
+  var mp = mkTabAt(T, 0.3, -0.05), mq = mkTabAt(T, 0.3, 0.2), ms = mkSpot(mp[0], top, mp[1]), em = mkEntry({ kind: 'item', key: 'medkit', name: 'Medkit', price: IH.medkit[0], level: IH.medkit[1] });
+  em.spawn = function () { var it = crMedkit(ms, 0, 0); it.obj.rotation.y = T.f + 0.2; mkItemIn(em, it); };
+  mkTag({ l1: 'Medkit', price: em.price, level: em.level, l3: 'heals you to full', x: mq[0], y: top, z: mq[1], yaw: T.f, w: 0.2 });
+  var rp = mkTabAt(T, 0.64, -0.05), rq = mkTabAt(T, 0.64, 0.24), er = mkEntry({ kind: 'item', key: 'rig', name: 'Ammo rig', price: IH.rig[0], level: IH.rig[1] });
+  er.spawn = function () { var o = rigThing(VEST.ITEM); o.position.set(rp[0], top + 0.002, rp[1]); o.rotation.y = T.f; EX.world.add(o); mkItemIn(er, crItemMake('rig', 0, o, null)); };
+  mkTag({ l1: 'Ammo rig', price: er.price, level: er.level, l3: 'holds 4 magazines', x: rq[0], y: top, z: rq[1], yaw: T.f, w: 0.2 });
 }
 function mkItemIn(e, it) { it.inCrate = null; it.shop = e.key; it.state = 'rest'; e.th = it; e.home = it.obj.position.clone(); e.homeQ = it.obj.quaternion.clone(); }
 function mkGunHome(e, g) {                                       /* a display gun on its bench: grip toward the aisle, no magazine in it */
@@ -509,5 +580,6 @@ if (typeof MK_SPOTS !== 'undefined') {                             /* the bazaar
   MK_SPOTS.guns = { pos: V(-4.0, MK_TOP + 0.95, -24.3), at: V(-6.0, MK_TOP + 0.3, -26.3) };
   MK_SPOTS.rifles = { pos: V(4.0, MK_TOP + 1.0, -24.2), at: V(6.3, MK_TOP + 0.3, -26.5) };
   MK_SPOTS.counter = { pos: V(-0.5, MK_TOP + 0.8, -26.2), at: V(-0.6, MK_TOP + 0.42, -28.0) };
+  MK_TABS.forEach(function (T) { var p = mkTabAt(T, 0, 1.25), a = mkTabAt(T, 0, 0); MK_SPOTS['t_' + T.key] = { pos: V(p[0], MK_TOP + 0.95, p[1]), at: V(a[0], MK_TOP + 0.42, a[1]) }; });
 }
 if (window.__manual || window.__xrtest) { window.__ext = { EX: EX, renderer: renderer, scene: scene, mk: typeof MK !== 'undefined' ? MK : null, mks: MKS, ih: function () { return IH_S; }, sell: mkSell, ring: mkRing, worth: ihWorth, loose: mkLoose, make: shMake, own: shOwn, leave: shLeave, floor: function (x, z, y) { return pgFloor(x, z, y); } }; window.__pg = PG; window.__cr = CR; }

@@ -78,8 +78,10 @@ const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.m
   /* ---- the shop: take the G17 and ring the bench's bell ---- */
   const grabStock = async (key, side) => {
     const at = await page.evaluate((key) => { const e = window.__ext.mks.shop.filter(e => e.key === key)[0], t = e.th; const v = t.def ? t.obj.position.clone() : t.item ? t.com.clone().applyQuaternion(t.obj.quaternion).add(t.obj.position) : t.obj.position.clone(); return { p: v.toArray(), side: e.side || 0, xa: e.xa || 0 }; }, key);
-    if (at.side) await put(at.xa - at.side * 0.45, F + EYE, at.p[2]); else await put(at.p[0], F + EYE, at.p[2] + 0.95);
-    await page.evaluate((s) => { window.__xrg.yaw = s > 0 ? -Math.PI / 2 : s < 0 ? Math.PI / 2 : 0; }, at.side); await frames(12);
+    const TAB = SITE === 'market' ? [[-4.45, -22.6, 3 * Math.PI / 4], [4.45, -22.6, -3 * Math.PI / 4], [-2.45, -22.6, -3 * Math.PI / 4], [2.45, -22.6, 3 * Math.PI / 4]].filter(t => Math.hypot(at.p[0] - t[0], at.p[2] - t[1]) < 1.0)[0] : null;      /* (a thing on one of the corner stalls: stand in front of that table) */
+    if (TAB) { await put(TAB[0] + Math.sin(TAB[2]) * 0.8, F + EYE, TAB[1] + Math.cos(TAB[2]) * 0.8); await page.evaluate((f) => { window.__xrg.yaw = f; }, TAB[2]); await frames(12); }
+    else { if (at.side) await put(at.xa - at.side * 0.45, F + EYE, at.p[2]); else await put(at.p[0], F + EYE, at.p[2] + 0.95);
+    await page.evaluate((s) => { window.__xrg.yaw = s > 0 ? -Math.PI / 2 : s < 0 ? Math.PI / 2 : 0; }, at.side); await frames(12); }
     const hd = await head(); await place(side, [hd[0], hd[1] + 0.3, hd[2]]); await frames(4); await place(side, [at.p[0], at.p[1] + 0.3, at.p[2]]); await frames(5);
     const miss = await reachTo(side, [at.p[0], at.p[1] + 0.07, at.p[2]]); await btn(side, 'squeeze', 1); await frames(8);
     await place(side, [at.p[0], at.p[1] + 0.4, at.p[2]]); await frames(6);
@@ -145,9 +147,11 @@ const IWER = fs.readFileSync('/home/claude/xrtest/node_modules/iwer/build/iwer.m
   miss = await grabStock('rig', 'right'); console.log('ammo rig: missed by', miss.toFixed(3), 'in hand', await page.evaluate(() => { const i = window.__xrg.hands[1].pgItem; return i ? i.kind : 'nothing'; }));
   await page.screenshot({ path: path.join(outDir, 'rig_held.png') });
   await ringNearest('right'); await frames(20); console.log('ammo rig bought:', JSON.stringify(await S()));
-  await put(0, F + EYE, -25.2); await page.evaluate(() => { window.__xrg.yaw = 0; }); await frames(25);      /* step back onto open floor: the slap on the bell shoves the emulated body about */
-  const hr = await head(), ch = await page.evaluate(() => window.__pg.anchors.chest.toArray());
-  await place('right', [hr[0] + 0.25, hr[1] - 0.1, hr[2] - 0.3]); await frames(5); await place('right', [ch[0], ch[1], ch[2]]); await frames(8); console.log('   just before letting go:', await page.evaluate(() => { const h = window.__xrg.hands[1], W = window.__wear, t = h.pgItem, r = v => v.toArray().map(x => +x.toFixed(2)).join(','); return 'hand ' + r(h.cur) + ' | wear chest ' + (W && W.C ? r(W.C) : '?') + ' | gun chest ' + r(window.__pg.anchors.chest) + ' | item ' + (t ? t.kind + ' shop ' + t.shop + ' owned ' + t.owned : 'none') + ' | k ' + window.__xrg.k; })); await btn('right', 'squeeze', 0); await frames(30); await rest(); await frames(10);
+  await page.evaluate(() => { window.__xrg.yaw = 0; }); await frames(6); await put(-3.4, F + EYE, -26.0); await frames(8); await put(-3.4, F + EYE, -26.0); await frames(25);      /* (turn first, then stand there: turning swings the hands through whatever is near, and a hand that meets something shoves you) */      /* step back onto open floor: the slap on the bell shoves the emulated body about */
+  let ch = await page.evaluate(() => window.__pg.anchors.chest.toArray());
+  for (let i = 0; i < 30; i++) { await frames(10); const c2 = await page.evaluate(() => window.__pg.anchors.chest.toArray()); const d = Math.hypot(c2[0] - ch[0], c2[1] - ch[1], c2[2] - ch[2]); ch = c2; if (d < 0.004) break; }      /* (your body turns after your head, a little late: wait for it) */
+  const hr = await head(); console.log('   head', JSON.stringify(hr), 'chest', JSON.stringify(ch.map(v => +v.toFixed(2))));
+  await place('right', [hr[0] + 0.25, hr[1] - 0.1, hr[2] - 0.3]); await frames(5); await reachTo('right', ch); await frames(4); console.log('   just before letting go:', await page.evaluate(() => { const h = window.__xrg.hands[1], W = window.__wear, t = h.pgItem, r = v => v.toArray().map(x => +x.toFixed(2)).join(','); return 'hand ' + r(h.cur) + ' | wear chest ' + (W && W.C ? r(W.C) : '?') + ' | gun chest ' + r(window.__pg.anchors.chest) + ' | item ' + (t ? t.kind + ' shop ' + t.shop + ' owned ' + t.owned : 'none') + ' | k ' + window.__xrg.k; })); await btn('right', 'squeeze', 0); await frames(30); await rest(); await frames(10);
   console.log('let go at the chest: rigOff', await page.evaluate(() => window.__pg.rigOff), '| worn', JSON.stringify(await page.evaluate(() => window.__ext.ih().worn)));
   await page.evaluate(() => { window.__pg.rigAlways = true; }); await frames(20); console.log('pouches shown now', await page.evaluate(() => window.__pg.slots.filter(s => s.pouch && s.pouch.visible).length), '| save', JSON.stringify(await S()));
   }

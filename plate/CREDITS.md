@@ -32,6 +32,13 @@ Tables: Quaternius, Modular Dungeon pack (CC0).
 
 Your ape: "Gorilla Tag type Chimp Player Model" by CartoonsFR, CC BY 4.0 (sketchfab.com/3d-models/gorilla-tag-type-chimp-player-model-3cd55335037b4519a77f389c8a530232). Changed for Idol Hands (`models/ape.glb`): the ears turn out to the sides and the neck is a little fuller and longer; the face is untouched. In the game its fur is colored brown, the insides of its ears are skin-toned, and its arms are posed to your hands.
 
+## Attachments, knives, food and head armor (Dec 9)
+
+- Red dot sight, 2x scope, 4x scope, suppressor, foregrip, laser and bigger magazine: zees-games' fc-weapons (github.com/zees-games/fc-weapons), CC0. Darkened here, and the scopes' lenses cut out so their glass can be real.
+- Kitchen knife: Godot Dojo's XR Weapons pack, CC0; its steel and black riveted handle painted here.
+- Hunting knife: Vinrax (opengameart.org), CC0.
+- Karambit, gold karambit, butterfly knife, kukri, flashlight, the switch, mango, ration bar, can of beans, the four helmets and the four face shields: made for this game by the scripts in `src/gear/` (no outside model; no free ones could be fetched). The models are packed into `src/gear_models.js`.
+
 ## Notes
 
 The gun numbers on this page (damage, magazine sizes, fire rates) are first test values. Some gun names are real brand names and may change before release.

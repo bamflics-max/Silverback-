@@ -6,9 +6,10 @@
    On the base plate: four crates behind where you start, and a button that closes them all and fills them again.
    Also here: the raid's four magazine slots across your chest (they replace the plate's endless pouch, his pick). */
 var CR = { list: [], items: [], gen: 0, cool: 0, magBox: {}, idolGeo: null, ready: false, vr: false };
-var CR_SIZE = { small: { L: 1.0, H: 0.4, W: 0.5 }, big: { L: 1.7, H: 0.52, W: 0.66 } }, CR_T = 0.03, CR_FL = 0.05;      /* a big one fits the AWP, a small one the MP5 */
+var CR_SIZE = { small: { L: 1.0, H: 0.4, W: 0.5 }, big: { L: 1.7, H: 0.52, W: 0.66 }, vault: { L: 1.95, H: 0.5, W: 0.9 } }, CR_T = 0.03, CR_FL = 0.05;      /* (vault: the special crate on the vault's plinth, in its own black and gold: any gun, with every attachment that fits it) */      /* a big one fits the AWP, a small one the MP5 */
 var CR_SMALL = [['g17', 30], ['revolver', 18], ['deagle', 10], ['uzi', 16], ['mac10', 16], ['mp5', 12], ['vector', 8]];
 var CR_BIG = [['ak47', 22], ['m4', 22], ['aug', 14], ['pump', 18], ['dbl', 14], ['aa12', 6], ['awp', 4], ['m249', 4]];
+var CR_VAULT = [['ak47', 20], ['m4', 20], ['aug', 14], ['aa12', 14], ['awp', 12], ['m249', 12], ['vector', 8]];      /* the vault is the deepest room on the map: its crate is worth the walk */
 var CR_IDOL = [['wood', 70], ['stone', 25], ['jade', 4], ['gold', 1]];
 var crV1 = new THREE.Vector3(), crV2 = new THREE.Vector3(), crQ = new THREE.Quaternion();
 function crPick(list) { var t = 0, i, r; list.forEach(function (e) { t += e[1]; }); r = Math.random() * t; for (i = 0; i < list.length; i++) { r -= list[i][1]; if (r <= 0) return list[i][0]; } return list[0][0]; }
@@ -21,10 +22,10 @@ function crOpen(c) { return c.a > 0.5; }
 /* ---- the crate: an open-topped body that stays put (you can stand on its rim, reach inside), and a lid on a hinge along its back edge ---- */
 function crBuild(x, z, ry, size, peek, y0) {                 /* y0: the floor it stands on (a map with more than one level) */
   var S = CR_SIZE[size], L = S.L, W = S.W, Hb = S.H * 0.7, Hl = S.H * 0.3, t = CR_T, fl = Math.max(CR_FL, Hb * 0.55);      /* the loot sits on packing near the rim: you reach in, you don't climb in (Dec 6 playtest) */
-  var c = { x: x, z: z, y0: y0 || 0, ry: ry, ca: Math.cos(ry), sa: Math.sin(ry), size: size, L: L, W: W, Hb: Hb, Hl: Hl, floor: fl, open: false, a: 0, va: 0, hand: null, things: [], peek: !!peek, gen: 0, rollAt: 0 };
+  var c = { x: x, z: z, y0: y0 || 0, ry: ry, ca: Math.cos(ry), sa: Math.sin(ry), size: size, L: L, W: W, Hb: Hb, Hl: Hl, floor: fl, open: false, a: 0, va: 0, hand: null, things: [], peek: !!peek, gen: 0, rollAt: 0, special: size === 'vault' }, sk = size === 'vault' ? 'xVCrate' : 'xCrate';
   function P(u, y, v) { return crW(c, u, y, v); }
   shadowF(x, z, L + 0.5, W + 0.5, ry, c.y0);
-  texBox('xCrateF', 'xCrateE', null, x, c.y0, z, L, Hb, W, ry, 0, 0.7);
+  texBox(sk + 'F', sk + 'E', null, x, c.y0, z, L, Hb, W, ry, 0, 0.7);
   var l = L / 2 - t, w = W / 2 - t, ol = L / 2, ow = W / 2;
   quad('xCrateIn', P(-l, fl, -w), P(l, fl, -w), P(l, fl, w), P(-l, fl, w), P(0, fl - 1, 0));                                  /* the floor inside */
   quad('xCrateIn', P(-l, fl, w), P(l, fl, w), P(l, Hb, w), P(-l, Hb, w), P(0, Hb / 2, w + 1));                                /* the four walls, inside */
@@ -35,7 +36,7 @@ function crBuild(x, z, ry, size, peek, y0) {                 /* y0: the floor it
   quad('xCrateRim', P(-ol, Hb, -ow), P(ol, Hb, -ow), P(ol, Hb, -w), P(-ol, Hb, -w), P(0, Hb - 1, 0));
   quad('xCrateRim', P(l, Hb, -w), P(ol, Hb, -w), P(ol, Hb, w), P(l, Hb, w), P(0, Hb - 1, 0));
   quad('xCrateRim', P(-ol, Hb, -w), P(-l, Hb, -w), P(-l, Hb, w), P(-ol, Hb, w), P(0, Hb - 1, 0));
-  var LW = W + 0.05, LL = L + 0.05, pivot = new THREE.Group(), lid = new THREE.Mesh(crLidGeo(LL, Hl, LW), crLidMats());
+  var LW = W + 0.05, LL = L + 0.05, pivot = new THREE.Group(), lid = new THREE.Mesh(crLidGeo(LL, Hl, LW), crLidMats(c.special));
   pivot.rotation.order = 'YXZ'; pivot.rotation.y = ry; pivot.position.copy(P(0, Hb, -LW / 2)); lid.position.set(0, Hl / 2, LW / 2); pivot.add(lid); EX.world.add(pivot);
   c.pivot = pivot; c.LW = LW; c.LL = LL; c.hinge = pivot.position.clone(); c.a0 = Math.atan2(Hl / 2, LW);
   CR.list.push(c); return c;
@@ -45,9 +46,10 @@ function crLidGeo(L, H, W) {                                /* a box whose sides
   for (f = 0; f < 6; f++) { if (f === 2 || f === 3) continue; for (i = 0; i < 4; i++) uv.setY(f * 4 + i, 0.7 + 0.3 * uv.getY(f * 4 + i)); }
   uv.needsUpdate = true; return g;
 }
-function crLidMats() {
-  if (CR.lidMats) return CR.lidMats;
+function crLidMats(vault) {
   function M(t) { return new THREE.MeshLambertMaterial({ map: t, color: 0xb8b8b0 }); }
+  if (vault) { if (!CR.lidMatsV) { var ve = M(TEX.xVCrateE), vf = M(TEX.xVCrateF); CR.lidMatsV = [ve, ve, M(TEX.xVCrateT), new THREE.MeshLambertMaterial({ color: 0x1c1a16 }), vf, vf]; } return CR.lidMatsV; }
+  if (CR.lidMats) return CR.lidMats;
   var e = M(TEX.xCrateE), f = M(TEX.xCrateF), under = new THREE.MeshLambertMaterial({ color: 0x343d24 });
   CR.lidMats = [e, e, M(TEX.xCrateT), under, f, f]; return CR.lidMats;
 }
@@ -132,6 +134,7 @@ function crGunPlace(g) {                                     /* a crate gun has 
   g.obj.quaternion.setFromAxisAngle(PG_Y, Math.PI / 2 + c.ry).multiply(PG_FLAT);
   pgV1.copy(g.mid).applyQuaternion(g.obj.quaternion); crW(c, u, 0, w.v, pgV2);
   g.obj.position.set(pgV2.x - pgV1.x, c.y0 + c.floor + g.thick / 2 + 0.004, pgV2.z - pgV1.z); g.home.copy(g.obj.position); g.homeQ.copy(g.obj.quaternion); g.placed = true;
+  if (w.kit && typeof gearKit === 'function') gearKit(g);                                        /* the vault's crate: every attachment that fits, already on */
 }
 function crItemMake(kind, tier, obj, c) {
   obj.updateMatrixWorld(true);
@@ -183,6 +186,10 @@ function crKill(t) {                                         /* take away someth
 }
 function crRoll(c) {                                          /* fill a crate: about 1 in 6 stays empty */
   c.things.forEach(function (t) { if (t.inCrate === c) crKill(t); }); c.things = []; c.gen++; c.wantGun = null;
+  if (c.special) {                                             /* the vault's crate is never empty: one of the big guns, fully kitted, and two spare magazines */
+    var any = crPick(CR_VAULT);
+    crGun(c, any, 0, -(c.W / 2 - CR_T) * 0.36); c.wantGun.kit = true; crMag(c, any, -0.2, (c.W / 2 - CR_T) * 0.5); crMag(c, any, 0.2, (c.W / 2 - CR_T) * 0.5); return;
+  }
   if (Math.random() < 1 / 6) return;
   var big = c.size === 'big', gunId = null, n, front = [], i;
   if (big) { gunId = crPick(CR_BIG); n = 1 + (Math.random() < 0.5 ? 1 : 0); }
@@ -190,8 +197,15 @@ function crRoll(c) {                                          /* fill a crate: a
   if (gunId) { crGun(c, gunId, -0.02, -(c.W / 2 - CR_T) * 0.42); front.push({ mag: gunId }); }                         /* the gun along the back, loaded; its spare in front of it */
   for (i = 0; i < n; i++) front.push(Math.random() < 0.6 ? { mag: Math.random() < 0.7 ? crPick(big ? CR_BIG : CR_SMALL) : crPick(big ? CR_SMALL : CR_BIG) } : { medkit: true });
   if (Math.random() < 1 / 15) front.push({ idol: crPick(CR_IDOL) });
-  var room = c.L - 2 * CR_T - 0.1, step = room / front.length, u = -room / 2 + step / 2, v = (c.W / 2 - CR_T) * 0.45;
-  front.forEach(function (f) { if (f.mag) crMag(c, f.mag, u, v); else if (f.medkit) crMedkit(c, u, v); else crIdol(c, f.idol, u, v); u += step; });
+  if (typeof gearLoot === 'function') gearLoot(c, big, front, !!gunId);                                               /* food, attachments and knives in small crates; armor and bags in big ones; the switch, rarely, in any */
+  /* laid out along the front, each thing given the room it needs; what doesn't fit is left out, last come first */
+  function wide(f) { return f.gear ? gearWide(f.gear[0], f.gear[1]) : f.medkit ? 0.22 : f.idol ? 0.17 : 0.13; }
+  front.filter(function (f) { return f.back; }).slice(0, 1).forEach(function (f) { gearInCrate(c, f.gear[0], f.gear[1], 0, -(c.W / 2 - CR_T) * 0.42); });      /* (a long knife, in a crate with no gun: along the back, where the gun would lie) */
+  front = front.filter(function (f) { return !f.back; }); if (!front.length) return;
+  var room = c.L - 2 * CR_T - 0.08, tot = 0; front.forEach(function (f) { tot += wide(f); });
+  while (tot > room && front.length > 1) tot -= wide(front.pop());
+  var gap = (room - tot) / front.length, u = -room / 2, v = (c.W / 2 - CR_T) * 0.45;
+  front.forEach(function (f) { var w = wide(f), at = u + gap / 2 + w / 2; if (f.mag) crMag(c, f.mag, at, v); else if (f.medkit) crMedkit(c, at, v); else if (f.gear) gearInCrate(c, f.gear[0], f.gear[1], at, v); else crIdol(c, f.idol, at, v); u += w + gap; });
 }
 function crRestock() {                                        /* every lid drops shut; each crate fills again once it's closed */
   var t = typeof XRG !== 'undefined' ? XRG.time : 0;

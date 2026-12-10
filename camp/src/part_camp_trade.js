@@ -16,7 +16,7 @@ var MK = { t: 0, scale: null };                                   /* (the shop p
 function mkStep(dt) { MK.t += dt || 0.016; campStep(dt); }
 function mkZone(fn) { campZone(CAMP_L, fn); }
 var CT = { top: C3.F1 + 0.34, bx: 2.1, bz: -11.6, stand: { x: 1.6, z: -11.8 }, sx: -4.9, sz: -6.7, slots: [], og: 0, os: 0, count: 0, card: null, shelfCard: null };
-var CAMP_SHELVES = [{ name: 'Pistols', rows: [['g17', 'revolver', 'deagle']] }, { name: 'SMGs', rows: [['mac10', 'uzi'], ['mp5', 'vector']] }, { name: 'Shotguns', rows: [['dbl', 'pump'], ['aa12']] }, { name: 'Rifles', rows: [['ak47'], ['m4'], ['aug']] }, { name: 'Heavy guns', rows: [['awp'], ['m249']] }, { name: 'Gear' }];
+var CAMP_SHELVES = [{ name: 'Pistols', rows: [['g17', 'revolver', 'deagle']] }, { name: 'SMGs', rows: [['mac10', 'uzi'], ['mp5', 'vector']] }, { name: 'Shotguns', rows: [['dbl', 'pump'], ['aa12']] }, { name: 'Rifles', rows: [['ak47'], ['m4'], ['aug']] }, { name: 'Heavy guns', rows: [['awp'], ['m249']] }, { name: 'Gear' }, { name: 'Head armor' }, { name: 'Knives and food' }, { name: 'Attachments' }];      /* (the last three, Dec 9) */
 SHP = { y: C3.F1, scale: { x: -0.35, y: C3.F1, z: -11.95, s: 0.5, pan: 0.28, yaw: 0, key: 'cBeam' }, lever: { x: -0.78, z: -11.32, yaw: 0 },
   near: function (p) { return p.y > C3.F1 - 0.8 && p.y < C3.F2 - 0.2 && p.z < -4 && p.z > C3.PZ - 1.5 && Math.abs(p.x) < 9; },      /* downstairs or on the porch: from the forest floor none of it can be seen */
   inside: function (p) { return p.y > C3.F1 - 0.5 && p.y < C3.F2 && p.z < C3.Z0 + 0.2 && p.z > C3.PZ - 0.3 && p.x > -8 && p.x < 8.4; },      /* unpaid things stay on the porch */
@@ -64,7 +64,7 @@ function mkGoods() {
       });
     });
   });
-  var gi = CAMP_SHELVES.length - 1, zc = CT.bz - 0.42, cards = CT.bz - 0.1, n = 0;
+  var gi = CAMP_SHELVES.map(function (S) { return S.name; }).indexOf('Gear'), zc = CT.bz - 0.42, cards = CT.bz - 0.1, n = 0;
   function at() { return CT.bx + 0.26 + (n++) * 0.41; }
   MK_VESTS.forEach(function (m, i) {
     var x = at(), e = mkEntry({ kind: 'item', key: 'armor:' + (i + 1), name: m[2], price: IH.armor[i][0], level: IH.armor[i][1], shelf: gi });
@@ -82,6 +82,25 @@ function mkGoods() {
   var mx = at(), ms = mkSpot(mx, top, zc), em = mkEntry({ kind: 'item', key: 'medkit', name: 'Medkit', price: IH.medkit[0], level: IH.medkit[1], shelf: gi });
   em.spawn = function () { var it = crMedkit(ms, 0, 0); it.obj.rotation.y = 0.2; mkItemIn(em, it); };
   mkTag({ l1: 'Medkit', price: em.price, level: em.level, l3: 'heals you to full', x: mx, y: top, z: cards, yaw: 0, shelf: gi });
+  /* the three new shelves (Dec 9): head armor, knives and food, attachments */
+  var MK4 = ['I', 'II', 'III', 'IV'];
+  function gearOn(shelf, x, z, kind, id, name, price, level, note, tz, tw) {
+    var key = kind + ':' + (kind === 'helmet' || kind === 'shield' ? id + 1 : id), e = mkEntry({ kind: 'item', key: key, name: name, price: price, level: level, shelf: shelf });
+    e.spawn = function () { var it = gearItem(kind, id, x, top, z, 0); if (it) mkItemIn(e, it); };
+    mkTag({ l1: name, price: price, level: level, l3: note, x: x, y: top, z: tz, yaw: 0, shelf: shelf, w: tw || 0.22 });
+  }
+  [0, 1, 2, 3].forEach(function (i) {                           /* each Mark's helmet at the back, its face shield in front of it */
+    var x = CT.bx + 0.5 + i * 0.8;
+    gearOn(gi + 1, x - 0.14, CT.bz - 0.72, 'helmet', i, 'Helmet Mk ' + MK4[i], IH.armor[i][0], IH.armor[i][1], Math.round(IH.cut[i] * 100) + '% off head hits', CT.bz - 0.52, 0.2);
+    gearOn(gi + 1, x + 0.16, CT.bz - 0.34, 'shield', i, 'Shield Mk ' + MK4[i], IH.armor[i][0], IH.armor[i][1], 'clips to a helmet', CT.bz - 0.12, 0.2);
+  });
+  ['kitchen', 'hunting', 'karambit', 'butterfly', 'kukri', 'gold'].forEach(function (id, i) {
+    gearOn(gi + 2, CT.bx + 0.24 + i * 0.36, CT.bz - 0.36, 'knife', id, GEAR_KNIFE[id].name, IH.knives[id], ihLevelFor(IH.knives[id]), id === 'kukri' ? 'long reach, hits hard' : id === 'karambit' || id === 'gold' ? 'quick' : id === 'butterfly' ? 'flicks open' : null, CT.bz - 0.1, 0.22);
+  });
+  [['fruit', 'Mango'], ['bar', 'Ration bar'], ['beans', 'Can of beans']].forEach(function (q, i) { gearOn(gi + 2, CT.bx + 2.42 + i * 0.34, CT.bz - 0.4, 'food', q[0], q[1], IH.food[0], IH.food[1], '25 health', CT.bz - 0.1, 0.22); });
+  [['sight', 'on top of a gun'], ['scope2', 'on top of a gun'], ['scope4', 'on top of a gun'], ['supp', 'on the muzzle'], ['grip', 'under a long gun'], ['laser', 'on the side'], ['light', 'on the side'], ['bigmag', 'half as many again']].forEach(function (q, i) {
+    gearOn(gi + 3, CT.bx + 0.26 + i * 0.41, CT.bz - 0.42, 'att', q[0], GEAR_ATT[q[0]].name, IH.attach[q[0]], ihLevelFor(IH.attach[q[0]]), q[1], CT.bz - 0.1, 0.24);
+  });
 }
 
 /* ---- every frame: the shelf's card, your storage ---- */
@@ -90,7 +109,7 @@ function ctSlap(p, key, fn) {                                     /* a hand land
 }
 function ctRecords() {                                            /* what's in storage and not out in the world: guns first, dearest first */
   function worth(r) { var p = r.k.split(':'); return p[0] === 'gun' ? 1e9 + (p[1] === 'keeper' ? IH.keeperDeagle : (IH.guns[p[1]] || [0])[0]) : p[0] === 'idol' ? IH.idols[p[1]] || 0 : p[0] === 'armor' ? IH.armor[+p[1] - 1][0] : p[0] === 'bag' ? IH.bags[p[1]][0] : p[0] === 'medkit' ? IH.medkit[0] : 100; }
-  var W = IH_S.worn || {}, carry = (IH_S.carry || []).concat(W.items || [], [W.vest, W.bag, W.rig]);      /* (what you carried in is on you, or about to be, and so is what you wear and what's in your bag: not on the tray) */
+  var W = IH_S.worn || {}, carry = (IH_S.carry || []).concat(W.items || [], [W.vest, W.bag, W.rig, W.helmet, W.shield]);      /* (what you carried in is on you, or about to be, and so is what you wear and what's in your bag: not on the tray) */
   return IH_S.stash.filter(function (r) { var o = MKS.out[r.id]; return carry.indexOf(r.id) < 0 && (!o || (o !== true && (mkGone(o) || o.stored))); }).sort(function (a, b) { return worth(b) - worth(a); });
 }
 function ctClear() { CT.slots.forEach(function (S) { if (S.th && !mkOnYou(S.th)) { S.th.stored = null; delete MKS.out[S.th.owned]; if (S.th.def || S.th.item) crKill(S.th); else pgKillMag(S.th); } S.th = null; S.rec = null; S.wait = false; }); }
@@ -123,7 +142,7 @@ function ctStep(dt, live) {
         S.wait = false; if (S.rec !== rec) { if (t.def || t.item) crKill(t); else pgKillMag(t); return; }
         t.owned = rec.id; t.stored = S; MKS.out[rec.id] = t; S.th = t;
         if (t.def) shLay(t, S.x + (t.box.max.z - t.box.min.z) / 2, top, S.z, -Math.PI / 2); else shLay(t, S.x, top, S.z, 0);
-      }, rec.n);
+      }, rec.n, rec.a);
     }
   });
   var n = recs.length, shown = CT.slots.filter(function (S) { return S.rec; }).length;

@@ -9,3 +9,5 @@
 - The vests and the ammo rig (Dec 9): made for this game by `src/make_vests.py` (see `src/vest_models.js`); no outside model.
 - The scale's dial, slab, lever and coin spout, the price cards, the coins and the coin pouch are drawn from code in `src/part_market_shop.js`.
 - The practice trader and the practice customers are the ape model again, with their own fur colours; the trader's pack and the customer's satchel are Quaternius's backpack (CC0); the straw hat, scarf, coin bundles, slate and stall benches are drawn from code in `src/part_market_trade.js`.
+- The price tags' handwriting (Dec 9): Caveat Brush by Impallari Type, SIL Open Font License 1.1 (from the @fontsource/caveat-brush package), cut down to the letters used and packed into `src/tag_font.js`. The paper tags themselves are drawn from code.
+- The attachments, knives, food, helmets and face shields on the corner stalls are the base plate's (`plate/src/part_gear.js`; credited in `plate/CREDITS.md`).
