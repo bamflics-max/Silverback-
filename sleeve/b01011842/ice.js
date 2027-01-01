@@ -1,12 +1,13 @@
 // everything you can win off somebody: what it is, what it's worth, and what it's made of
 import * as THREE from './lib/three.module.min.js';import {V,part,recolor,jewel,join2} from './gfx.js';
 const GOLD='#f2ae3a',ROSE='#ff9f86',PLAT='#dfe6ee',DK='#17181c',ST='#b9bec8';
+const W=(n,v,t,w)=>({n,v,t,w}),C=(n,v,t,c,p)=>p?{n,v,t,c,p}:{n,v,t,c};
 export const ICE={
- i_chain:{n:'Gold Rope',v:8e3,c:[null]},i_goldwatch:{n:'Green Face',v:12e3,w:()=>part('i_goldwatch')},i_icewatch:{n:'Ice Watch',v:15e3,w:()=>part('i_icewatch')},
- duck:{n:'Diamond Duck',v:60e3,c:['#ffd24a',1],p:['duck','#ffe14a',4,0]},chrono:{n:'Gold Chronograph',v:75e3,w:()=>jewel('chrono',[GOLD,DK,ST,'#1d2026'],6)},blue:{n:'Blue Ice',v:90e3,w:()=>recolor('i_icewatch','#3f8cff',5)},
- car:{n:'Ruby Coupe',v:3e5,c:[ROSE,1],p:['car','#ff2f4d',4,1]},deep:{n:'Platinum Diver',v:35e4,w:()=>jewel('chrono',[PLAT,'#0f2f6b','#eef3f8','#123a86'],6)},green:{n:'Emerald Ice',v:4e5,w:()=>recolor('i_icewatch','#1fd67a',5)},
- skull:{n:'Frozen Skull',v:12e5,c:['#eef4ff',2],p:['skull','#f4f8ff',4,0]},frost:{n:'All-Diamond Gold',v:135e4,w:()=>recolor('i_goldwatch','#ffe9a8',5)},black:{n:'Black Ice',v:15e5,w:()=>recolor('i_icewatch','#4a4d5c',5)},
- monkey:{n:'The Monkey',v:6e6,c:['#fff3cf',2],p:['monkey','#ffffff',4,0]},red:{n:'Red Gold Chronograph',v:7e6,w:()=>jewel('chrono',['#ff7a5c','#7a0a16','#ffd9a0','#a10f22'],6)},rainbow:{n:'Rainbow Ice',v:8e6,w:rainbow}};
+ i_chain:C('Gold Rope',8e3,1,[null]),silver:C('Silver Rope',9e3,1,['#cfd6df',1]),i_goldwatch:W('Green Face',12e3,1,()=>part('i_goldwatch')),i_icewatch:W('Ice Watch',15e3,1,()=>part('i_icewatch')),diver:W('Steel Diver',11e3,1,()=>jewel('chrono',[ST,'#0c3b2c','#dfe4ea','#10120f'],6)),
+ duck:C('Diamond Duck',60e3,2,['#ffd24a',1],['duck','#ffe14a',4,0]),chrono:W('Gold Chronograph',75e3,2,()=>jewel('chrono',[GOLD,DK,ST,'#1d2026'],6)),blue:W('Blue Ice',9e4,2,()=>recolor('i_icewatch','#3f8cff',5)),pink:W('Pink Ice',95e3,2,()=>recolor('i_icewatch','#ff7fb4',5)),soda:W('Red and Blue Diver',7e4,2,()=>jewel('chrono',[ST,'#c4132c','#eef2f6','#143a8c'],6)),
+ car:C('Ruby Coupe',3e5,3,[ROSE,1],['car','#ff2f4d',4,1]),deep:W('Platinum Diver',35e4,3,()=>jewel('chrono',[PLAT,'#0f2f6b','#eef3f8','#123a86'],6)),green:W('Emerald Ice',4e5,3,()=>recolor('i_icewatch','#1fd67a',5)),purple:W('Purple Ice',42e4,3,()=>recolor('i_icewatch','#a05cff',5)),gduck:C('Emerald Duck',32e4,3,['#eef4ff',2],['duck','#2fe07f',4,0]),
+ skull:C('Frozen Skull',12e5,4,['#eef4ff',2],['skull','#f4f8ff',4,0]),frost:W('All-Diamond Gold',135e4,4,()=>recolor('i_goldwatch','#ffe9a8',5)),black:W('Black Ice',15e5,4,()=>recolor('i_icewatch','#4a4d5c',5)),rskull:C('Ruby Skull',16e5,4,[ROSE,1],['skull','#ff2446',4,0]),white:W('White Ghost',14e5,4,()=>jewel('chrono',['#ffffff','#ffffff','#e9eef5','#f4f7fb'],6)),
+ monkey:C('The Monkey',6e6,5,['#fff3cf',2],['monkey','#ffffff',4,0]),red:W('Red Gold Chronograph',7e6,5,()=>jewel('chrono',['#ff7a5c','#7a0a16','#ffd9a0','#a10f22'],6)),rainbow:W('Rainbow Ice',8e6,5,rainbow),gmonkey:C('The Gold Monkey',75e5,5,['#ffd24a',1],['monkey','#ffc53a',4,0])};
 // who bets what, at each table: pearl, duke, benny
 export const BETS=[['i_chain','i_goldwatch','i_icewatch'],['duck','chrono','blue'],['car','deep','green'],['skull','frost','black'],['monkey','red','rainbow']];
 export const isChain=id=>!!(ICE[id]&&ICE[id].c);
