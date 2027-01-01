@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Menace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#0c1020;color:#f2f4fa;font-family:"Space Grotesk","Helvetica Neue",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0}
+#top{position:fixed;left:22px;right:22px;top:calc(18px + env(safe-area-inset-top));pointer-events:none;text-shadow:0 1px 14px rgba(5,8,20,.8)}
+#top b{display:block;font-size:34px;font-weight:700;letter-spacing:-.035em;line-height:1}
+#sub{display:block;margin-top:8px;font-size:16px;color:#cdd4e6;max-width:30ch;line-height:1.35}
+#go{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:66px;padding:0 44px;border:0;border-radius:14px;background:#ff5a36;color:#1a0500;font:700 24px "Space Grotesk","Helvetica Neue",sans-serif;letter-spacing:-.02em}
+#go[disabled]{background:#2a3148;color:#98a2bd}
+#ph{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#ph button{min-height:52px;padding:0 20px;border:0;border-radius:12px;background:#f2f4fa;color:#0c1020;font:700 17px "Space Grotesk","Helvetica Neue",sans-serif}
+#ph #pw{background:#ff5a36;color:#1a0500}[hidden]{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head>
+<body><div id="top"><b>Menace</b><span id="sub">Loading the city</span></div>
+<button id="go" disabled>Loading</button>
+<div id="ph" hidden><button id="pw">Next villain</button><button id="sp">Next spot</button><button id="nd">New day</button></div>
+<script type="module" src="game.js"></script></body></html>

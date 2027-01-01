@@ -1,0 +1,13 @@
+const {chromium}=require('/home/claude/giant/node_modules/playwright');const fs=require('fs');
+const ff=(n,f,w=400)=>{const d='/home/claude/menace/node_modules/@fontsource/'+f+'/files/';const x=fs.readdirSync(d).find(k=>k===`${f}-latin-${w}-normal.woff2`);return`@font-face{font-family:"${n}";font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(d+x).toString('base64')})}`};
+const S=[ // text, font, size, background, colour, extra
+['First Banana Bank','Abril',52,'#11261d','#f3dc9a','border:5px solid #c9a64a'],['Pawn & Order','Anton',78,'#f2c230','#16130a','letter-spacing:1px'],
+['Slice of Ape','Lobster',76,'#a81f1c','#fff3dc','border-bottom:14px solid #f4e6c8'],['Deli & Grocery','Bowlby',50,'#1f7a3c','#fff6c9','border-bottom:16px solid #e23c2a'],
+['Laundry Day','Righteous',74,'#0f5f9c','#e8f7ff',''],['Primate Arcade','Righteous',54,'#1a0b33','#ff6bd6','text-shadow:0 0 18px #ff2fc0;border:4px solid #6de0ff'],
+['Knuckle Coffee','Rokkitt',66,'#33211a','#f4dfc4','font-weight:700'],['Cheap Suits','Abril',74,'#e9e3d6','#1c1f2b',''],
+['Hotel Silverback','Anton',58,'#131722','#9fd0ff','text-shadow:0 0 20px #4a9dff;letter-spacing:2px'],['Treetop Records','Lobster',70,'#e8622a','#2b0e05',''],
+['Swing Set Toys','Bowlby',48,'#ffd84a','#c42a6a','border-bottom:14px solid #3bb0c9'],['Noodles','Anton',84,'#c3241d','#ffe08a','border:5px solid #ffe08a'],
+['Moth','Grotesk',92,'#07080b','#ffffff','letter-spacing:-5px;font-weight:700'],['Open 24 hours','Righteous',62,'#101010','#7dffb0','text-shadow:0 0 18px #22e07a'],
+['Cars. Probably stolen.','Rokkitt',58,'#234','#ffe9b0','font-weight:700'],['For rent. Ask the Landlord.','Grotesk',40,'#f4f1ea','#4d3a86','font-weight:700']];
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}),p=await b.newPage({viewport:{width:1024,height:1024}});
+await p.setContent(`<style>${[ff('Anton','anton'),ff('Lobster','lobster'),ff('Bowlby','bowlby-one'),ff('Rokkitt','rokkitt',700),ff('Grotesk','space-grotesk',700),ff('Abril','abril-fatface'),ff('Righteous','righteous')].join('')}body{margin:0;display:grid;grid-template-columns:512px 512px;grid-auto-rows:128px}div{box-sizing:border-box;width:512px;height:128px;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1}</style>`+S.map(s=>`<div style="font-family:'${s[1]}';font-size:${s[2]}px;background:${s[3]};color:${s[4]};${s[5]}">${s[0].replace('&','&amp;')}</div>`).join(''));await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(400);await p.screenshot({path:'/tmp/assets/signs.png'});await b.close()})();

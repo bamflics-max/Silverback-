@@ -1,0 +1,37 @@
+// Downtown City MegaKit pieces -> one small file: simplified near and far meshes, and solid boxes to climb on
+import fs from 'fs';import {MeshoptSimplifier as S} from 'meshoptimizer';await S.ready;S.useExperimentalFeatures=true;
+const D='/tmp/assets/tilakverse-assets/quaternius/downtown-city-megakit/Exports/glTF (Godot)/';
+const L={brick:0,trim:1,metal:2,conc:3,asph:4,slate:5,orn:6,lit1:7,lit2:8,dark:9,dirt:10,sign:11,decal:12};
+// material -> [layer, palette slot] ; slots: 0 as is, 1 brick, 2 trim, 3 accent, 4 metal, 5 window
+const M={MI_RedBrick:[L.brick,1],MI_RedBrick_Pale:[L.brick,1],MI_Trim:[L.trim,2],MI_Trim_Dark:[L.trim,3],MI_Trim_Green:[L.trim,3],MI_Trim_MetalConcrete:[L.metal,4],MI_Concrete:[L.conc,0],MI_Asphalt:[L.asph,0],MI_Roof_Slate:[L.slate,0],MI_Ornaments:[L.orn,0],MI_Dirt:[14,0],MI_FakeInterior:[L.lit1,5],MI_StreetDecals:[L.decal,0]};
+const names=process.argv.slice(2);const CT={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+function load(n){const g=JSON.parse(fs.readFileSync(D+n+'.gltf'));const B=g.buffers.map(b=>{const u=fs.readFileSync(D+decodeURIComponent(b.uri));return u.buffer.slice(u.byteOffset,u.byteOffset+u.length)});
+ const acc=i=>{const a=g.accessors[i],v=g.bufferViews[a.bufferView],T=CT[a.componentType],nc=NC[a.type],st=v.byteStride||nc*T.BYTES_PER_ELEMENT,o=new T(a.count*nc),dv=new T(B[v.buffer],0,0);const base=(v.byteOffset||0)+(a.byteOffset||0);
+  for(let k=0;k<a.count;k++){const s=new T(B[v.buffer].slice(base+k*st,base+k*st+nc*T.BYTES_PER_ELEMENT));o.set(s,k*nc)}return o};
+ const out=[];for(const nd of g.nodes){if(nd.mesh===undefined)continue;const t=nd.translation||[0,0,0],s=nd.scale||[1,1,1],q=nd.rotation||[0,0,0,1];
+  const rot=(x,y,z)=>{const[a,b,c,w]=q,ix=w*x+b*z-c*y,iy=w*y+c*x-a*z,iz=w*z+a*y-b*x,iw=-a*x-b*y-c*z;return[ix*w+iw*-a+iy*-c-iz*-b,iy*w+iw*-b+iz*-a-ix*-c,iz*w+iw*-c+ix*-b-iy*-a]};
+  for(const p of g.meshes[nd.mesh].primitives){const m=g.materials[p.material].name;if(!M[m])continue;const P=acc(p.attributes.POSITION),N=acc(p.attributes.NORMAL),U=acc(p.attributes.TEXCOORD_0),I=new Uint32Array(acc(p.indices));
+   for(let k=0;k<P.length;k+=3){const r=rot(P[k]*s[0],P[k+1]*s[1],P[k+2]*s[2]);P[k]=r[0]+t[0];P[k+1]=r[1]+t[1];P[k+2]=r[2]+t[2];const n=rot(N[k],N[k+1],N[k+2]);N[k]=n[0];N[k+1]=n[1];N[k+2]=n[2]}
+   if(m==='MI_Dirt'){const s=JSON.parse(fs.readFileSync('site/data/bits.json')).sw['#3a2a20'];for(let k=0;k<U.length;k+=2){U[k]=s[0];U[k+1]=s[1]}}out.push({m:M[m],P,N,U,I})}}return out}
+let heavyW=[.05,.05,.05,.12,.12];let PERM=true;function simp(pr,ratio,err){const n=pr.P.length/3,A=new Float32Array(n*5);for(let i=0;i<n;i++){A[i*5]=pr.N[i*3];A[i*5+1]=pr.N[i*3+1];A[i*5+2]=pr.N[i*3+2];A[i*5+3]=pr.U[i*2];A[i*5+4]=pr.U[i*2+1]}
+ const target=Math.max(6,Math.floor(pr.I.length*ratio/3)*3);if(pr.I.length<=12)return pr.I;
+ const scale=S.getScale(pr.P,3);const [r]=S.simplifyWithAttributes(pr.I,pr.P,3,A,5,heavyW,null,target,err/scale,PERM?['Permissive','Prune']:['Prune','LockBorder']);return r}
+const pos=[],nor=[],uv=[],info=[],idx=[],mods={};let tot=[0,0,0];
+let FINE=false,CUR='';function emit(prs,ratio,err){const st=idx.length;for(const pr of prs){let I;if(FINE==='far'){if(pr.m[1]===3||pr.m[1]===2&&pr.I.length>=1200){if(!/Roof|Door/.test(CUR)&&CUR!=='Brick_Window_Trim')continue}PERM=false;I=pr.m[1]===5||pr.m[1]===1?pr.I:simp(pr,CUR==='Trim_Window'?.3:.12,CUR==='Trim_Window'?.07:.09);PERM=true}else if(FINE){PERM=true;I=pr.I.length/3<(pr.m[1]===1||pr.m[1]===2&&pr.I.length<520?400:90)?pr.I:simp(pr,.2,.035)}else I=simp(pr,ratio,err);const map=new Map();
+  for(const i of I){let j=map.get(i);if(j===undefined){j=pos.length/3;map.set(i,j);pos.push(pr.P[i*3],pr.P[i*3+1],pr.P[i*3+2]);nor.push(pr.N[i*3],pr.N[i*3+1],pr.N[i*3+2]);uv.push(pr.U[i*2],pr.U[i*2+1]);info.push(pr.m[0],pr.m[1])}idx.push(j)}}return[st,idx.length-st]}
+function boxes(prs,C=.125){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,zb=1e9;for(const p of prs)for(let k=0;k<p.P.length;k+=3){x0=Math.min(x0,p.P[k]);x1=Math.max(x1,p.P[k]);y0=Math.min(y0,p.P[k+1]);y1=Math.max(y1,p.P[k+1]);zb=Math.min(zb,p.P[k+2])}
+ const w=Math.max(1,Math.round((x1-x0)/C)),h=Math.max(1,Math.round((y1-y0)/C)),cx=(x1-x0)/w,cy=(y1-y0)/h,Z=new Float32Array(w*h).fill(-99);
+ for(const p of prs)for(let t=0;t<p.I.length;t+=3){const v=[0,1,2].map(k=>{const i=p.I[t+k];return[p.P[i*3],p.P[i*3+1],p.P[i*3+2]]});const d=(v[1][1]-v[2][1])*(v[0][0]-v[2][0])+(v[2][0]-v[1][0])*(v[0][1]-v[2][1]);if(Math.abs(d)<1e-7)continue;
+  const a0=Math.max(0,Math.floor((Math.min(v[0][0],v[1][0],v[2][0])-x0)/cx)),a1=Math.min(w-1,Math.floor((Math.max(v[0][0],v[1][0],v[2][0])-x0)/cx)),b0=Math.max(0,Math.floor((Math.min(v[0][1],v[1][1],v[2][1])-y0)/cy)),b1=Math.min(h-1,Math.floor((Math.max(v[0][1],v[1][1],v[2][1])-y0)/cy));
+  for(let b=b0;b<=b1;b++)for(let a=a0;a<=a1;a++){const X=x0+(a+.5)*cx,Y=y0+(b+.5)*cy,l0=((v[1][1]-v[2][1])*(X-v[2][0])+(v[2][0]-v[1][0])*(Y-v[2][1]))/d,l1=((v[2][1]-v[0][1])*(X-v[2][0])+(v[0][0]-v[2][0])*(Y-v[2][1]))/d,l2=1-l0-l1;if(l0<-.01||l1<-.01||l2<-.01)continue;const z=l0*v[0][2]+l1*v[1][2]+l2*v[2][2];if(z>Z[b*w+a])Z[b*w+a]=z}}
+ const q=new Int8Array(w*h);for(let i=0;i<w*h;i++)q[i]=Z[i]<-90?-99:Math.round(Z[i]/.07);const done=new Uint8Array(w*h),out=[];
+ for(let b=0;b<h;b++)for(let a=0;a<w;a++){const i=b*w+a;if(done[i]||q[i]===-99)continue;let e=a;while(e+1<w&&!done[b*w+e+1]&&q[b*w+e+1]===q[i])e++;let f=b;o:while(f+1<h){for(let k=a;k<=e;k++)if(done[(f+1)*w+k]||q[(f+1)*w+k]!==q[i])break o;f++}
+  for(let y=b;y<=f;y++)for(let x=a;x<=e;x++)done[y*w+x]=1;out.push([x0+a*cx,y0+b*cy,x0+(e+1)*cx,y0+(f+1)*cy,q[i]*.07].map(v=>+v.toFixed(3)))}return out}
+for(const n of names){const prs=load(n);let t=0;prs.forEach(p=>t+=p.I.length/3);const heavy=t>120;const fine=/^(Trim_Window|Brick_Window_Trim|Roof_SlateCornice_Window_1|DoorFrame_Trim)$/.test(n);PERM=true;heavyW=[.05,.05,.05,.12,.12];FINE=fine;const near=emit(prs,heavy?.3:.8,heavy?.03:.01),far=(CUR=n,FINE=n==='Trim_Window'?'far':false,0)||emit(prs.filter(p=>p.I.length>12||p.m[1]===5||t<60),heavy?.06:.4,heavy?.16:.05);
+ const mm=[[1e9,1e9,1e9],[-1e9,-1e9,-1e9]];for(const p of prs)for(let k=0;k<p.P.length;k++){mm[0][k%3]=Math.min(mm[0][k%3],p.P[k]);mm[1][k%3]=Math.max(mm[1][k%3],p.P[k])}
+ const win=prs.filter(p=>p.m[1]===5).map(p=>{const u=p.U;let a=[1e9,1e9,-1e9,-1e9];for(let k=0;k<u.length;k+=2){a[0]=Math.min(a[0],u[k]);a[1]=Math.min(a[1],u[k+1]);a[2]=Math.max(a[2],u[k]);a[3]=Math.max(a[3],u[k+1])}return a.map(v=>+v.toFixed(2)).join()});
+ const bx=boxes(prs);mods[n]={n:near,f:far,b:bx,mm:mm.map(a=>a.map(v=>+v.toFixed(3)))};tot[0]+=t;tot[1]+=near[1]/3;tot[2]+=far[1]/3;console.log(n.padEnd(34),t,'->',near[1]/3,far[1]/3,'boxes',bx.length,win.join(' | '))}
+const nv=pos.length/3;console.log('verts',nv,'tris',tot.join(' '));
+const P16=new Int16Array(nv*4),N8=new Int8Array(nv*4),UV=new Float32Array(uv),IN=new Uint8Array(info);for(let i=0;i<nv;i++){for(let k=0;k<3;k++){P16[i*4+k]=Math.round(pos[i*3+k]*2000);N8[i*4+k]=Math.round(nor[i*3+k]*127)}}
+const ix=new Uint16Array(idx);if(nv>65535)throw 'too many';const parts=[P16,N8,UV,IN,ix];let off=0;const at=parts.map(p=>{const o=off;off+=Math.ceil(p.byteLength/4)*4;return o});const buf=Buffer.alloc(off);parts.forEach((p,i)=>Buffer.from(p.buffer,p.byteOffset,p.byteLength).copy(buf,at[i]));
+fs.writeFileSync('site/data/mods.bin',buf);fs.writeFileSync('site/data/mods.json',JSON.stringify({nv,ni:idx.length,at,mods}));console.log((off/1024|0)+'KB');
