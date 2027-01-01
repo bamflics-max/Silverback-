@@ -4,6 +4,7 @@
 - **The pistol:** from Animated FPS Guns by [Quaternius](https://quaternius.com), CC0, repainted.
 - **The apes:** "Gorilla Tag type Chimp Player Model" by CartoonsFR (Sketchfab), CC BY 4.0, recoloured and made lighter for the crowd.
 - **Furniture, street props, boats:** kits by [Quaternius](https://quaternius.com), [Kenney](https://kenney.nl) and [Kay Lousberg (KayKit)](https://github.com/KayKit-Game-Assets), all CC0.
+- **Revolver, shotgun, submachine gun, rifle:** Animated FPS Guns by Quaternius, CC0, recoloured.
 - **Palms, bushes, flowers:** Quaternius, CC0.
 - **Skies and ground pictures:** [Poly Haven](https://polyhaven.com), CC0.
 - **Cars (Rastro, Bandera, Lamina, Patron, Presidente, Vibora, Tirano), jewelry, cash, money bag, hats:** made with Higgsfield, then cut up, recoloured and given insides for this game. The seats and steering wheel come from the Khronos glTF Car Concept (CC BY 4.0).
