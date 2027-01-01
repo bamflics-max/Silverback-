@@ -38,34 +38,55 @@ export function pieces(t){const[sn,W,D,F,K]=t,S=STY[sn],out=[];K.forEach((k,i)=>
 const f='front',p='plain',b='blank';
 export const TYPES={
  a1:['brown',14,20,5,[p,p,f,f]],a2:['metal',12,20,7,[p,f,f,p]],a3:['trim',16,22,6,[f,p,p,f]],a4:['curved',10,22,8,[f,f,p,p]],
- bank:['cream',30,18,5,[f,f,f,f]],
- n1:['walk',18,12,5,[f,p,b,p]],n2:['metal',18,12,8,[f,p,b,p]],n3:['trim',18,12,6,[f,p,b,p]],n4:['cream',18,12,11,[f,p,p,p]],n5:['brown',18,12,7,[f,p,b,p]],n6:['curved',18,12,9,[f,p,b,p]]};
+ bank:['cream',30,18,5,[f,f,f,f]],pent:['cream',18,18,13,[f,f,f,f]],
+ n1:['walk',18,12,5,[f,p,b,p]],n2:['metal',18,12,8,[f,p,b,p]],n3:['trim',18,12,6,[f,p,b,p]],n4:['cream',18,12,11,[f,p,p,p]],n5:['brown',18,12,7,[f,p,b,p]],n6:['curved',18,12,9,[f,p,b,p]],
+ m1:['trim',12,12,7,[f,p,b,p]],m2:['brown',12,12,5,[f,p,b,p]],m3:['curved',12,12,8,[f,p,b,p]],m4:['metal',12,12,4,[f,p,p,p]],lot:['metal',18,12,2,[f,p,p,p]]};
 // [type, x, z, quarter turns (0 faces +z), palette]
 export const BUILD=[
+ // the middle: two blocks with alleys, and the bank
  ['a1',-32,-14,0,'tan'],['a2',-15,-14,0,'wine'],['a3',-31,13,0,'rust'],['a4',-14,13,0,'slate'],['bank',24,-15,0,'cream'],
- ['n1',-54,-42,0,'cocoa'],['n6',-36,-42,0,'rust'],['n3',-18,-42,0,'sage'],['n4',0,-42,0,'cream'],['n2',18,-42,0,'wine'],['n5',36,-42,0,'tan'],['n1',54,-42,0,'slate'],
- ['n5',-54,42,2,'rust'],['n2',-36,42,2,'slate'],['n1',-18,42,2,'tan'],['n6',0,42,2,'cocoa'],['n3',18,42,2,'rust'],['n2',36,42,2,'rust'],['n5',54,42,2,'sage'],
- ['n2',-57,-27,1,'rust'],['n5',-57,-9,1,'slate'],['n3',-57,9,1,'tan'],['n1',-57,27,1,'wine'],
- ['n3',57,-27,3,'cocoa'],['n1',57,-9,3,'rust'],['n6',57,9,3,'tan'],['n5',57,27,3,'wine']];
+ // north block, with the tower and its screen at the top of the avenue
+ ['n6',-30,-42,0,'rust'],['m1',-15,-42,0,'sage'],['n4',0,-42,0,'cream'],['m4',15,-42,0,'wine'],['n5',30,-42,0,'tan'],
+ ['n2',-30,-63,2,'slate'],['m2',-15,-63,2,'tan'],['n1',0,-63,2,'rust'],['m3',15,-63,2,'cocoa'],['n3',30,-63,2,'rust'],
+ // south block
+ ['n2',-30,42,2,'slate'],['m2',-15,42,2,'tan'],['n6',0,42,2,'cocoa'],['m1',15,42,2,'rust'],['n2',30,42,2,'rust'],
+ ['n5',-30,63,0,'wine'],['m3',-15,63,0,'rust'],['n1',0,63,0,'sage'],['m4',15,63,0,'slate'],['n6',30,63,0,'tan'],
+ // west
+ ['n2',-57,-15,1,'rust'],['m1',-57,0,1,'tan'],['n5',-57,15,1,'slate'],['n3',-78,-15,3,'cocoa'],['m3',-78,0,3,'wine'],['n1',-78,15,3,'rust'],
+ // east: the club sits in the middle of it
+ ['n3',57,-15,3,'cocoa'],['m4',57,0,3,'slate'],['n6',57,15,3,'tan'],['n1',78,-15,1,'wine'],['m2',78,0,1,'sage'],['n5',78,15,1,'rust'],
+ // corners
+ ['n2',-75,-42,0,'wine'],['m1',-57,-42,0,'cocoa'],['n5',-75,-63,2,'sage'],['m2',-57,-63,2,'slate'],
+ ['pent',60,-45,0,'cream'],['m3',78,-42,0,'rust'],['n1',75,-63,2,'tan'],['m4',57,-63,2,'wine'],
+ ['lot',75,63,0,'slate']];
+const PT=['n1','n6','n3','n5','n2'],PP=['rust','slate','tan','wine','cocoa','sage'];{let k=0;const put=(x,z,q)=>{BUILD.push([PT[(k*3+1)%5],x,z,q,PP[(k*5+2)%6]]);k++};
+ for(let i=0;i<10;i++)put(-87+i*18,-87,0);for(let i=0;i<10;i++)put(-87+i*18,87,2);for(let i=0;i<9;i++)put(-102,-72+i*18,1);for(let i=0;i<9;i++)put(102,-72+i*18,3);BUILD.push(['m1',90,-87,0,'tan'],['m3',90,87,2,'slate'])}
 export function foot(B){const t=TYPES[B[0]],w=B[3]%2?t[2]:t[1],d=B[3]%2?t[1]:t[2];return{x0:B[1]-w/2,x1:B[1]+w/2,z0:B[2]-d/2,z1:B[2]+d/2,h:t[3]*FH+(t[0]==='cream'?3.1:1)}}
-// ground, in 3 m squares: 0 road, 1 pavement, 2 plaza
-export const GX=34,GZ=24;   // squares; x from -51, z from -36
-export function square(i,j){const x=-51+i*3+1.5,z=-36+j*3+1.5;if(i<0||j<0||i>=GX||j>=GZ)return 1;const ax=Math.abs(x),az=Math.abs(z);
- if(ax<6&&az<33)return 0;if(ax>42&&ax<48&&az<33)return 0;if(az>27&&az<33&&ax<48)return 0;return 1}
+export const at=(x,z)=>BUILD.findIndex(b=>{const q=foot(b);return x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1});
+// streets: up and down at x, across at z. Road 6 wide (the avenue 12), pavement 3 each side
+export const VX=[-90,-45,45,90],HZ=[-75,-30,30,75],X0=-96,Z0=-81,GX=64,GZ=54;
+export const BLOCKS=[[-39,-9,-24,24],[9,39,-24,24],[-39,39,-69,-36],[-39,39,36,69],[-84,-51,-24,24],[51,84,-24,24],[-84,-51,-69,-36],[51,84,-69,-36],[-84,-51,36,69],[51,84,36,69]];
+const GRID=new Uint8Array(GX*GZ);for(let i=0;i<GX;i++)for(let j=0;j<GZ;j++){const x=X0+i*3+1.5,z=Z0+j*3+1.5;let r=Math.abs(x)<6&&Math.abs(z)<33;for(const v of VX)if(Math.abs(x-v)<3&&Math.abs(z)<78)r=true;for(const h of HZ)if(Math.abs(z-h)<3&&Math.abs(x)<93)r=true;GRID[j*GX+i]=r?0:1}
+export const square=(i,j)=>i<0||j<0||i>=GX||j>=GZ?1:GRID[j*GX+i];
+export const inBlock=(x,z)=>BLOCKS.findIndex(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]);
 // street lights: [x, z, which way the arm points]
-export const LAMPS=[];
-for(const z of[-20,-7,7,20]){LAMPS.push([-6.5,z,0],[6.5,z+(z<0?3.5:-3.5),2])}
-for(const z of[-20,-2,16]){LAMPS.push([-48.5,z,0],[-41.5,z+9,2],[48.5,z,2],[41.5,z+9,0])}
-for(const x of[-34,-20,20,34]){LAMPS.push([x,-33.5,1],[x+7,33.5,3])}
-for(const x of[-27,-14,14,27]){LAMPS.push([x,-26.5,3],[x,26.5,1])}
+export const LAMPS=[];{const sp=(a,b,n)=>[...Array(n).keys()].map(i=>a+(b-a)*(i+.5)/n);
+ for(const z of[-20,-7,7,20]){LAMPS.push([-6.5,z,0],[6.5,z+(z<0?3.5:-3.5),2])}
+ for(const v of VX)for(const[a,b,n]of[[-69,-36,2],[-24,24,3],[36,69,2]])sp(a,b,n).forEach((z,i)=>LAMPS.push((i+(v>0?1:0))%2?[v+3.5,z,2]:[v-3.5,z,0]));
+ for(const h of HZ)for(const[a,b,n]of[[-84,-51,2],[-39,39,Math.abs(h)>40?4:4],[51,84,2]])sp(a,b,n).forEach((x,i)=>{if(Math.abs(h)<40&&Math.abs(x)<9)return;LAMPS.push((i+(h>0?1:0))%2?[x,h+3.5,3]:[x,h-3.5,1])})}
 export const LAMP_H=5.2;
-// small warm lights: shop doors, alley lamps  [x,y,z,r,g,b,reach]
-export const SPOTS=[[-23,3.4,-4.6,1,.55,.25,9],[-21,3.2,1.2,.55,.75,1,8],[-30,3.2,-1,1,.5,.2,9],[-12,3.2,-1,1,.45,.3,9],[24,4,3,1,.8,.55,10],[16,3,18,1,.75,.5,8],[32,3,18,1,.75,.5,8]];
-// the big screen on the tower at the top of the avenue
+// other lights: [x,y,z,r,g,b,reach,how strong]
+export const SPOTS=[[-23,3.4,-4.6,1,.55,.25,9,1.3],[-21,3.2,1.2,.55,.75,1,8,1.3],[-30,3.2,-1,1,.5,.2,9,1.3],[-12,3.2,-1,1,.45,.3,9,1.3],[24,4,3,1,.8,.55,10,1.3],[16,3,18,1,.75,.5,8,1.3],[32,3,18,1,.75,.5,8,1.3],
+ [49.6,3.4,-3,1,.15,.75,11,3],[49.6,3.4,3,.25,.45,1,11,3],[67,3.4,-8,.3,.9,.7,9,1.4],[67,3.4,8,1,.4,.25,9,1.4],[-67,3.4,-8,1,.55,.25,9,1.4],[-67,3.4,9,.5,.7,1,9,1.4],
+ [-30,3.6,-52.5,1,.5,.25,10,1.5],[0,3.6,-52.5,.55,.75,1,10,1.5],[30,3.6,-52.5,1,.55,.3,10,1.5],[-30,3.6,52.5,.5,.9,.7,10,1.5],[0,3.6,52.5,1,.5,.25,10,1.5],[30,3.6,52.5,.6,.7,1,10,1.5],[-67,3.6,-52.5,1,.6,.3,10,1.5],[68,3.6,-52.5,1,.6,.3,10,1.5],
+ [-76,6,45,1,.93,.8,17,3],[-59,6,60,1,.93,.8,17,3],[58,5.5,42,.8,.9,1,16,2.6],[75,5.5,46,.8,.9,1,16,2.6],[60,5.5,58,.8,.9,1,16,2.4]];
 export const SCREEN={x:0,y:21.5,z:-35.45,w:15,h:8.5};
-// where cars drive: closed loops, keeping right
+// where cars drive: one loop round every block, keeping right, and one the other way round the whole city
 const loop=(pts,r=4)=>{const o=[];for(let i=0;i<pts.length;i++){const a=pts[(i+pts.length-1)%pts.length],b=pts[i],c=pts[(i+1)%pts.length],u=Math.hypot(a[0]-b[0],a[1]-b[1]),v=Math.hypot(c[0]-b[0],c[1]-b[1]),p0=[b[0]+(a[0]-b[0])/u*r,b[1]+(a[1]-b[1])/u*r],p1=[b[0]+(c[0]-b[0])/v*r,b[1]+(c[1]-b[1])/v*r];for(let k=0;k<=6;k++){const t=k/6,s=1-t;o.push([s*s*p0[0]+2*s*t*b[0]+t*t*p1[0],s*s*p0[1]+2*s*t*b[1]+t*t*p1[1]])}}return o};
-export const LANES=[loop([[-4.4,-28.4],[-4.4,28.4],[-43.5,28.4],[-43.5,-28.4]]),loop([[4.4,28.4],[4.4,-28.4],[43.5,-28.4],[43.5,28.4]]),loop([[-46.5,-31.5],[-46.5,31.5],[46.5,31.5],[46.5,-31.5]],6)];
-
-// shop signs: [which, building, metres along its front, height, width]
-export const SIGNS=[[0,4,0,3.5,7.6],[1,2,-2,3.1,4.6],[2,7,-3,3.1,4.4],[3,13,2.5,3.1,4.8],[4,0,1,3.1,4.2],[5,1,0,3.1,4.6],[6,3,0,3.1,4.2],[7,9,2,3.1,4.4],[8,18,0,3.1,5],[9,21,-2,3.1,4.6],[10,24,2,3.1,4.6],[11,20,2,3.1,4],[13,16,-4,3.1,3.6],[14,25,-2,3.1,5],[15,19,2,3.1,4.8],[12,11,0,17.2,9],[12,13,0,12.4,8]];
+export const LANES=BLOCKS.map(([x0,x1,z0,z1])=>{const e=x1+(x1===-9?4.6:4.5),w=x0-(x0===9?4.6:4.5),s=z1+4.5,n=z0-4.5;return loop([[e,n],[e,s],[w,s],[w,n]])}).concat([loop([[-91.5,-76.5],[-91.5,76.5],[91.5,76.5],[91.5,-76.5]],6)]);
+// where people walk: round every block, and along the outside
+export const WALKS=BLOCKS.map(([x0,x1,z0,z1])=>[[x1+1,z1+1],[x1+1,z0-1],[x0-1,z0-1],[x0-1,z1+1]]).concat([[[-95,-80],[95,-80],[95,80],[-95,80]]]);
+// shop signs: [which, building x, z, metres along its front, height, width]
+export const SIGNS=[[0,24,-15,0,3.5,7.6],[1,-31,13,-2,3.1,4.6],[2,-15,-42,-2,3.1,4.4],[3,-15,42,1,3.1,4.8],[4,-32,-14,1,3.1,4.2],[5,-15,-14,0,3.1,4.6],[6,-14,13,0,3.1,4.2],[7,30,-42,2,3.1,4.4],[8,30,42,0,3.1,5],[9,-57,15,-2,3.1,4.6],[10,57,15,2,3.1,4.6],[11,-57,-15,2,3.1,4],[13,0,42,-4,3.1,3.6],[14,75,63,0,6.3,8],[15,57,-15,2,3.1,4.8],[12,15,-42,0,13.4,9],[12,-57,0,0,9.2,8],[2,-30,63,0,3.1,4.6],[3,0,-63,0,3.1,5],[6,30,-63,2,3.1,4.4],[11,78,15,0,3.1,4.2],[9,0,63,-3,3.1,4.6],[4,-78,15,2,3.1,4.4],[7,-75,-42,0,3.1,4.6]];
+export const VOL={x:-98,y:-1,z:-83,nx:196,ny:30,nz:166,sx:1,sy:1.5,sz:1};
+export const SUN=[-.52,.70,.49];

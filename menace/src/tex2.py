@@ -19,5 +19,13 @@ for i,f in enumerate(['Leaves_NormalTree_C.png','Leaves_TwistedTree_C.png']):
     m=Image.open(L+f).convert('RGBA').resize((512,512),Image.LANCZOS);a=np.asarray(m).copy();print(f,a[a[...,3]>128][:,:3].mean(0))
     c=a[a[...,3]>200][:,:3].mean(0).astype(np.uint8);a[a[...,3]<8,:3]=c;s.paste(Image.fromarray(a),(i*512,0))
 s.save(O+'10.webp',quality=88,method=6,exact=True)
+import glob
+def find(n): return glob.glob(A+'KayKit-*/**/'+n,recursive=True)
+s=Image.new('RGB',(1024,1024),(90,90,90))
+for i,n in enumerate(['restaurantbits_texture.png','barbarian_texture.png','mage_texture.png','knight_texture.png']):
+    f=find(n)
+    if f: s.paste(Image.open(f[0]).convert('RGB').resize((512,512),Image.LANCZOS),((i%2)*512,(i//2)*512))
+    else: print('missing',n)
+s.save(O+'15.webp',quality=90,method=6)
 print({f:os.path.getsize(O+f)//1024 for f in sorted(os.listdir(O))})
 for i in range(3): m=Image.open(f'{A}ape_{i}.png');print(i,m.size,m.mode)

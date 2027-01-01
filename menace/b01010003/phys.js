@@ -11,15 +11,15 @@ let best,bnx,bny,bnz,bk,bc,bb;
 function boxTest(px,py,pz,x0,y0,z0,x1,y1,z1,kind){const cx=px<x0?x0:px>x1?x1:px,cy=py<y0?y0:py>y1?y1:py,cz=pz<z0?z0:pz>z1?z1:pz;let dx=px-cx,dy=py-cy,dz=pz-cz;const d2=dx*dx+dy*dy+dz*dz;
  if(d2>1e-10){const d=Math.sqrt(d2);if(d<best){best=d;bnx=dx/d;bny=dy/d;bnz=dz/d;bk=kind;bc=bb=null;return true}return false}
  const a=px-x0,b=x1-px,c=py-y0,e=y1-py,f=pz-z0,g=z1-pz,m=Math.min(a,b,c,e,f,g);if(-m<best){best=-m;bnx=bny=bnz=0;if(m===a)bnx=-1;else if(m===b)bnx=1;else if(m===c)bny=-1;else if(m===e)bny=1;else if(m===f)bnz=-1;else bnz=1;bk=kind;bc=bb=null;return true}return false}
-function groundY(x,z){const i=Math.floor((x+51)/3),j=Math.floor((z+36)/3);return C.square(i,j)?0:C.ROAD}
+function groundY(x,z){const i=Math.floor((x-C.X0)/3),j=Math.floor((z-C.Z0)/3);return C.square(i,j)?0:C.ROAD}
 export {groundY};
 export function nearest(px,py,pz,r,skip){best=r;let hit=false;
  // the ground: road, pavement, and the kerb between them
- if(py-r<.2){if(py<0){const i=Math.floor((px+51)/3),j=Math.floor((pz+36)/3);if(!C.square(i,j)){if(py-C.ROAD<best){best=py-C.ROAD;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])if(C.square(i+u,j+v)){const x0=-51+(i+u)*3,z0=-36+(j+v)*3;if(boxTest(px,py,pz,x0,-1,z0,x0+3,0,z0+3,0))hit=true}}else if(py<best){best=py;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}}
-  else{const g=groundY(px,pz);if(py-g<best){best=py-g;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}if(g<0){const i=Math.floor((px+51)/3),j=Math.floor((pz+36)/3);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])if(C.square(i+u,j+v)){const x0=-51+(i+u)*3,z0=-36+(j+v)*3;if(boxTest(px,py,pz,x0,-1,z0,x0+3,0,z0+3,0))hit=true}}}}
+ if(py-r<.2){if(py<0){const i=Math.floor((px-C.X0)/3),j=Math.floor((pz-C.Z0)/3);if(!C.square(i,j)){if(py-C.ROAD<best){best=py-C.ROAD;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])if(C.square(i+u,j+v)){const x0=C.X0+(i+u)*3,z0=C.Z0+(j+v)*3;if(boxTest(px,py,pz,x0,-1,z0,x0+3,0,z0+3,0))hit=true}}else if(py<best){best=py;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}}
+  else{const g=groundY(px,pz);if(py-g<best){best=py-g;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}if(g<0){const i=Math.floor((px-C.X0)/3),j=Math.floor((pz-C.Z0)/3);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])if(C.square(i+u,j+v)){const x0=C.X0+(i+u)*3,z0=C.Z0+(j+v)*3;if(boxTest(px,py,pz,x0,-1,z0,x0+3,0,z0+3,0))hit=true}}}}
  // buildings: real window ledges, trims and doors, minus the walls that are gone
- for(const b of CITY.B){if(b.down)continue;const f=b.f;if(px+r<f.x0-.8||px-r>f.x1+.8||pz+r<f.z0-.8||pz-r>f.z1+.8||py-r>f.h+1)continue;const dx=px-b.x,dz=pz-b.z,lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,t=b.t,h=t.hb;let w=false;
-  if(boxTest(lx,py,lz,h[0],h[1],h[2],h[3],h[4],h[5],0))w=true;
+ const BL=CITY.cell.get(Math.floor(px/16)*512+Math.floor(pz/16))||[];for(const b of BL){if(b.down)continue;const f=b.f;if(px+r<f.x0-.8||px-r>f.x1+.8||pz+r<f.z0-.8||pz-r>f.z1+.8||py-r>f.h+1)continue;const dx=px-b.x,dz=pz-b.z,lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c,t=b.t,h=t.hb;let w=false,rm=null;for(const q of b.rooms)if(lx>q.a[0]&&lx<q.a[3]&&py>q.a[1]&&py<q.a[4]&&lz>q.a[2]&&lz<q.a[5]){rm=q;break}
+  if(rm){for(const q of rm.w)if(boxTest(lx,py,lz,q[0],q[1],q[2],q[3],q[4],q[5],2))w=true}else if(boxTest(lx,py,lz,h[0],h[1],h[2],h[3],h[4],h[5],0))w=true;
   const x0=Math.floor((lx-r)/2),x1=Math.floor((lx+r)/2),y0=Math.floor((py-r)/2),y1=Math.floor((py+r)/2),z0=Math.floor((lz-r)/2),z1=Math.floor((lz+r)/2);for(let a=x0;a<=x1;a++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const l=t.cells.get((a+64)*16384+(y+4)*128+z+64);if(!l)continue;for(const i of l){const q=t.boxes[i];if(b.gone[q[6]])continue;if(boxTest(lx,py,lz,q[0],q[1],q[2],q[3],q[4],q[5],0))w=true}}
   if(w){hit=true;const nx=bnx*b.c+bnz*b.s,nz=-bnx*b.s+bnz*b.c;bnx=nx;bnz=nz}}
  const gx0=Math.floor((px-r)/4),gx1=Math.floor((px+r)/4),gz0=Math.floor((pz-r)/4),gz1=Math.floor((pz+r)/4);for(let x=gx0;x<=gx1;x++)for(let z=gz0;z<=gz1;z++){const l=grid.get(x*4096+z);if(l)for(const i of l){const b=CITY.solid[i];if(b[7]!==undefined&&CITY.B[b[7]].down)continue;if(boxTest(px,py,pz,b[0],b[1],b[2],b[3],b[4],b[5],b[6]))hit=true}}
@@ -71,4 +71,4 @@ export function step(dt){const D=ME.D,H=ME.hands,G=ME.g;ME.time+=dt;ST.copy(ME.p
  const v=hist[hi];v.set((ME.pos.x-ST.x)/dt,(ME.pos.y-ST.y)/dt,(ME.pos.z-ST.z)/dt);ht[hi]=dt;let j=hi,ts=0;hi=(hi+1)%24;AVG.set(0,0,0);for(let i=0;i<24&&ts<D.window-1e-4;i++){const w=ht[j];if(!w)break;AVG.addScaledVector(hist[j],w);ts+=w;j=(j+23)%24}AVG.multiplyScalar(1/Math.max(ts,D.window));
  if((H[0].coll||H[1].coll)&&AVG.length()>D.velLimit&&!ME.fly){ME.vel.copy(AVG).multiplyScalar(D.jump);const s=ME.vel.length();if(s>D.maxJump)ME.vel.multiplyScalar(D.maxJump/s)}
  for(const h of H){if(h.coll&&h.cur.distanceTo(h.last)>D.unstick&&!cast(ME.HW,TMP.subVectors(h.cur,ME.HW),D.rHand*.9,skipOf(h)).hit){h.last.copy(h.cur);h.coll=false}const sp=h.cur.distanceTo(h.prev)/dt/K;if(h.coll&&!h.was&&sp>.25&&ME.time-h.tapAt>.07){h.tapAt=ME.time;ME.onTap&&ME.onTap(h,sp)}h.vel.subVectors(h.cur,h.prev).multiplyScalar(1/dt);h.prev.copy(h.cur);h.was=h.coll}
- toWorld(ME.head,ME.HW);if(ME.HW.y<-6||Math.abs(ME.HW.x)>190||Math.abs(ME.HW.z)>190)ME.aligned=false}
+ toWorld(ME.head,ME.HW);if(ME.HW.y<-6&&ME.HW.y>-30||Math.abs(ME.HW.x)>290||Math.abs(ME.HW.z)>290)ME.aligned=false}
