@@ -14,7 +14,7 @@ function read(fr){const ref=ren.xr.getReferenceSpace(),vp=fr.getViewerPose(ref);
  for(const s of ren.xr.getSession().inputSources){if(!s.gripSpace||s.handedness==='none')continue;const h=ME.hands[s.handedness==='left'?0:1],p=fr.getPose(s.gripSpace,ref);if(!p)continue;h.src=s;h.tracked=true;h.local.copy(p.transform.position);h.q.copy(p.transform.orientation);const b=s.gamepad?s.gamepad.buttons:[],v=i=>b[i]?(b[i].value||(b[i].pressed?1:0)):0;h.t=v(0);h.g=v(1);h.a=v(4);h.b=v(5);h.st=v(3)}return true}
 const lw=V(),hl=V(),rw=V(),lp=[V(),V()],ab=[true,true];function place(dt){T.toW(t1.copy(ME.head).applyQuaternion(yq).add(off),ME.HW);ME.hands.forEach((h,i)=>{if(!h.tracked)return;lw.copy(h.local).applyQuaternion(yq).add(off);h.raw=(h.raw||V()).copy(lw);T.toW(lw,rw);
   // an ape's arm is long. past a normal reach yours keeps going, so you can get to what's in front of somebody else
-  {const sx=i?.16:-.16;T.toL(ME.HW,hl);const dx=lw.x-hl.x-sx,dz=lw.z-hl.z,q=Math.hypot(dx,dz),w=q>.34&&dz<0&&ME.gg!==false?Math.min(.62,6.2*(q-.34)**2):0;h.ex=(h.ex||0)+(w-(h.ex||0))*Math.min(1,dt*18);if(q>.05){lw.x+=dx/q*h.ex;lw.z+=dz/q*h.ex}}
+  {const sx=i?.16:-.16;T.toL(ME.HW,hl);const dx=lw.x-hl.x-sx,dz=lw.z-hl.z,q=Math.hypot(dx,dz),w=q>.36&&dz<0&&ME.gg!==false?Math.min(.46,5.2*(q-.36)**2):0;h.ex=(h.ex||0)+(w-(h.ex||0))*Math.min(1,dt*18);if(q>.05){lw.x+=dx/q*h.ex;lw.z+=dz/q*h.ex}}
   const r=Math.hypot(lw.x,lw.z);
   // the table is solid, from above and from below
   if(r>.74)ab[i]=lw.y>TBL;else if(ab[i]){if(lw.y<TBL+.028){lw.y=TBL+.028;if(!h.on&&h.vel.y<-.35){X.thump(h.last,{g:Math.min(.5,-h.vel.y*.16),f:170,f2:80,d:.06,ref:1.6});buzz(h,Math.min(.6,-h.vel.y*.3),22)}h.on=true}else if(lw.y>TBL+.05)h.on=false}else lw.y=Math.min(lw.y,TBL-.16);

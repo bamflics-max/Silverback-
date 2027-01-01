@@ -34,11 +34,11 @@ export async function build(sc,g0){scene=sc;G0=g0;const mt=mat({INT:1});for(let 
  // the phone Benny can't put down
  {const J=new Join(64);J.box(-.036,-.075,-.004,.036,.075,.004,'#15161a',L.WORDS,ST.GLOSS);J.quad([-.032,-.070,.0052],[.032,-.070,.0052],[.032,.070,.0052],[-.032,.070,.0052],[0,0,1],[[.03,.03],[.03,.03],[.03,.03],[.03,.03]],'#a8d8ff',L.WORDS,ST.GLOW,5);ph=new THREE.Mesh(J.geo(),mt);ph.layers.set(1);ph.visible=false;G0.add(ph)}
  // what you've got, printed small by your cards
- info=UI.board(256,128,.13,.065,{order:3,depth:true,mip:true});info.m.rotation.x=-PI/2;info.m.position.set(.185,TBL+.0025,.478);info.m.visible=true;G0.add(info.m);for(let i=0;i<2;i++){const b=UI.board(512,128,i?.15:.18,i?.0375:.045,{order:18,depth:!i});b.m.rotation.x=i?-.85:-.55;G0.add(b.m);lab.push(b)}for(let i=0;i<4;i++){const b=UI.board(256,128,.115,.0575,{order:18,depth:true});b.m.rotation.x=-.5;G0.add(b.m);tags.push(b)}
+ info=UI.board(256,128,.13,.065,{order:3,depth:true,mip:true});info.m.rotation.x=-PI/2;info.m.position.set(.185,TBL+.0025,.478);info.m.visible=true;G0.add(info.m);abl=UI.board(768,80,.27,.0281,{order:3,depth:true,mip:true});abl.m.rotation.x=-PI/2;abl.m.position.set(0,TBL+.0025,.546);G0.add(abl.m);for(let i=0;i<2;i++){const b=UI.board(512,128,i?.15:.18,i?.0375:.045,{order:18,depth:!i});b.m.rotation.x=i?-.85:-.55;G0.add(b.m);lab.push(b)}for(let i=0;i<4;i++){const b=UI.board(256,128,.115,.0575,{order:18,depth:true});b.m.rotation.x=-.5;G0.add(b.m);tags.push(b)}
  for(const a of OP){const b=UI.board(320,96,.125,.0375,{order:17,depth:true});b.m.rotation.x=-.5;b.m.visible=true;G0.add(b.m);a.lb=b;a.lk='';const m=new THREE.Mesh(part(a.bet),mt);m.layers.set(1);m.visible=false;G0.add(m);a.pz=m}
- for(let i=0;i<6;i++){const m=new THREE.Mesh(part(i%3===1?'i_icewatch':'i_goldwatch'),mt);m.layers.set(1);m.visible=false;m.frustumCulled=false;scene.add(m);MINE.push(m)}{const m=new THREE.Mesh(new THREE.BufferGeometry(),mt);m.layers.set(1);m.visible=false;m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);MYC=m}N.build(scene)}
+ for(let i=0;i<6;i++){const m=new THREE.Mesh(part(i%3===1?'i_icewatch':'i_goldwatch'),mt);m.layers.set(1);m.visible=false;m.frustumCulled=false;scene.add(m);MINE.push(m)}{const m=new THREE.Mesh(new THREE.BufferGeometry(),mt);m.layers.set(1);m.visible=false;m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);MYC=m}}
 const MINE=[];let MYC=null;
-let ph=null,info=null,ik='';const tags=[],lab=[];
+let ph=null,info=null,ik='';const tags=[],lab=[];let abl=null,abk='';
 const rest=(a,i,o)=>{const s=i?-1:1,n=i===a.cu;return o.copy(a.seat).addScaledVector(a.f,n?.43:.47).addScaledVector(a.rt,s*(n?.335:.20)).setY(TBL+(n?.095:.075))};
 /* ---------- where they look ---------- */
 const S={ph:'wait',act:null,pot:0,ante:1000,lv:1,need:2,tb:[],done:false,show:[],raise:0,knock:0,mk:[],unit:1000,hn:0,dealer:null,str:0,lk:0,dk:0,fl:0,ev:0,ch:null,was:'',wp:V()};export{S};const SL=[null,null];export{SL};
@@ -54,15 +54,28 @@ function aim(a){const o=[],add=(w,f,d)=>o.push([w,f,d]),sharp=a.sharp*(1+.16*(S.
  let w=o.reduce((x,y)=>x+y[0],0)*Math.random();for(const[k,f,d]of o){w-=k;if(w<=0){a.look=f;a.lt=d*rnd(1.35,.7);return}}}
 const busier=()=>{const v=i=>(held(i).length?1:0)+(SWP[i]?2:0)+(ME.hands[i].tracked?ME.hands[i].vel.length()*.4:-9)+(B.H[i]?1:0);return v(1)>=v(0)?1:0};
 /* ---------- the sleeve ---------- */
-const SWP=[null,null],TRD={t:0,p:V()};const trick=id=>{const r=N.trick(id,S.unit);if(r&&st.cash>st.best)st.best=st.cash;if(dark()&&id!=='dark')N.trick('dark',S.unit);return r};
+const SWP=[null,null],TRD={t:0,p:V()};const trick=()=>false;
 function best(i,s=SL[i]){const h=held(i);let b=h.length-1,bs=-1;for(let k=0;k<h.length;k++){const l=[...h.filter((_,j)=>j!==k),...S.tb,...(s?[s]:[])],v=score(l)*10-val(h[k])*.01;if(v>bs){bs=v;b=k}}return h[b]}
-export function sleeve(i){if(SWP[i]||B.H[i])return;const h=held(i),s=SL[i];if(!h.length&&!s)return;const out=h.length?best(i):null;SWP[i]={t:0,d:.30,out,in:s};if(out){out.hi0=out.hi;out.sv=1}if(s){s.sl=-1;s.h=i;s.hi=out?out.hi:0;s.sv=-1;SL[i]=null;s.dl=S.ph==='mydeal'&&!out?1:out?out.dl:0;s.dt=now}if(out)out.dl=0;X.noise(ME.hands[i].last,{g:.16,f:2400,f2:5200,d:.11,type:'bandpass',q:1.1,ref:1.2});buzz(ME.hands[i],.55,26);if(!st.t3){st.t3=1;save()}
- if(out&&s&&S.ph!=='muck')trick('swap');else if(out&&(S.ph==='muck'||S.ph==='mydeal'))trick('keep')}
-function swaps(dt){TRD.t=Math.max(0,TRD.t-dt);for(let i=0;i<2;i++){const s=SWP[i];if(!s)continue;s.t+=dt;if(s.t>=s.d){if(s.out){s.out.h=-1;s.out.sl=i;s.out.sv=0;SL[i]=s.out}if(s.in)s.in.sv=0;SWP[i]=null;ME.hands[i].sw=now;snap(hp(i),.18);buzz(ME.hands[i],.35,18)}}}
+export function sleeve(i){if(SWP[i]||B.H[i])return;const h=held(i),s=SL[i];if(!h.length&&!s)return;const out=h.length?best(i):null;SWP[i]={t:0,d:.30,out,in:s};if(out){out.hi0=out.hi;out.sv=1}if(s){s.sl=-1;s.h=i;s.hi=out?out.hi:0;s.sv=-1;SL[i]=null;s.dl=S.ph==='mydeal'&&!out?1:out?out.dl:0;s.dt=now}if(out)out.dl=0;X.noise(ME.hands[i].last,{g:.16,f:2400,f2:5200,d:.11,type:'bandpass',q:1.1,ref:1.2});buzz(ME.hands[i],.55,26);if(!st.t3){st.t3=1;save()}}
+function swaps(dt){TRD.t=Math.max(0,TRD.t-dt);for(let i=0;i<2;i++){const s=SWP[i];if(!s)continue;s.t+=dt;if(s.t>=s.d){if(s.out){s.out.h=-1;s.out.sl=-1;s.out.sv=0;s.out.own=null;s.out.m.visible=false}if(s.in)s.in.sv=0;SWP[i]=null;ME.hands[i].sw=now;snap(hp(i),.18);buzz(ME.hands[i],.35,18)}}}
 // put a card in your hand, from wherever it was
 function put(c,i,hi=0){c.bp=(c.bp||V()).copy(c.p);c.bq=(c.bq||new THREE.Quaternion()).copy(c.q);c.bl=1;c.h=i;c.hi=hi;c.tw=null;c.sv=0;c.sl=-1;c.m.visible=true;c.m.scale.setScalar(1)}
-// your cards over theirs, and the trigger: one of yours for one of theirs
-function trade(i){const h=held(i);if(!h.length||h[0].dl||S.done||!['opp','me'].includes(S.ph)||SWP[i])return false;let b=null,bd=.16;for(const a of act())if(!a.fold)for(const c of a.cards){const d=c.p.distanceTo(HL[i]);if(!c.tw&&d<bd){bd=d;b=[a,c]}}if(!b)return false;const[a,c]=b,out=best(i,c);a.cards[a.cards.indexOf(c)]=out;out.h=-1;out.own=a;out.dl=0;const hi=out.hi;out.p.copy(HL[i]);relay(a);c.own='me';put(c,i,hi);TRD.t=.34;TRD.p.copy(HL[i]);snap(HL[i],.24);buzz(ME.hands[i],.6,34);trick('trade');return true}
+/* ---------- one cheat a hand. the trigger uses it ---------- */
+export const CHEATS={sleeve:['Ace up your sleeve','Pull the trigger to swap it in.',1],ink:['Magic ink','Each pull of the trigger adds one to your hand.',7],xray:['X-ray glasses','Hold the trigger to see their cards, and the next one.',9],thread:['The thread','Pull the trigger to yank their best card into your hand.',1],dark:['Lights out','Pull the trigger to cut the lights. Grab their money.',1]};
+let bag=[];function newCheat(){if(S.hint)return'sleeve';if(!bag.length)bag=Object.keys(CHEATS).sort(()=>Math.random()-.5);let k=bag.pop();if(k===S.ab&&bag.length){bag.unshift(k);k=bag.pop()}return k}
+const spare=()=>CARDS.filter(c=>free(c)&&(!c.own)&&!S.tb.includes(c)&&!S.show.includes(c));
+function mark(p,i){TRD.t=.34;TRD.p.copy(p);buzz(ME.hands[i],.6,34)}
+function become(c,d,i){/* card c turns into card d, where it is */const k=deck.indexOf(d);if(k>=0)deck.splice(k,1);d.p.copy(c.p);d.q.copy(c.q);d.own=c.own;d.m.visible=true;d.hi=c.hi;if(c.h>=0){put(d,c.h,c.hi);d.bl=0}else{const t=S.tb.indexOf(c);if(t>=0)S.tb[t]=d}c.h=-1;c.own=null;c.m.visible=false;c.tw=null;deck.unshift(c)}
+const none=()=>UI.toast('',['You already used it this hand.'],1.4);
+function use(i){if(!['opp','me'].includes(S.ph)||S.done)return;const k=S.ab,mine=[...S.tb,...held(0),...held(1)];if(k==='xray')return;if(S.uses<=0)return none();
+ if(k==='sleeve'){if(!SL[i]&&SL[1-i]){SL[i]=SL[1-i];SL[1-i]=null}if(!held(i).length)return UI.toast('',['Pick up your cards first.'],1.4);if(SL[i]){sleeve(i);S.uses--}return}
+ if(k==='ink'){const t=total(mine);if(t>=21)return UI.toast('',[t===21?'You\'re already at 21.':'You\'re already bust.'],1.4);let b=null;for(const c of mine)for(const d of spare())if(total([...mine.filter(x=>x!==c),d])===t+1){const q=(d.s===c.s?0:2)+(val(c)>9?1:0);if(!b||q<b.q)b={c,d,q}}if(!b)return;become(b.c,b.d,i);S.uses--;mark(b.d.p,i);X.burst(toW(b.d.p),10,.5,.5,.012,6,.2);X.noise(ME.hands[i].last,{g:.2,f:1800,f2:5200,d:.16,type:'bandpass',q:3,ref:1.2});return}
+ if(k==='thread'){let b=null;for(const a of inHand())for(const c of a.cards)for(const m of mine){const v=score([...mine.filter(x=>x!==m),c]);if(!b||v>b.v)b={a,c,m,v}}if(!b||b.v<=score(mine))return UI.toast('',['Nobody has anything better.'],1.6);const{a,c,m}=b;a.cards[a.cards.indexOf(c)]=m;const h=m.h,hi=m.hi,t=S.tb.indexOf(m);m.h=-1;m.own=a;m.tw=null;relay(a);c.own='me';if(h>=0){put(c,h,hi)}else{S.tb[t]=c;lay()}S.uses--;mark(c.p,i);TRD.p.copy(HL[i]);X.noise(ME.hands[i].last,{g:.22,f:900,f2:3800,d:.18,type:'bandpass',q:2,ref:1.2});return}
+ if(k==='dark'){S.uses--;mark(HL[i],i);cut()}}
+// five seconds with the lights off
+async function cut(){X.noise(toW(V(0,1.9,0)),{g:.2,f:3600,f2:1200,d:.3,type:'bandpass',q:4,ref:2});S.fl=now+.25;S.dk=now+5.4;X.thump(null,{g:.9,f:90,f2:30,d:.3});ME.hands.forEach(h=>buzz(h,.6,80));setTimeout(()=>say(pick(act()),'dark'),900);setTimeout(()=>{X.thump(null,{g:.5,f:160,f2:70,d:.12});for(const a of act()){a.lt=0;a.lock=0}},5400)}
+// while you're holding the trigger with the glasses on
+let xr=0;function xray(dt){const on=S.ab==='xray'&&['opp','me'].includes(S.ph)&&!S.done&&[0,1].some(i=>ME.hands[i].tracked&&ME.hands[i].t>.5&&!B.H[i]);if(on){if(!xr){X.noise(null,{g:.08,f:2400,f2:3600,d:.2,type:'bandpass',q:6});ME.hands.forEach(h=>buzz(h,.3,30))}xr=1;let n=0;for(const a of inHand()){const t=total(a.cards);tag(n++,V(0,TBL+.10,0).addScaledVector(a.f,-.27),t>21?'bust':''+t,'#8fe3ff')}for(;n<3;n++)tag(n);const d=[...deck].reverse().find(free);if(d)tag(3,V(DECK.x,TBL+.09,DECK.z),['A','2','3','4','5','6','7','8','9','10','J','Q','K'][d.r-1],'#8fe3ff');for(const a of act())notice(a,34*dt,hp(busier()))}else if(xr){xr=0;for(let i=0;i<4;i++)tag(i)}}
 /* ---------- what they notice ---------- */
 export const sees=(a,p)=>{if(!a.in||dark())return 0;t2.subVectors(p,a.eye);const d=t2.length();t2.divideScalar(d);// the table hides what's under it
  if(p.y<TBL){const u=(a.eye.y-TBL)/(a.eye.y-p.y),x=a.eye.x+(p.x-a.eye.x)*u,z=a.eye.z+(p.z-a.eye.z)*u;if(Math.hypot(x,z)<.72)return 0}return ss(.80,.965,t2.dot(a.dir))};
@@ -72,8 +85,7 @@ const mineN=()=>S.tb.length+held(0).filter(c=>!c.dl).length+held(1).filter(c=>!c
 let under=0;function watch(dt){if(S.ph==='wait'||S.ph==='over')return;const ill=S.ph!=='mydeal'&&S.ph!=='deal'&&extra()>0;let un=0;for(let i=0;i<2;i++){const h=ME.hands[i];if(!h.tracked)continue;if(hp(i).y<TBL-.04&&hp(i).z<SEAT.z+.05)un=1}under=un?under+dt:0;
  for(const a of OP){if(!a.in){a.see=0;continue}a.see+=(Math.max(sees(a,hp(0)),sees(a,hp(1)))-a.see)*Math.min(1,dt*9);if(S.ph!=='accuse'&&S.ph!=='show'){if(TRD.t>0)notice(a,190*dt,TRD.p);for(let i=0;i<2;i++){if(SWP[i])notice(a,190*dt,hp(i));const L=held(i);if(ill&&L.length)notice(a,(S.ph==='muck'?22:46)*dt,hp(i));if(L.length&&L[0].dl&&now-L[0].dt>1.9)notice(a,16*dt,hp(i));
     // a hand that's all the way over at somebody else's things
-    if(hp(i).z<.26&&ME.hands[i].tracked)for(const b of act()){if(Math.min(zone(hp(i),opile(b,t4)),zone(hp(i),spotC(b,t4)))<.15)notice(a,(b===a?30:14)*dt,hp(i))}}
-   if(under>2.2&&a.see<.9&&!dark()){a.sus+=6*dt*a.sharp;if(under>3.4&&now>(a.ut||0)){a.ut=now+9;say(a,'eye');a.look=()=>t1.copy(hp(0).y<TBL?hp(0):hp(1));a.lt=2}}
+    if(0)for(const b of act()){if(Math.min(zone(hp(i),opile(b,t4)),zone(hp(i),spotC(b,t4)))<.15)notice(a,(b===a?30:14)*dt,hp(i))}}
    const fl=Math.min(34,Math.max(0,S.str-2)*9);if(a.sus>fl)a.sus=Math.max(fl,a.sus-dt*(now-(a.hot||-9)>1.2?2.9:0));else a.sus=Math.min(fl,a.sus+dt*4);if(a.sus>42&&!a.warn){a.warn=1;say(a,'eye');a.look=()=>t1.copy(hp(busier()));a.lt=2.2;buzz(ME.hands[0],.4,60);buzz(ME.hands[1],.4,60)}if(a.sus<24)a.warn=0;if(a.sus>=100&&LIVE.includes(S.ph)){accuse(a);return}}}}
 const zone=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 /* ---------- money in the air is hard not to look at ---------- */
@@ -130,13 +142,13 @@ const WT=V(),WU=V();function mine(){for(const m of MINE)m.visible=false;MYC.visi
 /* ---------- your hands ---------- */
 const ep=[false,false],et=[false,false],hv=['',''];let kT=0;
 // what this hand would pick up if you closed it right now
-function reach(i,p){if(S.ph==='wait'||S.ph==='over')return null;let b=null,bd=9;const hit=(d,r,o)=>{if(d<r&&d<bd){bd=d;b=o}},open=['opp','me','muck'].includes(S.ph);
+function reach(i,p){if(S.ph==='wait'||S.ph==='over')return null;let b=null,bd=9;const hit=(d,r,o)=>{if(d<r&&d<bd){bd=d;b=o}},open=false;
  if(!S.done)for(const c of S.tb)if(!c.tw)hit(c.p.distanceTo(p),.115,{k:'c'});if(!SWP[1-i])for(const c of held(1-i))hit(c.p.distanceTo(p)*1.2,.085,{k:'h',c});
- if(open)for(const a of act())for(const c of a.cards)if(!c.tw)hit(c.p.distanceTo(p),.095,{k:'o',a,c});if(S.ph==='muck')for(const c of[...S.show,...S.mk])if(!c.tw&&c.h<0)hit(c.p.distanceTo(p),.095,{k:'o',a:null,c});
- if(['opp','me','mydeal'].includes(S.ph)&&!S.done)hit(Math.hypot(p.x-DECK.x,p.z-DECK.z,(p.y-TBL-.03)*.8),.10,{k:'d'});
+ if(open)for(const a of act())for(const c of a.cards)if(!c.tw)hit(c.p.distanceTo(p),.095,{k:'o',a,c});if(0)for(const c of[...S.show,...S.mk])if(!c.tw&&c.h<0)hit(c.p.distanceTo(p),.095,{k:'o',a:null,c});
+ if(0)hit(Math.hypot(p.x-DECK.x,p.z-DECK.z,(p.y-TBL-.03)*.8),.10,{k:'d'});
  if(st.cash>=S.unit&&S.ph!=='accuse')hit(Math.hypot((p.x-PILE.x)*.75,(p.z-PILE.z)*.8,Math.max(0,p.y-TBL-Math.min(8,Math.ceil(cntMe()/2))*.0362-.05)),.115,{k:'m'});
- if(open||S.ph==='deal'||S.ph==='mydeal')for(const a of act())if(a.money>=S.unit)hit(Math.hypot(zone(p,opile(a,t4)),Math.max(0,p.y-TBL-Math.ceil(cntOf(a)/2)*.0362-.05)),.11,{k:'p',a});
- if((S.ph==='opp'||S.ph==='me')&&S.pot>=S.unit&&POT.length)hit(Math.hypot(p.x,p.z,Math.max(0,p.y-TBL-.10)),.10,{k:'p',a:null});return b}
+ if(dark())for(const a of act())if(a.money>=S.unit)hit(Math.hypot(zone(p,opile(a,t4)),Math.max(0,p.y-TBL-Math.ceil(cntOf(a)/2)*.0362-.05)),.11,{k:'p',a});
+ if(dark()&&S.pot>=S.unit&&POT.length)hit(Math.hypot(p.x,p.z,Math.max(0,p.y-TBL-.10)),.10,{k:'p',a:null});return b}
 function take(i,h,p,r){if(!r)return;const k=r.k;
  if(k==='c'){S.tb.forEach((c,q)=>put(c,i,q));S.tb=[];snap(p,.22);buzz(h,.45,24);if(!st.t1){st.t1=1;save()}}
  else if(k==='h'){put(r.c,i);held(1-i).forEach((c,q)=>c.hi=q);snap(p,.2);buzz(h,.4,20)}
@@ -157,7 +169,7 @@ function drop(i,h,p,mine){const v=toL(t3.copy(h.pv||h.vel).add(O),V()),sp=Math.h
  if(mine[0].dl){flick(mine[0],p,v,sp);return}
  if(ph==='muck'||ph==='show'||ph==='deal'){for(const c of mine){c.h=-1;c.own=null;S.mk.push(c);const l=Math.max(1,Math.hypot(p.x,p.z)/.5);go(c,V(p.x/l,TBL+.003+S.mk.length*.0005,p.z/l),UP(rnd(.5,-.5)),.2,.02)}snap(p,.2);return}
  const out=p.z<LINE-.02||v.z<-1.1;
- if(mine.length===1&&sp<(ph==='me'?1.5:3.4)&&['opp','me','accuse'].includes(ph)&&!S.done){const c=mine[0];if(ph!=='accuse'&&Math.hypot(p.x-DECK.x,p.z-DECK.z)<.095){onDeck(c);c.top=1;snap(p,.2);for(const b of act())if(notice(b,42,p)>.5)say(b,'eye',.6);if(!trick('stack'))UI.toast('',['The next card out is '+name(c)+'.'],2.2);return}
+ if(0&&['opp','me','accuse'].includes(ph)&&!S.done){const c=mine[0];if(ph!=='accuse'&&Math.hypot(p.x-DECK.x,p.z-DECK.z)<.095){onDeck(c);c.top=1;snap(p,.2);for(const b of act())if(notice(b,42,p)>.5)say(b,'eye',.6);if(!trick('stack'))UI.toast('',['The next card out is '+name(c)+'.'],2.2);return}
   const a=nearSpot(p);if(a){c.h=-1;c.own=a;a.cards.push(c);relay(a);snap(p,.2);buzz(h,.5,30);for(const b of act())if(notice(b,b===a?70:48,p)>.5)say(b,'eye',.6);if(a.cards.length>a.nd&&ph!=='accuse')UI.toast(a.n+' has one too many',['Now point at '+a.he+'.'],3.4);return}}
  if(out&&ph==='me'&&!S.done){for(const c of mine){c.h=-1;S.show.push(c)}S.show.forEach((c,k)=>go(c,V((k-(S.show.length-1)/2)*.094,TBL+.002+k*.0006,.235),UP(),.26,.04));snap(p,.36);return}
  const o=held(1-i);if(o.length&&!SWP[1-i]&&!o[0].dl&&HL[0].distanceTo(HL[1])<.18){mine.forEach((c,k)=>{put(c,1-i,o.length+k)});snap(p,.2);buzz(ME.hands[1-i],.4,20);return}
@@ -165,11 +177,11 @@ function drop(i,h,p,mine){const v=toL(t3.copy(h.pv||h.vel).add(O),V()),sp=Math.h
 // your deal: throw one at somebody
 const aimD=V();function flick(c,p,v,sp){let to=null;if(sp>.5){let bc=.66;const q=(o,w)=>{aimD.subVectors(o,p).setY(0).normalize();const k=(aimD.x*v.x+aimD.z*v.z)/sp;if(k>bc){bc=k;to=w}};for(const a of act())q(spotC(a,t4),a);q(t4.set(0,0,.50),'me')}if(!to){let bd=.30;for(const a of act()){const d=zone(p,spotC(a,t4));if(d<bd){bd=d;to=a}}if(!to)to=p.z>.16||Math.abs(p.x)<.12&&p.z>0?'me':p.x<-.12?OP[0]:p.x>.12?OP[2]:OP[1];if(to!=='me'&&!to.in)to='me'}
  S.dealt=now;const n=to==='me'?mineN():to.cards.length;if(n>=2){onDeck(c);if(to!=='me')say(to,'two');else UI.toast('',['You\'ve got your two.'],1.4);return}c.h=-1;c.dl=0;S.mine=(S.mine||0)+1;snap(p,.34);if(to==='me'){c.own='me';S.tb.push(c);lay()}else{c.own=to;to.cards.push(c);relay(to)}}
-function hands(dt){for(let i=0;i<2;i++){const h=ME.hands[i];toL(h.last,HL[i]);if(!h.tracked)continue;const p=HL[i],g=h.g>.5,t=h.t>.5,dg=g&&!ep[i],ug=!g&&ep[i],td=t&&!et[i];ep[i]=g;et[i]=t;let mine=held(i),cash=B.H[i];
+function hands(dt){for(let i=0;i<2;i++){const h=ME.hands[i];toL(h.last,HL[i]);if(!h.tracked)continue;const p=HL[i],g=h.g>.5,t=h.t>.5,dg=g&&!ep[i],ug=!g&&ep[i],td=h.t>.85&&!et[i];ep[i]=g;et[i]=et[i]?h.t>.3:h.t>.85;let mine=held(i),cash=B.H[i];
   const r=!mine.length&&!cash&&!SWP[i]&&(dg||!g)?reach(i,p):null,k=r?r.k+(r.c?r.c.i:'')+(r.a?r.a.id:''):'';if(r&&r.c)r.c.hov=now;if(r&&r.k==='c')for(const c of S.tb)c.hov=now;if(k!==hv[i]){hv[i]=k;if(k&&!dg)buzz(h,.14,9)}
   if(dg&&r){take(i,h,p,r);mine=held(i);cash=B.H[i]}
-  if(cash){if(t||cash.m==='fan'){if(t&&cash.m==='stack'){cash.m='fan';cash.f=.05}cash.f=cl(cash.f+(t?dt*5.5:-dt*6),0,1);if(t&&cash.f>.85&&!cash.daz){cash.daz=1;X.noise(h.last,{g:.25,f:5200,f2:2400,d:.13,type:'bandpass',q:1.2,ref:1.5});dazzle(()=>t1.copy(HL[i]),3.0,true);trick('flash');if(!st.t4){st.t4=1;save()}}if(!t&&cash.f<.1)cash.daz=0}if(ug)dropCash(i,h,p)}
-  else{if(td&&!['wait','over','show'].includes(S.ph)&&!trade(i))sleeve(i);if(ug&&mine.length&&!SWP[i])drop(i,h,p,mine)}
+  if(cash){if(t||cash.m==='fan'){if(t&&cash.m==='stack'){cash.m='fan';cash.f=.05}cash.f=cl(cash.f+(t?dt*5.5:-dt*6),0,1);if(t&&cash.f>.85&&!cash.daz){cash.daz=1;X.noise(h.last,{g:.25,f:5200,f2:2400,d:.13,type:'bandpass',q:1.2,ref:1.5});dazzle(()=>t1.copy(HL[i]),3.0,true);if(!st.t4){st.t4=1;save()}}if(!t&&cash.f<.1)cash.daz=0}if(ug)dropCash(i,h,p)}
+  else{if(td)use(i);if(ug&&mine.length&&!SWP[i])drop(i,h,p,mine)}
   // let go in the middle of a swap: do it as soon as the card's out
   if(!g&&!t&&!cash&&!SWP[i]&&!ug&&mine.length&&now-(h.sw||0)>1.2&&held(i).length)drop(i,h,p,held(i));
   // a knock is a closed fist on the table
@@ -188,15 +200,15 @@ function cardsTick(dt){for(const c of CARDS){if(c.tw){const w=c.tw;w.t+=dt;const
  // your number, and the numbers once they're shown
  const mineT=S.done?S.show:[...S.tb,...[0,1].flatMap(i=>held(i)).filter(c=>!c.dl)],kn=st.t1&&mineT.length&&S.ph!=='muck'?total(mineT):0,k=kn+'|'+S.pot+'|'+st.cash+'|'+S.need;if(k!==ik&&info){ik=k;const{g}=info;g.clearRect(0,0,256,128);g.fillStyle=kn>21?'#ff8a72':'#ffe2a6';g.textAlign='center';g.font='700 '+(kn>21?66:104)+'px '+UI.F;if(kn)g.fillText(kn>21?kn+' bust':''+kn,128,kn>21?86:100);info.m.position.x=Math.max(.185,(S.done?2:Math.max(S.need,S.tb.length))*.054+.082);info.t.needsUpdate=true;
   for(const[b,v,c]of[[lab[0],S.pot,'#ffe2a6'],[lab[1],st.cash,'#f3eee6']]){b.g.clearRect(0,0,512,128);b.g.textAlign='center';b.g.font='700 84px '+UI.F;b.g.lineWidth=16;b.g.lineJoin='round';b.g.strokeStyle='rgba(8,9,12,.78)';if(v){b.g.strokeText(money(v),256,92);b.g.fillStyle=c;b.g.fillText(money(v),256,92)}b.t.needsUpdate=true}}
- lab[0].m.visible=S.pot>0&&POT.length>0;lab[0].m.position.set(0,TBL+.065+Math.ceil(POT.length/9)*.036,.02);lab[1].m.visible=true;lab[1].m.position.copy(PU).multiplyScalar(.575).setY(TBL+.062)}
+ {const on=S.ab&&['deal','opp','me'].includes(S.ph)&&!S.done,C=CHEATS[S.ab],q=on?C[0]+(C[2]>1&&C[2]<9?'   '+S.uses+' left':S.uses?'':'   used'):'';if(q!==abk){abk=q;abl.g.clearRect(0,0,768,80);abl.g.textAlign='center';abl.g.font='700 46px '+UI.F;abl.g.fillStyle=S.uses?'#ffe2a6':'rgba(255,226,166,.45)';abl.g.fillText(q,384,56);abl.t.needsUpdate=true}abl.m.visible=!!q}lab[0].m.visible=S.pot>0&&POT.length>0;lab[0].m.position.set(0,TBL+.065+Math.ceil(POT.length/9)*.036,.02);lab[1].m.visible=true;lab[1].m.position.copy(PU).multiplyScalar(.575).setY(TBL+.062)}
 function tag(i,p,s,c){const b=tags[i];if(!s){b.m.visible=false;return}b.g.clearRect(0,0,256,128);b.g.fillStyle='rgba(8,9,12,.8)';b.g.beginPath();b.g.roundRect(28,16,200,96,26);b.g.fill();b.g.fillStyle=c;b.g.font='700 66px '+UI.F;b.g.textAlign='center';b.g.fillText(s,128,87);b.t.needsUpdate=true;b.m.position.copy(p);b.m.visible=true}
 /* ---------- a round ---------- */
 const act=()=>OP.filter(a=>a.in),inHand=()=>act().filter(a=>!a.fold);
 function gather(){for(const c of CARDS){if(c.sl>=0)continue;c.h=-1;c.sv=0;c.os=null;c.dl=0;c.top=0;c.bl=0;if(c.m.visible){go(c,DECK,DN(),.3,.05);setTimeout(()=>{if(!c.own&&c.h<0&&c.sl<0&&!c.os)c.m.visible=false},420)}c.own=null}deck=CARDS.filter(c=>c.sl<0).sort(()=>Math.random()-.5);S.tb=[];S.show=[];S.mk=[];for(const a of OP){a.cards=[];a.out=false;a.fold=false;a.ch=null;a.nd=2;a.dip=a.dipc=0}for(let i=0;i<4;i++)tag(i)}
 const from=a=>V(a.seat.x,0,a.seat.z).addScaledVector(a.f,.52).setY(TBL+.08);
 // what happens in the room when you need it to
-async function happen(){S.evk=S.evk==='dark'?'fire':S.evk==='fire'?'dark':Math.random()<.5?'dark':'fire';
- if(S.evk==='fire'){const w=()=>t1.copy(WIN).setY(2.6);for(const a of act()){const d=rnd(5.0,4.2);a.lock=now+d;a.look=w;a.lt=d}setTimeout(()=>say(pick(act()),'fire'),500);if(!st.h.fire){st.h.fire=1;UI.toast('',['Fireworks. Nobody\'s looking at you.'],3)}for(let i=0;i<7;i++){const p=toW(V(rnd(20,-20),rnd(13,3),-rnd(40,26)),V());X.burst(p,110,rnd(13,9),2.0,.62,6,1.5);X.burst(p,26,3,1.0,.9,3,.5);setTimeout(()=>{X.noise(null,{g:.10,f:420,f2:70,d:.7});X.thump(null,{g:.16,f:80,f2:34,d:.5})},260);await sleep(rnd(.72,.42))}}
+async function happen(){S.evk='fire';
+ if(S.evk==='fire'){const w=()=>t1.copy(WIN).setY(2.6);for(const a of act()){const d=rnd(5.0,4.2);a.lock=now+d;a.look=w;a.lt=d}setTimeout(()=>say(pick(act()),'fire'),500);for(let i=0;i<7;i++){const p=toW(V(rnd(20,-20),rnd(13,3),-rnd(40,26)),V());X.burst(p,110,rnd(13,9),2.0,.62,6,1.5);X.burst(p,26,3,1.0,.9,3,.5);setTimeout(()=>{X.noise(null,{g:.10,f:420,f2:70,d:.7});X.thump(null,{g:.16,f:80,f2:34,d:.5})},260);await sleep(rnd(.72,.42))}}
  else{S.fl=now+.7;X.noise(toW(V(0,1.9,0)),{g:.2,f:3600,f2:1200,d:.5,type:'bandpass',q:4,ref:2});await sleep(.7);S.dk=now+5.2;X.thump(null,{g:.9,f:90,f2:30,d:.3});UI.toast('Lights out',['Five seconds. Nobody can see a thing.'],3);ME.hands.forEach(h=>buzz(h,.6,80));setTimeout(()=>say(pick(act()),'dark'),900);
   const l=act().filter(a=>a.money>=S.unit*3),b=OP[2];await sleep(3.4);if(b.in&&l.length&&l[0]!==b&&Math.random()<.55){l[0].money-=S.unit;b.money+=S.unit}await sleep(1.8);S.fl=now+.25;X.thump(null,{g:.5,f:160,f2:70,d:.12});for(const a of act()){a.lt=0;a.lock=0}await sleep(.5)}}
 // you won, so it's your deal
@@ -204,13 +216,16 @@ const full=()=>act().every(a=>a.cards.length>=2)&&mineN()>=2;
 async function myDeal(){S.ph='mydeal';S.dealt=now;S.mine=0;S.need=2;const k0=S.knock;let w=0;say(pick(act()),'yourdeal');if((st.h.deal||0)<2){st.h.deal=(st.h.deal||0)+1;save();UI.toast('You won, so you deal',['Grab a card off the deck. Only you can see it.','Throw it to whoever you want. Two each.'],8)}else UI.toast('Your deal',['Or knock, and Duke does it.'],2.2);
  for(;;){await until(()=>full()||S.knock>k0||now-S.dealt>12);if(full())break;if(S.knock>k0||w>=2){for(let r=0;r<2;r++){for(const a of act())if(a.cards.length<=r){dealTo(a);await sleep(.15)}if(mineN()<=r){dealTo('me');await sleep(.15)}}break}w++;S.dealt=now;say(pick(act()),'slow')}
  for(let i=0;i<2;i++)for(const c of held(i))if(c.dl)onDeck(c);if(S.mine>=6)trick('deal')}
+// your two cards are never good on their own, and theirs are rarely terrible
+function rig(){const n=act().length,N=n+1,at=[];for(let r=0;r<2;r++)for(let k=0;k<N;k++)at.push(deck.length-1-(r*N+k));const swap=(i,j)=>{const a=deck[i];deck[i]=deck[j];deck[j]=a},ok=()=>deck.filter(free);if(ok().length<30)return;deck=ok().concat(deck.filter(c=>!free(c)).slice(0,0));const L=deck.length,ix=(r,k)=>L-1-(r*N+k),pool=()=>Math.random()*(L-2*N)|0;for(let g=0;g<60;g++){const t=total([deck[ix(0,n)],deck[ix(1,n)]]);if(t>=12&&t<=16)break;swap(ix(g&1,n),pool())}for(let k=0;k<n;k++)for(let g=0;g<12;g++){const t=total([deck[ix(0,k)],deck[ix(1,k)]]);if(t>=13&&t<=20)break;swap(ix(g&1,k),pool())}}
 async function round(){S.hn++;const mul=S.hn<4?1:S.hn<7?2:4,up=mul*S.unit!==S.ante&&S.hn>1;S.ante=mul*S.unit;S.ph='deal';S.need=2;S.done=false;S.raise=0;S.rs=0;S.all=0;S.knock=0;S.act=null;S.lk=Math.max(0,S.lk-.4);gather();for(const a of OP)a.seen=Math.max(0,a.seen-1.4);await sleep(.5);
- if(up){say(pick(act()),'up');UI.toast(money(S.ante)+' a hand now',['They want this over with.'],2.8);await sleep(1.2)}
+ if(up){say(pick(act()),'up');await sleep(.9)}
+ S.ab=newCheat();S.uses=CHEATS[S.ab][2];for(const i of[0,1])if(SL[i]){SL[i].sl=-1;SL[i].own=null;SL[i].h=-1;SL[i].m.visible=false;SL[i]=null}deck=CARDS.slice().sort(()=>Math.random()-.5);if(S.ab==='sleeve'){const c=deck.find(c=>c.r===1);c.sl=1;SL[1]=c;c.m.visible=true}
  S.pot=S.carry||0;S.carry=0;for(const a of act()){const v=Math.min(a.money,S.ante);a.money-=v;S.pot+=v;gest(a,'push',.7);stackPot(Math.ceil(v/S.unit),from(a))}{const v=Math.min(st.cash,S.ante);st.cash-=v;S.pot+=v;save();stackPot(Math.ceil(v/S.unit),V(PILE.x,TBL+.1,PILE.z))}X.noise(toW(V(0,TBL,0)),{g:.25,f:900,f2:300,d:.14,ref:2});say(pick(act()),'deal',.3);await sleep(.75);
- if(S.hint&&!st.t3&&(S.rg=(S.rg||0)+1)<3){const a=deck.findIndex(c=>c.r>9),b=deck.findIndex(c=>c.r===6),T=deck.splice(Math.max(a,b),1).concat(deck.splice(Math.min(a,b),1));const n=act().length;deck.splice(deck.length-n,0,T[0]);deck.splice(deck.length-n*2-1,0,T[1])}
- if(S.dealer==='me')await myDeal();else for(let r=0;r<2;r++){for(const a of act()){dealTo(a);await sleep(.17)}dealTo('me');await sleep(.17)}await sleep(.35);
+ if(!S.hint)rig();if(S.hint&&!st.t3&&(S.rg=(S.rg||0)+1)<3){const a=deck.findIndex(c=>c.r>9),b=deck.findIndex(c=>c.r===6),T=deck.splice(Math.max(a,b),1).concat(deck.splice(Math.min(a,b),1));const n=act().length;deck.splice(deck.length-n,0,T[0]);deck.splice(deck.length-n*2-1,0,T[1])}
+ UI.toast(CHEATS[S.ab][0],[S.hint?'Pick up your cards. Squeeze the grip.':CHEATS[S.ab][1]],S.hint?7:5.5,'#ffd98a');for(let r=0;r<2;r++){for(const a of act()){dealTo(a);await sleep(.17)}dealTo('me');await sleep(.17)}await sleep(.35);
  // the others go first, and that's when nobody's looking at you
- S.ph='opp';S.ch=null;if(S.hn>=3||S.lv>1)for(const a of act().sort(()=>Math.random()-.5))if(Math.random()<a.chp*(1+.2*(S.lv-1))){S.ch=a;break}
+ S.ph='opp';S.ch=null;
  const go1=S.hn>=S.ev?Math.random()*act().length|0:-1;let n1=0;
  for(const a of act()){if(n1++===go1&&!S.hint){S.ev=S.hn+2+(Math.random()*2|0);await happen()}if(a.fold||!a.in)continue;S.act=a;a.look=()=>t1.copy(a.seat).addScaledVector(a.f,.62).setY(TBL);a.lt=1.6;for(const b of act())if(b!==a&&b.lock<now&&Math.random()<.7)b.lt=0;
   if(S.ch&&S.ch!==a&&!S.ch.fold&&!S.ch.ch&&!S.ch.dip&&!S.ch.dipc)S.ch.dip=now+rnd(1.3,.4);
@@ -218,8 +233,8 @@ async function round(){S.hn++;const mul=S.hn<4?1:S.hn<7?2:4,up=mul*S.unit!==S.an
   // somebody's been in their things
   if(a.cards.length<a.nd){say.t=0;say(a,'miss');for(const b of act()){b.sus+=b===a?30:16;b.hot=now}UI.toast('',[a.n+' noticed a card is gone.'],2.6,'#ff9a82');while(a.cards.length<a.nd&&dealTo(a))await sleep(.3);await sleep(1)}
   else if((a.lost||0)>=3){a.lost=0;say.t=0;say(a,'short');for(const b of act()){b.sus+=b===a?26:12;b.hot=now}await sleep(1.1)}
-  await sleep(rnd(2.1,1.3));
-  while(!a.fold&&total(a.cards)<a.think){gest(a,'tap',.7);say(a,'hit',.6);await sleep(.5);const c=dealTo(a);a.nd++;X.thump(toW(V(a.seat.x*.5,TBL,a.seat.z*.5)),{g:.3,f:200,f2:90,d:.05,ref:1.6});if(!c)break;await sleep(rnd(1.7,1.1));if(total(a.cards)>21){a.out=true;break}}
+  await sleep(rnd(1.7,1.0));
+  while(!a.fold&&total(a.cards)<a.think){gest(a,'tap',.7);say(a,'hit',.6);await sleep(.5);if(Math.random()<.55)for(let g=0;g<8;g++){const k=deck.length-1-g,d=deck[k];if(d&&free(d)&&total([...a.cards,d])<=21){deck.splice(k,1);deck.push(d);break}}const c=dealTo(a);a.nd++;X.thump(toW(V(a.seat.x*.5,TBL,a.seat.z*.5)),{g:.3,f:200,f2:90,d:.05,ref:1.6});if(!c)break;await sleep(rnd(1.7,1.1));if(total(a.cards)>21){a.out=true;break}}
   if(!a.out&&!a.fold){gest(a,'stay',.8);say(a,'stay',.5);await sleep(.8)}}
  if(S.ch&&!S.ch.fold&&!S.ch.ch&&!S.ch.dip&&!S.ch.dipc)S.ch.dip=now+rnd(3,1.2);
  S.act=null;S.ph='me';for(const a of act())if(a.lock<now)a.lt=Math.min(a.lt,.2);if(!S.hint&&inHand().length)UI.toast('Your turn',st.t2?[]:['Knock on the table with a fist for another card.','Or toss your cards past the line to show them.'],st.t2?1.6:7);let kn=S.knock;
@@ -237,36 +252,28 @@ async function round(){S.hn++;const mul=S.hn<4?1:S.hn<7?2:4,up=mul*S.unit!==S.an
  // whatever somebody put up
  for(const a of act())if(a.prize){const q=a.prize;if(mw&&!none){q.p0=q.p1.clone();q.p1=PILE.clone().setY(TBL+.34);q.t=0;q.won=1}else if(!none&&!w.includes(a)&&w.length){q.p0=q.p1.clone();q.p1=from(w[0]).setY(TBL+.2);q.t=0;q.lost=w[0]}}
  // the cards are still lying there, and everybody's looking at the money
- S.ph='muck';for(const a of act())if(a.lock<now)a.lt=0;await sleep(4.6);
+ S.ph='muck';for(const a of act())if(a.lock<now)a.lt=0;await sleep(2.2);
  for(const a of act()){const q=a.prize;if(q&&q.won){a.prize=null;a.in=false;st.ice=[...st.ice,a.bet].slice(-7);save();say.t=0;say(a,'bye');UI.toast('You won '+a.n+'\'s '+a.thing,[a.bet==='i_chain'?'It\'s round your neck. Look down.':'It\'s on your wrist.'],3.8,'#7df0a0');X.cash(ME.HW);ME.hands.forEach(h=>buzz(h,.9,120));await sleep(3.4)}
   else if(q&&q.lost){a.prize=null;a.in=false;q.lost.money+=S.unit*3;say(a,'bye');UI.toast(a.n+' is out',[q.lost.n+' took the '+a.thing+'.'],3);await sleep(2.6)}
   else if(q&&a.money>=S.unit){a.prize=null;for(const g of a.gm)g.off=false}
   else if(!q&&a.money<S.unit){const g=a.gm.find(g=>g.n===a.bet);if(g)g.off=true;a.prize={t:0,p0:a.eye.clone().setY(TBL+.25),p1:V(OP.indexOf(a)*.09-.09,TBL+.17,-.02)};say.t=0;say(a,'watch');UI.toast(a.n+' is out of cash',['So '+(a.he==='her'?'she':'he')+'\'s betting the '+a.thing+'. Win the next one.'],3.6,'#ffd98a');await sleep(3)}}}
-async function accuse(a){++run;S.was=S.ph;S.ph='accuse';S.who=a;S.arm=SL[1]||held(1).length?1:SL[0]?0:1;a.lean=.9;gest(a,'fist',.8);say.t=0;say(a,'show');UI.toast(a.n+' wants to see your sleeve',['Three seconds. Get rid of it.'],3.2,'#ff6a5a');X.thump(toW(a.hp[1]),{g:1.1,f:150,f2:50,d:.2,ref:3});X.glass(toW(V(.15,TBL,-.5)));ME.hands.forEach(h=>buzz(h,.9,140));for(const b of OP){b.dip=b.dipc=0;b.look=()=>t1.copy(hp(S.arm));b.lt=9;b.g=b===a?b.g:null}
- try{await sleep(3.4);const ex=extra()>0,c=SL[0]||SL[1];if(c||ex)return await caught(a,c?a.n+' found '+name(c)+'.':'You had a card too many.');
-  a.lean=0;if(S.pot){S.carry=S.pot;S.pot=0}const f=S.unit*3;a.money=Math.max(0,a.money-f);st.cash+=f;save();a.sus=0;for(const b of OP)b.sus*=.4;say.t=0;say(a,'sorry');UI.toast('Nothing there',[a.n+' pays you '+money(f)+' for the insult.'],4,'#7df0a0');X.cash(toW(V(0,TBL,.2)));await sleep(3.4);loop()}catch(e){if(e!=='stop')console.error(e)}}
+async function accuse(a){++run;S.was=S.ph;S.ph='accuse';S.who=a;S.arm=SL[1]||held(1).length?1:SL[0]?0:1;a.lean=.9;gest(a,'fist',.8);say.t=0;say(a,'eye');const slv=false;UI.toast(a.n+(slv?' wants to see your sleeve':' saw something'),[slv?'Three seconds. Drop that card under the table.':'Three seconds. Both hands flat on the table.'],3.2,'#ff6a5a');X.thump(toW(a.hp[1]),{g:1.1,f:150,f2:50,d:.2,ref:3});X.glass(toW(V(.15,TBL,-.5)));ME.hands.forEach(h=>buzz(h,.9,140));for(const b of OP){b.dip=b.dipc=0;b.look=()=>t1.copy(hp(S.arm));b.lt=9;b.g=b===a?b.g:null}
+ try{await sleep(3.4);const ex=false,c=null;if(!ME.hands.every((h,i)=>h.tracked&&HL[i].y<TBL+.09&&Math.hypot(HL[i].x,HL[i].z)<.80&&!B.H[i]))return await caught(a,'Your hands weren\'t on the table.');if(c||ex)return await caught(a,c?a.n+' found '+name(c)+'.':'You had a card too many.');
+  a.lean=0;if(S.pot){S.carry=S.pot;S.pot=0}const f=slv?S.unit*3:0;a.money=Math.max(0,a.money-f);st.cash+=f;save();a.sus=0;for(const b of OP)b.sus*=.4;say.t=0;say(a,'sorry');UI.toast('Nothing there',[f?a.n+' pays you '+money(f)+' for the insult.':a.n+' lets it go.'],4,'#7df0a0');X.cash(toW(V(0,TBL,.2)));await sleep(3.4);loop()}catch(e){if(e!=='stop')console.error(e)}}
 const name=c=>(['the ace','the 2','the 3','the 4','the 5','the 6','the 7','the 8','the 9','the 10','the jack','the queen','the king'][c.r-1])+' of '+['spades','hearts','diamonds','clubs'][c.s];
 async function caught(a,why){S.ph='over';a.lean=1;say.t=0;say(a,'got');const c=SL[0]||SL[1];if(c){c.sl=-1;for(const i of[0,1])if(SL[i]===c)SL[i]=null;go(c,V(0,TBL+.002,.10),UP(),.5,.2)}const d=Math.max(1,S.lv-1);UI.toast('Caught',[why,S.lv>1?'You\'re back at '+TABLES[d-1]+'.':'You leave '+money(st.cash)+' on the table.'],4.6,'#ff6a5a');X.crash(toW(V(0,TBL,0)),.7);HOOK.red&&HOOK.red();await sleep(3.6);await new Promise(y=>HOOK.fade?HOOK.fade(y):y());begin(d)}
 export const HOOK={fade:null,red:null,move:null};
 // sit down at a table. one is ten thousand, and it only gets richer
 let atP=0;export function begin(lv=1,keep=false){run++;lv=Math.min(5,lv);S.lv=lv;st.lv=lv;S.hn=0;S.ev=3;S.evk='';S.dealer=null;S.str=0;S.lk=0;S.dk=S.fl=0;S.carry=0;S.pot=0;S.unit=UNIT[lv-1];S.ante=S.unit;if(!keep)st.cash=S.unit*10;else if(st.cash<S.unit*7)st.cash=S.unit*7;save();S.ph='wait';S.rs=0;S.done=false;POT.length=0;SL[0]=SL[1]=null;SWP[0]=SWP[1]=null;B.H[0]=B.H[1]=null;for(const c of CARDS){c.sl=-1;c.h=-1;c.tw=null;c.own=null;c.os=null;c.dl=0;c.sv=0;c.bl=0;c.m.visible=false;c.p.copy(DECK)}
  OP.forEach((a,i)=>{a.in=true;a.money=S.unit*9;a.sus=0;a.warn=0;a.seen=0;a.lean=0;a.lock=0;a.cards=[];a.ch=null;a.prize=null;a.lost=0;a.fold=false;a.dip=a.dipc=0;a.nd=2;for(const g of a.gm)g.off=false;const[c,k]=WEAR[lv-1][i],l=AP.lin(c);a.a.un.uSuit.value.set(l.x,l.y,l.z,k)});S.tb=[];S.show=[];S.mk=[];if(atP!==lv-1&&HOOK.move){atP=lv-1;HOOK.move(PLACES[atP])}
- const ace=CARDS[pick([0,13,26,39])];ace.sl=1;SL[1]=ace;loop(true)}
-async function loop(first){const r=++run;try{if(first){await sleep(1.0);if(S.lv===1&&!st.t2){S.hint=1;UI.toast('There\'s an ace up your right sleeve',['Pick up your cards. Squeeze the grip.'],7)}else{S.hint=0;UI.toast(TABLES[S.lv-1],['Table '+S.lv+' of 5. '+money(S.ante)+' a hand.','Take everything they brought.'],4)}await sleep(1.4)}
+ S.ab='';loop(true)}
+async function loop(first){const r=++run;try{if(first){await sleep(1.0);if(S.lv===1&&!st.t2){S.hint=1}else{S.hint=0;UI.toast(TABLES[S.lv-1],['Table '+S.lv+' of 5. Win everything they\'ve got.'],3)}await sleep(1.4)}
   for(;;){if(st.cash<S.unit){S.ph='over';const d=Math.max(1,S.lv-1);UI.toast('You\'re broke',['Marco spots you '+money(UNIT[d-1]*10)+'.'],4,'#ff6a5a');await sleep(4);await new Promise(y=>HOOK.fade?HOOK.fade(y):y());return begin(d)}
    if(!act().length){S.ph='over';UI.toast('You cleaned them out',[money(st.cash)+(S.lv<5?'. They want it back, at '+TABLES[S.lv]+'.':'. There\'s nobody left to beat.')],5,'#7df0a0');X.cash(toW(V(0,TBL,0)));await sleep(5);await new Promise(y=>HOOK.fade?HOOK.fade(y):y());return begin(S.lv+1,true)}await round();if(r!==run)return;await sleep(.5)}}catch(e){if(e!=='stop')console.error(e)}}
 /* ---------- little nudges, one at a time, when there's a chance to use them ---------- */
 let nT=0;const say1=(id,max,ok,ti,l,s,c)=>{if(!ok||(st.h[id]||0)>=max)return false;st.h[id]=(st.h[id]||0)+1;save();UI.toast(ti,l,s,c||'#ffd98a',!UI.busy());nT=11;return true};
 function nudge(dt){nT-=dt;const k=st.tk,o=S.ph==='opp',calm=a=>a.in&&!a.fold&&a.see<.2;
  if(S.hint){if(nT>0)return;if(st.t1&&!st.t3&&held(1).length&&o){nT=9;UI.toast('Nobody\'s looking?',['Pull the trigger. The ace swaps into your hand.','Watch the eyes over their heads first.'],8)}else if(st.t3&&S.ph==='me'&&!st.t2){nT=12;S.hint=0;UI.toast('Now show them',['Toss your cards past the line.'],5)}return}
- if(S.ph==='muck'&&!k.keep&&say1('keep',3,!SL[0]||!SL[1]||SL[1].r!==1,'They\'re all looking at the money',['Grab any card on the table. Pull the trigger.','Now it\'s up your sleeve for the next hand.'],5))return;
- if(nT>0||UI.busy()||!st.t2)return;const b=OP[2];
- const c=act().find(a=>a.ch);if(c&&!k.call&&say1('call',3,now-c.ch.t>.5,'Look at '+c.n+'\'s cuff',['That\'s a card. Point right at '+c.he+'.','Grip, but don\'t touch the trigger.'],6,'#8fe3ff'))return;
- if(o&&S.hn>=2&&!k.cash){const a=act().find(a=>a!==S.act&&calm(a)&&a.sd)||null;if(a&&say1('cash',3,1,a.n+' isn\'t watching '+(a.he==='her'?'her':'his')+' money',['Reach over and take a stack. Drop it on yours.'],6))return}
- if(o&&S.hn>=2&&k.cash&&!k.flash&&say1('flash',2,1,'They love money',['Grab a stack of yours and hold the trigger.','Watch where their eyes go.'],6,'#7df0a0'))return;
- if((o||S.ph==='me')&&S.hn>=3&&!k.look&&say1('look',2,1,'Need them to look away?',['Point out the window.','Grip, finger out, arm straight.'],6))return;
- if(o&&S.hn>=4&&!k.trade&&(held(0).length||held(1).length)&&say1('trade',2,1,'Bad cards? Trade them',['Hold yours over somebody else\'s and pull the trigger.'],6))return;
- if(o&&S.hn>=5&&!k.frame&&(SL[0]||SL[1])&&say1('frame',2,b.in&&!b.fold,'Want Benny gone?',['Pull the card out of your sleeve and drop it on his.','Then point at him.'],7))return;
- if(Object.keys(k).length>=3&&!st.h.notes)say1('nt',3,S.ph==='deal'||S.ph==='mydeal','Turn your palm up',['Every way to cheat is written on your wrist.'],5)}
-export function tick(dt,T,cq){now=T;camQ.copy(cq);timers();hands(dt);swaps(dt);point(dt);actors(dt);cardsTick(dt);watch(dt);nudge(dt);N.tick(dt,empty,S.ph!=='wait');B.begin();bundles(dt);B.tick(dt,now);B.end();mine();G0.updateMatrixWorld(true)}
-export const dbg={CARDS,held,HL,POT,W8,SWP,get run(){return run},aim,get deck(){return deck},reach,callout,lookout,happen,busted,sneak,full,extra,PT};
+ }
+export function tick(dt,T,cq){now=T;camQ.copy(cq);timers();hands(dt);swaps(dt);xray(dt);actors(dt);cardsTick(dt);watch(dt);nudge(dt);B.begin();bundles(dt);B.tick(dt,now);B.end();mine();G0.updateMatrixWorld(true)}
+export const dbg={bag:k=>{bag=[k]},CARDS,held,HL,POT,W8,SWP,get run(){return run},aim,get deck(){return deck},reach,callout,lookout,happen,busted,sneak,full,extra,PT};
