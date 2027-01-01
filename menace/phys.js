@@ -26,6 +26,7 @@ export function nearest(px,py,pz,r,skip){best=r;let hit=false;
  for(const c of CARS){if(!c.solid||c===skip)continue;const dx=px-c.p.x,dz=pz-c.p.z;if(dx*dx+dz*dz>(3.2+r)**2||py-r>c.p.y+2.2)continue;const lx=dx*c.cs-dz*c.sn,lz=dx*c.sn+dz*c.cs,y=py-c.p.y;let w=boxTest(lx,y,lz,-c.hx,.15,-c.hz,c.hx,c.h*.62,c.hz,1);if(boxTest(lx,y,lz,-c.hx*.82,c.h*.5,-c.hz*c.rb,c.hx*.82,c.h,c.hz*c.rf,1))w=true;if(w){hit=true;const nx=bnx*c.cs+bnz*c.sn,nz=-bnx*c.sn+bnz*c.cs;bnx=nx;bnz=nz;bc=c}}
  for(const s of BALLS){if(!s.on||s===skip)continue;const dx=px-s.x,dy=py-s.y,dz=pz-s.z,d2=dx*dx+dy*dy+dz*dz,m=s.r+best;if(d2>m*m||m<0)continue;const d=Math.sqrt(d2)||1e-4;best=d-s.r;bnx=dx/d;bny=dy/d;bnz=dz/d;bk=3;bc=null;bb=s;hit=true}
  Q.hit=hit;Q.d=best;Q.nx=bnx;Q.ny=bny;Q.nz=bnz;Q.kind=bk;Q.car=bc;Q.ball=bb;return Q}
+export function carGap(c,p){const dx=p.x-c.p.x,dz=p.z-c.p.z,lx=Math.abs(dx*c.cs-dz*c.sn)-c.hx,lz=Math.abs(dx*c.sn+dz*c.cs)-c.hz,ly=Math.max(0,p.y-c.p.y-c.h);return Math.hypot(Math.max(0,lx),Math.max(0,lz),ly)}
 /* a straight look through the city: what does it meet first? */
 const RH={d:0,kind:'',b:null,i:-1,car:null,ball:null,p:V(),n:V()};
 function slab(o,d,x0,y0,z0,x1,y1,z1,max){let t0=0,t1=max,ax=-1,sg=0;for(let k=0;k<3;k++){const p=k===0?o.x:k===1?o.y:o.z,v=k===0?d.x:k===1?d.y:d.z,a=k===0?x0:k===1?y0:z0,b=k===0?x1:k===1?y1:z1;if(Math.abs(v)<1e-8){if(p<a||p>b)return null;continue}let u=(a-p)/v,w=(b-p)/v,s=-1;if(u>w){const q=u;u=w;w=q;s=1}if(u>t0){t0=u;ax=k;sg=s}if(w<t1)t1=w;if(t0>t1)return null}return ax<0?null:[t0,ax,sg]}
