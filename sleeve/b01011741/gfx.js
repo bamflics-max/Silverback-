@@ -4,9 +4,9 @@ export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export const S={LIT:0,ROOM:1,WALL:2,GLOW:3,PAINT:4,METAL:5,GLASS:6,HEAD:7,TAIL:8,LEAF:10,SIGN:11,SKIN:12,ICE:13,DECK:14,STREET:15,GLOSS:16,SCREEN:17};
 export const L={STUCCO:0,PAVE:1,ROAD:2,GRASS:3,SAND:4,WOOD:5,TERR:6,ROOMA:7,ROOMB:8,DARK:9,MARBLE:10,SIGN:11,SIGN2:12,LEAF:13,CAR:14,CAR2:15,POST:16,P2:17,ITEM:18,WORDS:19,BILL:20,SIGN3:21,SIGN4:26,SIGN5:27};
 export const MAP={x:-760,z:-520,w:1440,h:1040};
-export const U={uT:{value:0},tA:{value:null},tK0:{value:null},tK1:{value:null},uK:{value:V(1,1,0)},tL:{value:null},tS:{value:null},tE:{value:null},uSD:{value:V(.64,.74,.2)},uSun:{value:V(1,.9,.7)},uSs:{value:0},uAmb:{value:V(.5,.55,.7)},uGnd:{value:V(.3,.25,.25)},uWin:{value:.4},uNeon:{value:1},uLamp:{value:1},uWet:{value:.4},uEnv:{value:0},uDim:{value:1},uDyn:{value:[new THREE.Vector4(0,-99,0,1),new THREE.Vector4(0,-99,0,1),new THREE.Vector4(0,-99,0,1)]},uDynC:{value:[V(),V(),V()]},uHd:{value:[new THREE.Vector4(0,-99,0,0),new THREE.Vector4(0,0,1,0)]},uIn:{value:V(1,.9,.75)},uBeat:{value:0},uFog:{value:1}};
+export const U={uT:{value:0},tA:{value:null},tK0:{value:null},tK1:{value:null},uK:{value:V(1,1,0)},tL:{value:null},tS:{value:null},tE:{value:null},uSD:{value:V(.64,.74,.2)},uSun:{value:V(1,.9,.7)},uSs:{value:0},uAmb:{value:V(.5,.55,.7)},uGnd:{value:V(.3,.25,.25)},uWin:{value:.4},uNeon:{value:1},uLamp:{value:1},uWet:{value:.4},uEnv:{value:0},uDim:{value:1},uDyn:{value:[new THREE.Vector4(0,-99,0,1),new THREE.Vector4(0,-99,0,1),new THREE.Vector4(0,-99,0,1)]},uDynC:{value:[V(),V(),V()]},uHd:{value:[new THREE.Vector4(0,-99,0,0),new THREE.Vector4(0,0,1,0)]},uIn:{value:V(1,.9,.75)},uBeat:{value:0},uLit:{value:1},uFog:{value:1}};
 const HEAD=`precision highp float;precision highp sampler2DArray;precision highp samplerCube;
-uniform vec3 cameraPosition,uK,uSD,uSun,uAmb,uGnd,uIn,uDynC[3];uniform vec4 uDyn[3],uHd[2];uniform float uT,uSs,uWin,uNeon,uLamp,uWet,uEnv,uDim,uBeat,uFog;uniform sampler2D tK0,tK1,tL,tS;uniform samplerCube tE;uniform sampler2DArray tA;
+uniform vec3 cameraPosition,uK,uSD,uSun,uAmb,uGnd,uIn,uDynC[3];uniform vec4 uDyn[3],uHd[2];uniform float uT,uSs,uWin,uNeon,uLamp,uWet,uEnv,uDim,uBeat,uLit,uFog;uniform sampler2D tK0,tK1,tL,tS;uniform samplerCube tE;uniform sampler2DArray tA;
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 vec3 sky(vec3 d,float l){vec2 q=vec2(atan(d.x,-d.z)*.1591549+.5,1.-asin(clamp(d.y,0.,1.))*.6334);vec3 a=textureLod(tK0,q,l).rgb*uK.x;return uK.z<.004?a:mix(a,textureLod(tK1,q,l).rgb*uK.y,uK.z);}
 vec3 env(vec3 r,float l){vec3 c=textureLod(tE,r,l).rgb;return c*c*2.4;}
@@ -112,7 +112,7 @@ void main(){
  #endif
  if(s==2)c=wall(e,n,dist,k);
  else if(s==1){vec2 id=floor(vU);float h=h1(vI.w*3.17+id.x*7.1+id.y*13.7),on=step(h,uWin*1.15);vec3 z=rooms(vec2(vU.x,vU.y),e,n,on<.5?9.:fract(h*7.7)<.55?7.:8.);vec3 r=reflect(e,n);float F=.07+.8*pow(1.-max(0.,-dot(e,n)),4.);c=mix(z*(on>.5?lamp(fract(h*23.7))*(.7+.7*fract(h*17.)):vec3(.20,.24,.32)),env(r,1.),F);}
- else if(s==3){vec3 a=vC.rgb*vC.rgb;float g=1.;if(k==1)g=.15+.85*step(.5,fract(vU.x*.5-uT*1.6));if(k==2)g=.3+.7*pow(.5+.5*sin(vU.y*.12-uT*1.4),3.);if(k==3)g=.25+uBeat*1.6;if(k==4)g=.55+.45*sin(uT*.7+vI.w);c=a*uNeon*2.3*g+a*.10;if(k==5)c=a*1.25;if(k==6)c=uP4*(.9+uBeat*.8);}
+ else if(s==3){vec3 a=vC.rgb*vC.rgb;float g=1.;if(k==1)g=.15+.85*step(.5,fract(vU.x*.5-uT*1.6));if(k==2)g=.3+.7*pow(.5+.5*sin(vU.y*.12-uT*1.4),3.);if(k==3)g=.25+uBeat*1.6;if(k==4)g=.55+.45*sin(uT*.7+vI.w);c=a*uNeon*2.3*g+a*.10;if(k==5)c=a*1.25*uLit;if(k==6)c=uP4*(.9+uBeat*.8);}
  else{vec4 t=texture(tA,vec3(vU,vI.x));
   #ifdef LEAFY
   if(t.a<.42)discard;

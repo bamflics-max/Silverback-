@@ -1,5 +1,5 @@
 // what you own, saved on your headset
-const KEY='sleeve.v1';export const st={cash:10000,fans:0,best:0,tip:0,fx:99};
+const KEY='sleeve.v1';export const st={cash:10000,fans:0,best:0,tip:0,fx:99,lv:1,tk:{},h:{},ice:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(st,s)}catch(e){}
 let t=0;export const save=()=>{clearTimeout(t);t=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}},250)};
 export const wipe=()=>{try{localStorage.removeItem(KEY)}catch(e){}};

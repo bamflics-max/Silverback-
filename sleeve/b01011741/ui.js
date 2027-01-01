@@ -7,3 +7,4 @@ function show([ti,l,s,c]){const{g}=T;g.clearRect(0,0,1024,300);const n=(ti?1:0)+
 export function toast(ti,l=[],s=4,c='#ffd98a',now=true){if(now){q=[];show([ti,l,s,c])}else q.push([ti,l,s,c])}
 export function tick(dt){if(tt>0){tt-=dt;if(tt<=0){if(q.length)show(q.shift());else T.m.visible=false}}else if(q.length)show(q.shift())}
 export const hide=()=>{q=[];tt=0;T.m.visible=false};
+export const busy=()=>tt>0||q.length>0;
