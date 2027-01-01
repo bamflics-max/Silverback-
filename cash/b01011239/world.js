@@ -16,8 +16,10 @@ export function deckY(x,z){if(Math.abs(z)<330)return 10;const t=clamp(1-Math.abs
 export function hwNear(x,z,o={}){const qx=clamp(x,HW.x0,HW.x1),qz=clamp(z,HW.z0,HW.z1),vx=x-qx,vz=z-qz,r=Math.hypot(vx,vz);if(r<1e-6){o.d=-999;o.s=0;return o}o.d=r-HW.R;let a;
  if(vx>0&&vz===0)o.s=HW.z1-z;else if(vx>0&&vz<0)o.s=CUM[1]+Math.atan2(-vz,vx)*HW.R;else if(vx===0&&vz<0)o.s=CUM[2]+HW.x1-x;else if(vx<0&&vz<0)o.s=CUM[3]+Math.atan2(-vx,-vz)*HW.R;else if(vx<0&&vz===0)o.s=CUM[4]+z-HW.z0;else if(vx<0&&vz>0)o.s=CUM[5]+Math.atan2(vz,-vx)*HW.R;else if(vx===0)o.s=CUM[6]+x-HW.x0;else o.s=CUM[7]+Math.atan2(vx,vz)*HW.R;return o}
 // slip roads: [x, where it meets the street, where it meets the deck, how far the merge lane runs, side(+1 outside, -1 inside)]
-export const RW=6.4,RAMPS=[[-703.9,-11,-118,-190,1],[-703.9,11,118,190,1],[-656.1,-11,-118,-190,-1],[-656.1,11,118,190,-1],[273.9,-11,-118,-190,1],[273.9,11,118,190,1],[226.1,-11,-118,-190,-1],[226.1,11,118,190,-1]].map(r=>({x:r[0],z0:r[1],z1:r[2],z2:r[3],o:r[4],g:Math.sign(r[1])}));
+export const RW=9.6,RAMPS=[[-705.5,-11,-118,-190,1],[-705.5,11,118,190,1],[-654.5,-11,-118,-190,-1],[-654.5,11,118,190,-1],[275.5,-11,-118,-190,1],[275.5,11,118,190,1],[224.5,-11,-118,-190,-1],[224.5,11,118,190,-1]].map(r=>({x:r[0],z0:r[1],z1:r[2],z2:r[3],o:r[4],g:Math.sign(r[1])}));
 export function rampY(r,z){const t=clamp((z*r.g-Math.abs(r.z0))/(Math.abs(r.z1)-Math.abs(r.z0)),0,1);return 10*(t<.12?t*t/.2112:t>.88?1-(1-t)*(1-t)/.2112:(t-.06)/.88)}
+// half its width there: the bottom opens out like a funnel so it's easy to swing into
+export const rampW=(r,z)=>{const u=clamp((29-z*r.g)/18,0,1);return RW/2+u*u*5};
 // the road is level from side to side, so go by the middle line
 const H0={};export function hwY(x,z){hwNear(x,z,H0);return hwAt(H0.s,H0).y}
 export function gapAt(s,side,o=hwAt(s)){if(Math.abs(Math.abs(o.dz)-1)>1e-6)return false;const e=o.x>0?4:0;for(let i=e;i<e+4;i++){const r=RAMPS[i];if(r.o===side&&o.z*r.g>Math.abs(r.z1)-2&&o.z*r.g<Math.abs(r.z2)+6)return true}return false}
@@ -42,7 +44,7 @@ export function baseY(x,z){const l=landY(x,z);if(l===null)return null;if(x>507+S
 /* the highest ground at or under y. deck first, then ramps, then land */
 const HN={};
 export function groundY(x,z,y=1e3){let g=baseY(x,z);if(g===null)g=-9;
- if(Math.abs(z)<200)for(let i=x>0?4:0,e=i+4;i<e;i++){const r=RAMPS[i],q=z*r.g;if(x>r.x-RW/2-.2&&x<r.x+RW/2+.2&&q>10&&q<=Math.abs(r.z2)){const h=rampY(r,z);if(h<=y+1.4&&h>g)g=h}}
+ if(Math.abs(z)<200)for(let i=x>0?4:0,e=i+4;i<e;i++){const r=RAMPS[i],q=z*r.g;if(q>10&&q<=Math.abs(r.z2)&&Math.abs(x-r.x)<rampW(r,z)+.2){const h=rampY(r,z);if(h<=y+1.4&&h>g)g=h}}
  hwNear(x,z,HN);if(Math.abs(HN.d)<=HW.W){const h=Math.abs(z)<300?10:hwY(x,z);if(h<=y+1.6&&h>g)g=h}return g}
 /* ---------- rooftops, doors and other places you can stand are boxes: [x0,y0,z0,x1,y1,z1,kind] ---------- */
 export const SOLID=[];
