@@ -75,6 +75,9 @@ function poseMe1(k,HW,yaw0,headQ,hands,yawQ){const root=APE.root;mq.copy(yawQ).m
   if(h.gunq){X.set(1,0,0).applyQuaternion(h.gunq);F.set(0,-.10,-1).applyQuaternion(h.gunq).normalize();P.copy(X).negate();W.copy(h.gunp).addScaledVector(F,-.080*k).addScaledVector(X,.006*k);arm(S,W,pole,F,P,k);curl(S,.25+.5*h.t,1,.55);continue}
   gq.copy(yawQ).multiply(h.q);Yv.copy(Y).applyQuaternion(gq);X.set(1,0,0).applyQuaternion(gq);F.copy(Yv).negate();P.copy(X).multiplyScalar(-sg);W.copy(h.last).addScaledVector(Yv,.075*k).addScaledVector(X,sg*.035*k);arm(S,W,pole,F,P,k);
   if(h.flat)curl(S,.10,.12,.15);else if(h.snap>0)curl(S,.45,.62,.8);else curl(S,.12+.7*h.t,.12+.7*h.g,.1+.6*Math.max(h.t,h.g));if(APE.big>1)APE.B[SIDE[S].ha].scale.setScalar(APE.big)}}
+// anybody else's real body: where their eyes and hands really are (all in the world)
+const ID=Q(),HY=Q().setFromAxisAngle(V(0,1,0),Math.PI),qB=Q();
+export function body(A,k,HW,hq,hands,tilt=0){as(A,()=>{APE.far=2.4;poseMe1(k,HW,0,hq,hands,ID);APE.far=1.6;const H=APE.B.Head_Bone_03;H.scale.setScalar(1);qB.copy(hq).multiply(HY);if(tilt)qB.multiply(qC.setFromAxisAngle(V(1,0,0),tilt));qB.multiply(APE.R.Head_Bone_03.wq);setWQ(H,qB)});A.root.updateMatrixWorld(true)}
 /* ---------- the crowd ---------- */
 // every move is worked out once on your own skeleton, then all of them are drawn together
 const N=32;const sm=x=>x*x*(3-2*x);

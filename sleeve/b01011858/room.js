@@ -5,11 +5,11 @@ const W0=3.7,ZW=-3.5,ZB=2.9,H=3.15;
 // spin an outline round the middle
 function lathe(J,P,C,o={}){const n=o.n||48,l=o.l??L.WORDS;C=rgb(C);const N=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],q=Math.hypot(dx,dy)||1;return[-dy/q,dx/q].map(v=>v*(o.f||1))}),b=J.n;for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a);for(let j=0;j<P.length;j++)J.v((o.x||0)+c*P[j][0],(o.y||0)+P[j][1],(o.z||0)+s*P[j][0],c*N[j][0],N[j][1],s*N[j][0],l===L.WORDS?.03:i/n*(o.ru||6),l===L.WORDS?.03:j/P.length,C,l,o.st||0,o.k||0,0)}const m=P.length;for(let i=0;i<n;i++)for(let j=0;j<m-1;j++){const a=b+i*m+j,d=a+m;if((o.f||1)>0)J.x.push(a,d,d+1,a,d+1,a+1);else J.x.push(a,d+1,d,a,a+1,d+1)}}
 const BR='#c69a4a';
-function pendant(I,c='#0f4a37',y0=0,H=3.15){
+export function pendant(I,c='#0f4a37',y0=0,H=3.15){
  // the lamp over the table
  lathe(I,[[.06,2.06],[.16,2.04],[.27,1.98],[.335,1.90],[.345,1.865]],'#0f4a37',{st:ST.GLOSS,n:44});lathe(I,[[.05,2.03],[.15,2.01],[.26,1.95],[.325,1.885],[.338,1.865]],'#ffe7c0',{st:ST.GLOW,k:5,f:-1,n:44});lathe(I,[[.338,1.862],[.352,1.868],[.350,1.882],[.338,1.884]],BR,{st:ST.GLOSS,f:-1,n:44});I.cyl(0,2.06,0,.022,H-2.06,BR,{n:10,st:ST.GLOSS,open:1});I.cyl(0,1.93,0,.055,.06,'#fff3da',{n:14,st:ST.GLOW,k:5});
 }
-function table(I,o){
+export function table(I,o){
  // the table: felt you can read, a padded rail, a heavy foot
  {const n=56,b=I.n,C=[255,255,255];I.v(0,TBL,0,0,1,0,.5,.5,C,o.felt,0);for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,x=Math.cos(a)*(RT+.01),z=Math.sin(a)*(RT+.01);I.v(x,TBL,z,0,1,0,x/1.24+.5,z/1.24+.5,C,o.felt,0)}for(let i=0;i<n;i++)I.x.push(b,b+i+2,b+i+1);
   lathe(I,[[.598,TBL-.004],[.606,TBL+.018],[.624,TBL+.034],[.655,TBL+.041],[.690,TBL+.034],[.712,TBL+.012],[.716,TBL-.016],[.704,TBL-.040]],o.rail,{st:ST.GLOSS,n:64});lathe(I,[[.704,TBL-.040],[.708,TBL-.052],[.690,TBL-.058]],BR,{st:ST.GLOSS,n:64});lathe(I,[[.690,TBL-.058],[.680,TBL-.13],[.60,TBL-.145],[.20,TBL-.15],[.13,TBL-.20],[.105,.34],[.14,.20],[.34,.08],[.36,.03],[.36,0]],o.wood,{l:o.wl??L.WOOD,n:40,ru:3})}
