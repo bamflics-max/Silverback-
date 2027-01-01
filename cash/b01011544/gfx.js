@@ -229,7 +229,7 @@ export class Join{constructor(n=4096){this.cap=n;this.n=0;this.b=new ArrayBuffer
 /* ---------- loading ---------- */
 export const G={mods:null,D:null};
 const jget=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.json()}),bget=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}),img=(u,o)=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.blob()}).then(b=>createImageBitmap(b,o));
-const NL=28,Z=1024;
+const NL=29,Z=1024;
 export async function load(ren,step){const [mj,mb]=await Promise.all([jget('data/models.json'),bget('data/models.bin')]);const n=mj.nv,a=mj.at;const rd=(j,b)=>{const n=j.nv,a=j.at;return{P:new Float32Array(b,a[0],n*3),N:new Int8Array(b,a[1],n*4),U:new Uint16Array(b,a[2],n*2),C:new Uint8Array(b,a[3],n*4),I:new Uint8Array(b,a[4],n*4),X:new Uint16Array(b,a[5],j.ni)}},[ej,eb]=await Promise.all([jget('data/extra.json'),bget('data/extra.bin')]),A=rd(mj,mb),E=rd(ej,eb);G.mods=mj.mods;G.D={};for(const q in A){const t=new A[q].constructor(A[q].length+E[q].length);t.set(A[q]);t.set(E[q],A[q].length);G.D[q]=t}for(const m in ej.mods){const M=ej.mods[m];for(const p in M.parts)for(const l of M.parts[p].l){l[0]+=n;l[2]+=mj.ni}G.mods[m]=M}step(.15);
  const D=new Uint8Array(Z*Z*4*NL);let done=0;const cv=document.createElement('canvas');cv.width=cv.height=Z;const g=cv.getContext('2d',{willReadFrequently:true});
  await Promise.all([...Array(NL).keys()].map(async i=>{if(i===17){done++;return}const m=await img('data/tex/'+i+'.webp',{premultiplyAlpha:'none',colorSpaceConversion:'none'});

@@ -1,12 +1,12 @@
 // the radio, engines, tyres and horns
 import {U} from './gfx.js';import {ME} from './phys.js';import * as X from './fx.js';const S=X.S;
-// drop your own songs in data/music and list them here: [name, who made it, file]
-export const SONGS=[['Filler 1','until yours go in','a'],['Filler 2','until yours go in','b'],['Filler 3','until yours go in','c'],['Filler 4','until yours go in','d']];
+// all five are his. to add another: put the mp3 in data/music and list it here as [name, who made it, file]
+export const SONGS=[['Glass Jaw','Flics','glassjaw'],['Sunroof','Flics','sunroof'],['Lobby','Flics','lobby'],['Dial Tone','Flics','dialtone'],['Finalist','Flics','finalist']];
 const R={el:null,i:0,on:false,g:null,lp:null,an:null,d:new Uint8Array(64),want:0,env:0};export const club={el:null,g:null};
 export const now=()=>({n:SONGS[R.i][0],by:SONGS[R.i][1],i:R.i,on:R.on});
 function init(){if(R.el||!S.ac)return;const a=S.ac;const mk=()=>{const e=new Audio();e.loop=false;e.crossOrigin='anonymous';e.preload='auto';const s=a.createMediaElementSource(e);return[e,s]};
- const[e,s]=mk();R.el=e;R.lp=a.createBiquadFilter();R.lp.type='lowpass';R.lp.frequency.value=18000;R.g=a.createGain();R.g.gain.value=0;R.an=a.createAnalyser();R.an.fftSize=128;R.an.smoothingTimeConstant=.2;s.connect(R.an);s.connect(R.lp).connect(R.g).connect(S.out);e.onended=()=>play(R.i);
- const[f,t]=mk();club.el=f;f.loop=true;f.src='data/music/d.mp3';club.lp=a.createBiquadFilter();club.lp.type='lowpass';club.lp.frequency.value=400;club.g=a.createGain();club.g.gain.value=0;club.an=a.createAnalyser();club.an.fftSize=128;t.connect(club.an);t.connect(club.lp).connect(club.g).connect(S.out)}
+ const[e,s]=mk();R.el=e;R.lp=a.createBiquadFilter();R.lp.type='lowpass';R.lp.frequency.value=18000;R.g=a.createGain();R.g.gain.value=0;R.an=a.createAnalyser();R.an.fftSize=128;R.an.smoothingTimeConstant=.2;s.connect(R.an);s.connect(R.lp).connect(R.g).connect(S.out);e.onended=()=>play(R.i+1);
+ const[f,t]=mk();club.el=f;f.loop=true;f.src='data/music/finalist.mp3';club.lp=a.createBiquadFilter();club.lp.type='lowpass';club.lp.frequency.value=400;club.g=a.createGain();club.g.gain.value=0;club.an=a.createAnalyser();club.an.fftSize=128;t.connect(club.an);t.connect(club.lp).connect(club.g).connect(S.out)}
 export function play(i){init();if(!R.el)return;R.i=((i%SONGS.length)+SONGS.length)%SONGS.length;R.el.src='data/music/'+SONGS[R.i][2]+'.mp3';R.el.play().catch(()=>{});R.on=true}
 export const skip=d=>play(R.i+d);export function toggle(){if(R.on){R.el&&R.el.pause();R.on=false}else play(R.i)}
 /* ---------- engines ---------- */

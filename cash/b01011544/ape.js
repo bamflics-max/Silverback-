@@ -72,7 +72,7 @@ export function poseMe(k,HW,yaw0,headQ,hands,yawQ){const root=APE.root;mq.copy(y
   if(!h.tracked){W.set(sx*.23,.035,.03).applyMatrix4(root.matrixWorld);F.set(sx*.25,-.05,1).applyQuaternion(root.quaternion);P.set(0,-1,.03).applyQuaternion(root.quaternion);arm(S,W,pole,F,P,k);curl(S,.12,.12,.1);continue}
   if(h.gunq){X.set(1,0,0).applyQuaternion(h.gunq);F.set(0,-.10,-1).applyQuaternion(h.gunq).normalize();P.copy(X).negate();W.copy(h.gunp).addScaledVector(F,-.080*k).addScaledVector(X,.006*k);arm(S,W,pole,F,P,k);curl(S,.25+.5*h.t,1,.55);continue}
   gq.copy(yawQ).multiply(h.q);Yv.copy(Y).applyQuaternion(gq);X.set(1,0,0).applyQuaternion(gq);F.copy(Yv).negate();P.copy(X).multiplyScalar(-sg);W.copy(h.last).addScaledVector(Yv,.075*k).addScaledVector(X,sg*.035*k);arm(S,W,pole,F,P,k);
-  if(h.snap>0)curl(S,.45,.62,.8);else curl(S,.12+.7*h.t,.12+.7*h.g,.1+.6*Math.max(h.t,h.g));if(APE.big>1)APE.B[SIDE[S].ha].scale.setScalar(APE.big)}}
+  if(h.flat)curl(S,.10,.12,.15);else if(h.snap>0)curl(S,.45,.62,.8);else curl(S,.12+.7*h.t,.12+.7*h.g,.1+.6*Math.max(h.t,h.g));if(APE.big>1)APE.B[SIDE[S].ha].scale.setScalar(APE.big)}}
 /* ---------- the crowd ---------- */
 // every move is worked out once on your own skeleton, then all of them are drawn together
 const N=32;const sm=x=>x*x*(3-2*x);
