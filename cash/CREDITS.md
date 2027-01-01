@@ -6,7 +6,7 @@
 - **Furniture, street props, boats:** kits by [Quaternius](https://quaternius.com), [Kenney](https://kenney.nl) and [Kay Lousberg (KayKit)](https://github.com/KayKit-Game-Assets), all CC0.
 - **Palms, bushes, flowers:** Quaternius, CC0.
 - **Skies and ground pictures:** [Poly Haven](https://polyhaven.com), CC0.
-- **Jewelry, cash, money bag, hats:** made with Higgsfield.
+- **Cars (Rastro, Bandera, Lamina, Patron, Presidente, Vibora, Tirano), jewelry, cash, money bag, hats:** made with Higgsfield, then cut up, recoloured and given insides for this game. The seats and steering wheel come from the Khronos glTF Car Concept (CC BY 4.0).
 - **Radio fillers and the club's song:** put together from Sonic Pi's samples, CC0.
 - **Voices:** made with Kokoro (Apache 2.0). They are computer voices, not real people.
 - **Movement:** follows Gorilla Tag's open-source GorillaLocomotion (MIT, Another Axiom).
