@@ -11,7 +11,7 @@ function slab(J,In,Out,y,h,C,o={}){const n=In.length;C=rgb(C);for(let i=0;i<n;i+
 const plain=(J,ax,az,bx,bz,y0,y1,C,st=0,k=0,w=0)=>{const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1;J.quad([ax,y0,az],[bx,y0,bz],[bx,y1,bz],[ax,y1,az],[-dz/l,0,dx/l],[WHITE,WHITE,WHITE,WHITE],C,L.WORDS,st,k,w)};
 const win=(J,ax,az,bx,bz,y0,y1,w,u=1)=>{const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1;J.quad([ax,y0,az],[bx,y0,bz],[bx,y1,bz],[ax,y1,az],[-dz/l,0,dx/l],[[0,1],[u,1],[u,0],[0,0]],[255,255,255],L.ROOMA,S.ROOM,0,w&255)};
 // neon name: cell i from the three sheets
-const SHEET=[L.SIGN,L.SIGN2,L.SIGN3];
+const SHEET=[L.SIGN,L.SIGN2,L.SIGN3,L.SIGN4,L.SIGN5];
 export function name(J,i,x,y,z,w,o={}){const c=i%16,u=(c%2)*.5,v=(c>>1)*.125,l=SHEET[i>>4],h=w/4,t=[[u+.003,v+.122],[u+.497,v+.122],[u+.497,v+.003],[u+.003,v+.003]];if(o.up){const s=o.side||1;J.quad([x,y-w/2,z-s*h/2],[x,y-w/2,z+s*h/2],[x,y+w/2,z+s*h/2],[x,y+w/2,z-s*h/2],[s,0,0],[t[0],t[3],t[2],t[1]],'#ffffff',l)}else if(o.side)J.quad([x,y-h/2,z+o.side*w/2],[x,y-h/2,z-o.side*w/2],[x,y+h/2,z-o.side*w/2],[x,y+h/2,z+o.side*w/2],[o.side,0,0],t,'#ffffff',l);else J.quad([x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z],[0,0,1],t,'#ffffff',l)}
 // a local spot turned into the real world, for lamps and solid boxes
 const world=(J,x,z)=>[J.ox+x*J.c+z*J.s,J.oz-x*J.s+z*J.c];
