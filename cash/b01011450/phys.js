@@ -25,7 +25,7 @@ const GR=.34,MU=1;
 export const ME={k:K,g:9.8*K,pos:V(0,0,0),yaw:0,vel:V(),ground:false,time:0,head:V(0,1.5,0),hq:new THREE.Quaternion(),adj:0,on:false,aligned:false,HW:V(),fly:null,hover:0,
  hands:['left','right'].map(s=>({side:s,arm:s==='left'?1:-1,local:V(0,0,0),q:new THREE.Quaternion(),cur:V(),last:V(),prev:V(),was:false,coll:false,kind:0,tracked:false,seen:false,tapAt:0,src:null,t:0,g:0,a:0,b:0,held:null,snap:0,vel:V()})),spawn:{pos:V(-600,.15,40),yaw:0},onTap:null,D:null};
 const hist=[...Array(24)].map(()=>V()),ht=new Float32Array(24);let hi=0;
-export function dims(){const k=K,R=Math.min(.8,Math.max(.22,GR+ME.adj));ME.R=R;ME.D={rHand:.05*k,rHead:.15*k,rBody:.15*k,drop:(R-.15)*k,maxArm:1.5*k,unstick:k,velLimit:.4*k,maxJump:6.9*k,jump:1.1,window:8/72}}
+export function dims(){const k=K,R=Math.min(.8,Math.max(.22,GR+ME.adj));ME.R=R;ME.D={rHand:.05*k,rHead:.15*k,rBody:.15*k,drop:(R-.15)*k,maxArm:1.5*k,unstick:k,velLimit:.4*k,maxJump:6.9*k*(ME.bj||1)*(ME.bs>1?1.12:1),jump:1.1*(ME.bj?1+(ME.bj-1)*.55:1)*(ME.bs||1),window:8/72}}
 const BW=V(),TMP=V(),MOVE=V(),TR=V(),ST=V(),AVG=V(),CP=V(),F1=[V(),V()],CAST={hit:false,pos:V(),kind:0,car:null,ball:null};
 export function toWorld(l,o){const c=Math.cos(ME.yaw),s=Math.sin(ME.yaw),k=ME.k;return o.set(ME.pos.x+k*(l.x*c+l.z*s),ME.pos.y+k*l.y,ME.pos.z+k*(-l.x*s+l.z*c))}
 export function placeAround(H){const c=Math.cos(ME.yaw),s=Math.sin(ME.yaw),k=ME.k,l=ME.head;ME.pos.set(H.x-k*(l.x*c+l.z*s),H.y-k*l.y,H.z-k*(-l.x*s+l.z*c))}
