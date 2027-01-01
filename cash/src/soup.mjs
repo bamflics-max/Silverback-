@@ -1,0 +1,24 @@
+import fs from 'fs';import {MeshoptSimplifier as MS} from 'meshoptimizer';await MS.ready;MS.useExperimentalFeatures=true;
+const WHITE=[.03,.03],W19=19;                      // a white spot on the layer of road words
+const S={LIT:0,ROOM:1,WALL:2,GLOW:3,PAINT:4,METAL:5,GLASS:6,HEAD:7,TAIL:8,LEAF:10,SIGN:11,SKIN:12,ICE:13};
+class Soup{constructor(){this.v=[]}            // one corner: x y z nx ny nz u v r g b a layer style k w
+ tri(a){this.v.push(...a)}
+ add(P,N,I,f){for(const i of I){const o=f([P[i*3],P[i*3+1],P[i*3+2]],N?[N[i*3],N[i*3+1],N[i*3+2]]:null,i);this.v.push(o)}return this}
+ map(f){const s=new Soup();s.v=this.v.map(v=>f(v.slice()));return s}
+ filter(f){const s=new Soup();for(let i=0;i<this.v.length;i+=3)if(f(this.v[i],this.v[i+1],this.v[i+2]))s.v.push(this.v[i],this.v[i+1],this.v[i+2]);return s}
+ join(...o){const s=new Soup();s.v=this.v.concat(...o.map(q=>q.v));return s}
+ box(){const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const v of this.v)for(let k=0;k<3;k++){a[k]=Math.min(a[k],v[k]);b[k]=Math.max(b[k],v[k])}return[a,b]}
+ flip(){for(let i=0;i<this.v.length;i+=3)[this.v[i],this.v[i+2]]=[this.v[i+2],this.v[i]];return this}}
+function thin(s,T,o={}){const map=new Map(),V=[],I=new Uint32Array(s.v.length);s.v.forEach((v,i)=>{const k=v.map((x,j)=>j<3?Math.round(x*5e3):j<6?Math.round(x*40):j<8?Math.round(x*4096):x).join();let j=map.get(k);if(j===undefined){map.set(k,j=V.length);V.push(v)}I[i]=j});
+ if(T&&I.length/3>T){const p=new Float32Array(V.length*3),a=new Float32Array(V.length*8);V.forEach((v,i)=>{p.set(v.slice(0,3),i*3);a.set([v[3],v[4],v[5],v[8]/255,v[9]/255,v[10]/255,v[13]*3,v[14]],i*8)});const nw=o.nw??.12,cw=o.cw??.6;let [r,e]=MS.simplifyWithAttributes(I,p,3,a,8,[nw,nw,nw,cw,cw,cw,1,1],null,T*3,.4,[]);if(r.length/3>T*1.3)[r,e]=MS.simplify(I,p,3,T*3,.5,[]);return{V,I:r,e}}return{V,I,e:0}}
+const OUT={p:[],n:[],u:[],c:[],i:[],x:[],nv:0,mods:{}};
+function emit(name,parts,meta={}){const m={...meta,parts:{}};let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(const pn in parts){const q=parts[pn],L=[];for(const[s,T,o]of q.l){const r=thin(s,T,o),base=OUT.nv,mp=new Map(),x0=OUT.x.length;for(const i of r.I){let j=mp.get(i);if(j===undefined){j=mp.size;mp.set(i,j);const v=r.V[i];for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],v[k]);mx[k]=Math.max(mx[k],v[k])}OUT.p.push(v[0],v[1],v[2]);const l=Math.hypot(v[3],v[4],v[5])||1;OUT.n.push(v[3]/l,v[4]/l,v[5]/l);OUT.u.push(v[6],v[7]);OUT.c.push(...v.slice(8,12));OUT.i.push(...v.slice(12,16));OUT.nv++}OUT.x.push(j)}if(mp.size>65535)throw Error('big '+name);L.push([base,mp.size,x0,OUT.x.length-x0])}m.parts[pn]={l:L,...(q.at?{at:q.at}:{})}}m.mm=[mn,mx];OUT.mods[name]=m;console.log(name,Object.entries(m.parts).map(([k,v])=>k+':'+v.l.map(a=>a[3]/3).join('/')).join(' '),mx.map((v,k)=>(v-mn[k]).toFixed(2)).join('x'))}
+const fl=(s)=>{for(let i=0;i<s.v.length;i+=3){const[a,b,c]=[s.v[i],s.v[i+1],s.v[i+2]],u=[0,1,2].map(k=>b[k]-a[k]),w=[0,1,2].map(k=>c[k]-a[k]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;for(const q of[a,b,c])for(let k=0;k<3;k++)q[3+k]=n[k]/l}return s};
+function boxS(x0,y0,z0,x1,y1,z1,c,st=0,k=0,l=W19){const s=new Soup(),Q=(a,b,d,e,n)=>{for(const p of[a,b,d,a,d,e])s.v.push([...p,...n,...WHITE,...c,255,l,st,k,0])};Q([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1]);Q([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1]);Q([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0]);Q([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0]);Q([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0]);Q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0]);return s}
+function comps(s){const key=new Map(),w=[],pr=[];s.v.forEach((v,i)=>{const k=v.slice(0,3).map(x=>Math.round(x*2000)).join();if(!key.has(k))key.set(k,i);w[i]=key.get(k);pr[i]=i});const F=x=>{while(pr[x]!==x)x=pr[x]=pr[pr[x]];return x};for(let i=0;i<s.v.length;i+=3){pr[F(w[i])]=F(w[i+1]);pr[F(w[i+2])]=F(w[i+1])}const C=new Map();for(let i=0;i<s.v.length;i+=3){const r=F(w[i]);if(!C.has(r))C.set(r,new Soup());C.get(r).v.push(s.v[i],s.v[i+1],s.v[i+2])}return[...C.values()]}
+export{Soup,thin,OUT,emit,fl,boxS,comps,WHITE,W19,S};
+export function write(f){const n=OUT.nv,pos=new Float32Array(OUT.p),buf=[];let off=0;const put=a=>{const u=Buffer.from(a.buffer,a.byteOffset,a.byteLength),o=off;buf.push(u);off+=u.length;const p=(4-off%4)%4;if(p){buf.push(Buffer.alloc(p));off+=p}return o};
+const N4=new Int8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<3;k++)N4[i*4+k]=Math.round(OUT.n[i*3+k]*127);
+const hd={nv:n,ni:OUT.x.length,at:[put(pos),put(N4),put(new Uint16Array(OUT.u.map(v=>Math.round(Math.min(1,Math.max(0,v))*65535)))),put(new Uint8Array(OUT.c)),put(new Uint8Array(OUT.i)),put(new Uint16Array(OUT.x))],mods:OUT.mods};
+fs.writeFileSync(f+'.json',JSON.stringify(hd));fs.writeFileSync(f+'.bin',Buffer.concat(buf));console.log('total',n,OUT.x.length/3,(off/1e6).toFixed(2)+'MB')
+}

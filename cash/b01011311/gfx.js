@@ -65,6 +65,9 @@ void main(){vec3 p=position,n=normal;vI=info;vU=uv;vC=color;vX=vec4(0.);vH=0.;
  #endif
  gl_Position=projectionMatrix*viewMatrix*w4;}`;
 const FS=HEAD+`in vec3 vP,vN;in vec4 vC;in vec2 vU;flat in vec4 vI;in vec4 vX;flat in float vH;out vec4 o;uniform vec3 uP1,uP2,uP3,uP4;uniform float uBrk;
+#ifdef BASEY
+uniform vec4 uCut;
+#endif
 vec3 rooms(vec2 u,vec3 e,vec3 n,float l){vec3 T=normalize(vec3(n.z,0.,-n.x)+1e-5);vec3 d=vec3(dot(e,T),-e.y,dot(e,-n));vec2 q=fract(u);vec3 p=vec3(q*2.-1.,-1.);float ds=1./(1.-.58)-1.;d.z*=ds;d.x+=1e-4;d.y+=1e-4;vec3 id=1./d,k=abs(id)-p*id;float m=min(min(k.x,k.y),k.z);p+=m*d;float g=p.z*.5+.5,z=clamp(g,0.,1.)/ds+1.;g=(1.-1./z)*(ds+1.);vec2 r=p.xy*mix(1.,.58,g);return textureLod(tA,vec3(r*.5+.5,l),1.5).rgb;}
 vec3 lamp(float h){return h<.60?vec3(1.25,.95,.62):h<.78?vec3(1.15,1.08,1.):h<.88?vec3(.55,.75,1.3):h<.95?vec3(1.3,.45,.95):vec3(.5,1.15,1.05);}
 float ln(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
@@ -99,7 +102,11 @@ vec3 road(vec3 a,float k){float d=vU.x,s=vU.y,ax=fwidth(d)+.001,as=fwidth(s)+.00
  #endif
  m*=.55+.45*a.r*1.35;y*=.6+.4*a.r*1.35;return mix(mix(a,wh,m),ye,y);}
 vec3 gloss(vec3 c,vec3 e,vec3 n,float amt){vec3 r=reflect(e,n);float F=pow(1.-max(0.,-dot(e,n)),4.);vec2 q=(vP.xz+r.xz/max(.12,r.y)*3.2-MO)*MS;vec3 m=texture(tL,q).rgb;return c+(env(r,3.5)*.55+m*m*uLamp*.55)*(.05+.75*F)*amt;}
-void main(){vec3 n=normalize(vN),c,v=vP-cameraPosition;float dist=length(v);vec3 e=v/max(dist,.001);int s=int(vI.y+.5),k=int(vI.z+.5);
+void main(){
+ #ifdef BASEY
+ if(dot(uCut.xyz,vP)+uCut.w>0.)discard;
+ #endif
+ vec3 n=normalize(vN),c,v=vP-cameraPosition;float dist=length(v);vec3 e=v/max(dist,.001);int s=int(vI.y+.5),k=int(vI.z+.5);
  #ifdef TWO
  if(!gl_FrontFacing)n=-n;
  #endif
@@ -191,7 +198,7 @@ void main(){vec3 n=normalize(vN),c,v=vP-cameraPosition;float dist=length(v);vec3
  #endif
 }`;
 export function mat(d={},o={}){const def=Object.keys(d).filter(k=>d[k]!==undefined&&!/^W[XYFR]$/.test(k)).map(k=>'#define '+k+' '+(d[k]===1?'':d[k])+'\n').join('');let vs=VS;for(const k of['WX','WY','WF','WR'])vs=vs.replaceAll(k,(+(d[k]||0)).toFixed(4));
- const m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:def+vs,fragmentShader:def+FS,uniforms:{...U,uP1:{value:V(1,1,1)},uP2:{value:V(.03,.03,.035)},uP3:{value:V(.5,.4,.3)},uP4:{value:V(1,.1,.5)},uBrk:{value:0},uJ:{value:[V(0,.62,0),V(.17,.55,0),V(.325,.55,0)]},...(o.uniforms||{})},side:d.LEAFY||d.TWO?THREE.DoubleSide:THREE.FrontSide});
+ const m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:def+vs,fragmentShader:def+FS,uniforms:{...U,uP1:{value:V(1,1,1)},uP2:{value:V(.03,.03,.035)},uP3:{value:V(.5,.4,.3)},uP4:{value:V(1,.1,.5)},uBrk:{value:0},uCut:{value:new THREE.Vector4(0,0,0,-1)},uJ:{value:[V(0,.62,0),V(.17,.55,0),V(.325,.55,0)]},...(o.uniforms||{})},side:d.LEAFY||d.TWO?THREE.DoubleSide:THREE.FrontSide});
  if(d.ADD){m.transparent=true;m.depthWrite=false;m.blending=THREE.AdditiveBlending;m.side=THREE.DoubleSide}if(d.GLASSY){m.transparent=true;m.depthWrite=false}if(o.off){m.polygonOffset=true;m.polygonOffsetFactor=-o.off;m.polygonOffsetUnits=-o.off}return m}
 /* ---------- joining shapes: everything goes in as corners, with a place to stand ---------- */
 const hx={};export const rgb=c=>{if(typeof c!=='string')return c;let q=hx[c];if(!q)q=hx[c]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return q};
@@ -223,7 +230,7 @@ export class Join{constructor(n=4096){this.cap=n;this.n=0;this.b=new ArrayBuffer
 export const G={mods:null,D:null};
 const jget=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.json()}),bget=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}),img=(u,o)=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.blob()}).then(b=>createImageBitmap(b,o));
 const NL=22,Z=1024;
-export async function load(ren,step){const [mj,mb]=await Promise.all([jget('data/models.json'),bget('data/models.bin')]);const n=mj.nv,a=mj.at;G.mods=mj.mods;G.D={P:new Float32Array(mb,a[0],n*3),N:new Int8Array(mb,a[1],n*4),U:new Uint16Array(mb,a[2],n*2),C:new Uint8Array(mb,a[3],n*4),I:new Uint8Array(mb,a[4],n*4),X:new Uint16Array(mb,a[5],mj.ni)};step(.15);
+export async function load(ren,step){const [mj,mb]=await Promise.all([jget('data/models.json'),bget('data/models.bin')]);const n=mj.nv,a=mj.at;const rd=(j,b)=>{const n=j.nv,a=j.at;return{P:new Float32Array(b,a[0],n*3),N:new Int8Array(b,a[1],n*4),U:new Uint16Array(b,a[2],n*2),C:new Uint8Array(b,a[3],n*4),I:new Uint8Array(b,a[4],n*4),X:new Uint16Array(b,a[5],j.ni)}},[ej,eb]=await Promise.all([jget('data/extra.json'),bget('data/extra.bin')]),A=rd(mj,mb),E=rd(ej,eb);G.mods=mj.mods;G.D={};for(const q in A){const t=new A[q].constructor(A[q].length+E[q].length);t.set(A[q]);t.set(E[q],A[q].length);G.D[q]=t}for(const m in ej.mods){const M=ej.mods[m];for(const p in M.parts)for(const l of M.parts[p].l){l[0]+=n;l[2]+=mj.ni}G.mods[m]=M}step(.15);
  const D=new Uint8Array(Z*Z*4*NL);let done=0;const cv=document.createElement('canvas');cv.width=cv.height=Z;const g=cv.getContext('2d',{willReadFrequently:true});
  await Promise.all([...Array(NL).keys()].map(async i=>{if(i===17){done++;return}const m=await img('data/tex/'+i+'.webp',{premultiplyAlpha:'none',colorSpaceConversion:'none'});
   // car paint hides its colours under see-through pixels, so read it straight off the card instead of a canvas
