@@ -4,10 +4,10 @@ export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export const G={T:{value:0},mods:null,bits:null,row:null};
 const jget=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.json()}),bget=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()});
 /* ---------- light and look, shared by everything ---------- */
-export const U={uT:G.T,tL:{value:null},tA:{value:null},uDyn:{value:[new THREE.Vector4(0,-99,0,1),new THREE.Vector4(0,-99,0,1),new THREE.Vector4(0,-99,0,1)]},uDynC:{value:[V(),V(),V()]},uDim:{value:1},tS:{value:null},uZ:{value:V(.055,.075,.20)},uH:{value:V(.30,.20,.30)},uAmb:{value:V(.21,.26,.47)},uGnd:{value:V(.20,.15,.17)},uSun:{value:V(0,0,0)},uW:{value:1},uLK:{value:1},uWin:{value:.62},uNight:{value:1}};
+export const U={uIn:{value:new THREE.Vector3(1.02,.82,.58)},uT:G.T,tL:{value:null},tA:{value:null},uDyn:{value:[new THREE.Vector4(0,-99,0,1),new THREE.Vector4(0,-99,0,1),new THREE.Vector4(0,-99,0,1)]},uDynC:{value:[V(),V(),V()]},uDim:{value:1},tS:{value:null},uZ:{value:V(.055,.075,.20)},uH:{value:V(.30,.20,.30)},uAmb:{value:V(.21,.26,.47)},uGnd:{value:V(.20,.15,.17)},uSun:{value:V(0,0,0)},uW:{value:1},uLK:{value:1},uWin:{value:.62},uNight:{value:1}};
 export const LIT=`
 precision highp float;precision highp sampler3D;precision highp sampler2DArray;
-uniform sampler3D tL;uniform vec4 uDyn[3];uniform vec3 uDynC[3];uniform float uT,uDim;uniform sampler3D tS;uniform vec3 uZ,uH,uAmb,uGnd,uSun;uniform float uW,uLK,uWin,uNight;const vec3 SD=vec3(-.5197,.6996,.4897);
+uniform vec3 uIn;uniform sampler3D tL;uniform vec4 uDyn[3];uniform vec3 uDynC[3];uniform float uT,uDim;uniform sampler3D tS;uniform vec3 uZ,uH,uAmb,uGnd,uSun;uniform float uW,uLK,uWin,uNight;const vec3 SD=vec3(-.5197,.6996,.4897);
 vec3 skyc(vec3 d){float h=max(d.y,0.),w=max(0.,dot(normalize(vec3(d.x,0.,d.z)+1e-5),vec3(-.94,0.,.34)));
  vec3 c=mix(uH,uZ,smoothstep(0.,.5,h));c=mix(c,vec3(1.05,.42,.17),exp(-h*6.5)*(.18+.82*w*w)*uW);return c+vec3(.9,.28,.10)*pow(w,10.)*exp(-h*11.)*.7*uW;}
 vec3 lit(vec3 a,vec3 p,vec3 n){vec3 q=(p+n*.85+vec3(98.,1.,83.))/vec3(196.,45.,166.);vec4 L=texture(tL,q);vec3 l=L.rgb*L.rgb*4.*vec3(1.42,1.38,1.42)*uLK;
@@ -94,7 +94,7 @@ void main(){vec3 n=normalize(vN),c;int s=int(vS+.5);vec3 v=vP-cameraPosition;
   a*=vQ.rgb;
   #endif
   #ifdef INT
-  if(s==10){vec2 g=vec2(vP.x*3.4,vP.z*.55);g.y+=h1(floor(g.x))*3.;float k=h1(floor(g.x)+floor(g.y)*7.3);a=vec3(.46,.25,.115)*(.72+.5*k)*(.45+.55*smoothstep(.0,.06,fract(g.x))*smoothstep(0.,.02,fract(g.y)));}if(s==11)a=vec3(.78,.75,.70);if(s==12)a=vec3(.72,.68,.62);if(s==13)a*=.72;if(s!=6){c=a*(vec3(1.02,.82,.58)*(.62+.16*n.y+.10*n.x)+uAmb*.35)+lit(a,vP,n)*.3;}else c=a*1.9;
+  if(s==10){vec2 g=vec2(vP.x*3.4,vP.z*.55);g.y+=h1(floor(g.x))*3.;float k=h1(floor(g.x)+floor(g.y)*7.3);a=vec3(.46,.25,.115)*(.72+.5*k)*(.45+.55*smoothstep(.0,.06,fract(g.x))*smoothstep(0.,.02,fract(g.y)));}if(s==11)a=vec3(.78,.75,.70);if(s==12)a=vec3(.72,.68,.62);if(s==13)a*=.72;if(s!=6){c=a*(uIn*(.60+.17*n.y+.13*n.x+.06*n.z)+uAmb*.35)+lit(a,vP,n)*.3;}else c=a*1.9;
   #else
   if(s==6)c=a*2.4*uDim;else if(s==9)c=lit(a,vP,n)*.5+a*.62*uDim;
   else{c=lit(a,vP,n);

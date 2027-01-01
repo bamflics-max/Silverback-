@@ -5,15 +5,16 @@ export const K=2;                                   // how much bigger the city'
 export const BALLS=[];                              // people: {x,y,z,r,on}
 export const CARS=[];                               // {p,c,s,hx,hz,h,...} boxes that can turn
 const Q={hit:false,d:0,nx:0,ny:1,nz:0,kind:0,car:null,ball:null};
-const grid=new Map();
+const grid=new Map();export const DEEP=[];export const CAVE=-62;   // everything under the bank
 export function buildSolid(){grid.clear();CITY.solid.forEach((b,i)=>{for(let x=Math.floor(b[0]/4);x<=Math.floor(b[3]/4);x++)for(let z=Math.floor(b[2]/4);z<=Math.floor(b[5]/4);z++){const k=x*4096+z;let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(i)}})}
 let best,bnx,bny,bnz,bk,bc,bb;
 function boxTest(px,py,pz,x0,y0,z0,x1,y1,z1,kind){const cx=px<x0?x0:px>x1?x1:px,cy=py<y0?y0:py>y1?y1:py,cz=pz<z0?z0:pz>z1?z1:pz;let dx=px-cx,dy=py-cy,dz=pz-cz;const d2=dx*dx+dy*dy+dz*dz;
  if(d2>1e-10){const d=Math.sqrt(d2);if(d<best){best=d;bnx=dx/d;bny=dy/d;bnz=dz/d;bk=kind;bc=bb=null;return true}return false}
  const a=px-x0,b=x1-px,c=py-y0,e=y1-py,f=pz-z0,g=z1-pz,m=Math.min(a,b,c,e,f,g);if(-m<best){best=-m;bnx=bny=bnz=0;if(m===a)bnx=-1;else if(m===b)bnx=1;else if(m===c)bny=-1;else if(m===e)bny=1;else if(m===f)bnz=-1;else bnz=1;bk=kind;bc=bb=null;return true}return false}
-function groundY(x,z){const i=Math.floor((x-C.X0)/3),j=Math.floor((z-C.Z0)/3);return C.square(i,j)?0:C.ROAD}
+function groundY(x,z,y){if(y<-25)return CAVE;const i=Math.floor((x-C.X0)/3),j=Math.floor((z-C.Z0)/3);return C.square(i,j)?0:C.ROAD}
 export {groundY};
 export function nearest(px,py,pz,r,skip){best=r;let hit=false;
+ if(py<-25){if(py-CAVE<best){best=py-CAVE;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}for(const b of DEEP)if(px+r>b[0]&&px-r<b[3]&&py+r>b[1]&&py-r<b[4]&&pz+r>b[2]&&pz-r<b[5]&&boxTest(px,py,pz,b[0],b[1],b[2],b[3],b[4],b[5],0))hit=true}else{
  // the ground: road, pavement, and the kerb between them
  if(py-r<.2){if(py<0){const i=Math.floor((px-C.X0)/3),j=Math.floor((pz-C.Z0)/3);if(!C.square(i,j)){if(py-C.ROAD<best){best=py-C.ROAD;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])if(C.square(i+u,j+v)){const x0=C.X0+(i+u)*3,z0=C.Z0+(j+v)*3;if(boxTest(px,py,pz,x0,-1,z0,x0+3,0,z0+3,0))hit=true}}else if(py<best){best=py;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}}
   else{const g=groundY(px,pz);if(py-g<best){best=py-g;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}if(g<0){const i=Math.floor((px-C.X0)/3),j=Math.floor((pz-C.Z0)/3);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])if(C.square(i+u,j+v)){const x0=C.X0+(i+u)*3,z0=C.Z0+(j+v)*3;if(boxTest(px,py,pz,x0,-1,z0,x0+3,0,z0+3,0))hit=true}}}}
@@ -23,7 +24,7 @@ export function nearest(px,py,pz,r,skip){best=r;let hit=false;
   const x0=Math.floor((lx-r)/2),x1=Math.floor((lx+r)/2),y0=Math.floor((py-r)/2),y1=Math.floor((py+r)/2),z0=Math.floor((lz-r)/2),z1=Math.floor((lz+r)/2);for(let a=x0;a<=x1;a++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const l=t.cells.get((a+64)*16384+(y+4)*128+z+64);if(!l)continue;for(const i of l){const q=t.boxes[i];if(b.gone[q[6]])continue;if(boxTest(lx,py,lz,q[0],q[1],q[2],q[3],q[4],q[5],0))w=true}}
   if(w){hit=true;const nx=bnx*b.c+bnz*b.s,nz=-bnx*b.s+bnz*b.c;bnx=nx;bnz=nz}}
  const gx0=Math.floor((px-r)/4),gx1=Math.floor((px+r)/4),gz0=Math.floor((pz-r)/4),gz1=Math.floor((pz+r)/4);for(let x=gx0;x<=gx1;x++)for(let z=gz0;z<=gz1;z++){const l=grid.get(x*4096+z);if(l)for(const i of l){const b=CITY.solid[i];if(b[7]!==undefined&&CITY.B[b[7]].down)continue;if(boxTest(px,py,pz,b[0],b[1],b[2],b[3],b[4],b[5],b[6]))hit=true}}
- for(const c of CARS){if(!c.solid||c===skip)continue;const dx=px-c.p.x,dz=pz-c.p.z;if(dx*dx+dz*dz>(3.2+r)**2||py-r>c.p.y+2.2)continue;const lx=dx*c.cs-dz*c.sn,lz=dx*c.sn+dz*c.cs,y=py-c.p.y;let w=boxTest(lx,y,lz,-c.hx,.15,-c.hz,c.hx,c.h*.62,c.hz,1);if(boxTest(lx,y,lz,-c.hx*.82,c.h*.5,-c.hz*c.rb,c.hx*.82,c.h,c.hz*c.rf,1))w=true;if(w){hit=true;const nx=bnx*c.cs+bnz*c.sn,nz=-bnx*c.sn+bnz*c.cs;bnx=nx;bnz=nz;bc=c}}
+ }for(const c of CARS){if(!c.solid||c===skip)continue;const dx=px-c.p.x,dz=pz-c.p.z;if(dx*dx+dz*dz>(3.2+r)**2||py-r>c.p.y+2.2)continue;const lx=dx*c.cs-dz*c.sn,lz=dx*c.sn+dz*c.cs,y=py-c.p.y;let w=boxTest(lx,y,lz,-c.hx,.15,-c.hz,c.hx,c.h*.62,c.hz,1);if(boxTest(lx,y,lz,-c.hx*.82,c.h*.5,-c.hz*c.rb,c.hx*.82,c.h,c.hz*c.rf,1))w=true;if(w){hit=true;const nx=bnx*c.cs+bnz*c.sn,nz=-bnx*c.sn+bnz*c.cs;bnx=nx;bnz=nz;bc=c}}
  for(const s of BALLS){if(!s.on||s===skip)continue;const dx=px-s.x,dy=py-s.y,dz=pz-s.z,d2=dx*dx+dy*dy+dz*dz,m=s.r+best;if(d2>m*m||m<0)continue;const d=Math.sqrt(d2)||1e-4;best=d-s.r;bnx=dx/d;bny=dy/d;bnz=dz/d;bk=3;bc=null;bb=s;hit=true}
  Q.hit=hit;Q.d=best;Q.nx=bnx;Q.ny=bny;Q.nz=bnz;Q.kind=bk;Q.car=bc;Q.ball=bb;return Q}
 export function carGap(c,p){const dx=p.x-c.p.x,dz=p.z-c.p.z,lx=Math.abs(dx*c.cs-dz*c.sn)-c.hx,lz=Math.abs(dx*c.sn+dz*c.cs)-c.hz,ly=Math.max(0,p.y-c.p.y-c.h);return Math.hypot(Math.max(0,lx),Math.max(0,lz),ly)}
@@ -36,6 +37,7 @@ export function ray(o,d,max=200,skipCar,skipBall){RH.d=max;RH.kind='';RH.b=RH.ca
  for(const b of CITY.B){if(b.down)continue;const f=b.f,h=slab(o,d,f.x0,0,f.z0,f.x1,b.t.H+.06,f.z1,RH.d);if(!h)continue;let p=o.x+d.x*h[0],y=o.y+d.y*h[0],z=o.z+d.z*h[0],t=h[0];
   const i=pieceAt(b,p,y,z);let t2=t;if(i<0){LO.set((o.x-b.x)*b.c-(o.z-b.z)*b.s,o.y,(o.x-b.x)*b.s+(o.z-b.z)*b.c);LD.set(d.x*b.c-d.z*b.s,d.y,d.x*b.s+d.z*b.c);const hb=b.t.hb,q=slab(LO,LD,hb[0],hb[1],hb[2],hb[3],hb[4],hb[5],RH.d);if(!q)continue;t2=q[0]}RH.d=t2;RH.kind='wall';RH.b=b;RH.i=i;hitN(h[1]===0?h[2]:0,h[1]===1?h[2]:0,h[1]===2?h[2]:0)}
  for(const b of CITY.solid){if(b[7]!==undefined&&CITY.B[b[7]].down)continue;const h=slab(o,d,b[0],b[1],b[2],b[3],b[4],b[5],RH.d);if(h){RH.d=h[0];RH.kind='thing';RH.b=null;hitN(h[1]===0?h[2]:0,h[1]===1?h[2]:0,h[1]===2?h[2]:0)}}
+ if(o.y<-25){for(const b of DEEP){const h=slab(o,d,b[0],b[1],b[2],b[3],b[4],b[5],RH.d);if(h){RH.d=h[0];RH.kind='thing';RH.b=null;hitN(h[1]===0?h[2]:0,h[1]===1?h[2]:0,h[1]===2?h[2]:0)}}if(d.y<0){const t=(CAVE-o.y)/d.y;if(t<RH.d){RH.d=t;RH.kind='ground';hitN(0,1,0)}}}
  for(const c of CARS){if(!c.solid||c===skipCar)continue;const x=c.p.x-o.x,y=c.p.y+c.h*.5-o.y,z=c.p.z-o.z,t=x*d.x+y*d.y+z*d.z;if(t<0||t>RH.d+2)continue;const m=x*x+y*y+z*z-t*t;if(m>2.9)continue;const u=Math.max(.1,t-Math.sqrt(Math.max(0,2.9-m))*.8);if(u<RH.d){RH.d=u;RH.kind='car';RH.car=c;RH.ball=RH.b=null;hitN(-d.x,-d.y,-d.z)}}
  for(const s of BALLS){if(!s.on||s===skipBall)continue;const x=s.x-o.x,y=s.y-o.y,z=s.z-o.z,t=x*d.x+y*d.y+z*d.z;if(t<0||t>RH.d)continue;const m=x*x+y*y+z*z-t*t,r=s.r*1.15;if(m>r*r)continue;RH.d=Math.max(.05,t-r*.6);RH.kind='ball';RH.ball=s;RH.car=RH.b=null;hitN(-d.x,-d.y,-d.z)}
  RH.p.copy(o).addScaledVector(d,RH.d);return RH}

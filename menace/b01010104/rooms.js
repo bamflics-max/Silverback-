@@ -19,7 +19,7 @@ export function open(b,bi,quiet){const t=b.t,y=t.bays[bi],id=t.hi+bi;if(b.gone[i
  const s=sets[kind],k=fi[kind];fi[kind]=(k+1)%FN;o.scale.set(Math.min(1,w/4.1),1,dep/4.3);o.updateMatrix();o.matrix.toArray(s.userData.im.array,k*16);s.userData.im.needsUpdate=true;
  const r={me,b,bi,id,i:ri,kind,set:s,k,a:bx(y.u0,y.u1,y0-.1,y0+3,B-.1,D+1.4),w:[bx(y.u0-T,y.u1+T,y0-T,y0,B-T,D),bx(y.u0-T,y.u1+T,y0+2.94,y0+3.3,B-T,D),bx(y.u0-T,y.u1+T,y0-T,y0+3.3,B-T,B),bx(y.u0-T,y.u0,y0-T,y0+3.3,B-T,D),bx(y.u1,y.u1+T,y0-T,y0+3.3,B-T,D)],p:V(x-Math.sin(yaw)*dep*.45,y0,z-Math.cos(yaw)*dep*.45),yaw};
  RO[ri]=r;b.rooms.push(r);ri=(ri+1)%N;if(!quiet&&onOpen.f)onOpen.f(r);return r}
-export function close(r){const b=r.b;RO[r.i]=null;b.rooms=b.rooms.filter(q=>q!==r);b.gone[r.id]=0;CITY.die.image.data[b.i*CITY.W+r.id]=0;CITY.die.needsUpdate=true;zero(shell,r.i);if(r.set)zero(r.set,r.k)}
+export function close(r){if(r.hall){r.b.rooms=r.b.rooms.filter(q=>q!==r);return}const b=r.b;RO[r.i]=null;b.rooms=b.rooms.filter(q=>q!==r);b.gone[r.id]=0;CITY.die.image.data[b.i*CITY.W+r.id]=0;CITY.die.needsUpdate=true;zero(shell,r.i);if(r.set)zero(r.set,r.k)}
 function zero(m,i){m.userData.im.array.fill(0,i*16,i*16+16);m.userData.im.needsUpdate=true}
 export function behind(b,i){const t=b.t,p=t.ps[i],c=p.c,f=Math.max(0,Math.min(t.F-1,Math.floor(c[1]/3)));let bd=1e9,bi=-1;t.bays.forEach((y,k)=>{if(y.q!==p.q||y.f!==f)return;const d=Math.hypot(y.m[0]-c[0],y.m[2]-c[2]);if(d<bd){bd=d;bi=k}});return bi}
 export function clear(){for(const r of RO)if(r)close(r)}
