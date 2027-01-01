@@ -30,15 +30,15 @@ const cards=L=>{const{g,suit,ape}=LIB(),W=204.8,H=256,N=['A','2','3','4','5','6'
 // the top of the table. up is away from you
 const felt=()=>{const{g}=LIB(),c=512,k=1024/1.24,X=x=>c+x*k,Z=z=>c+z*k,GOLD='#cfa24e';const q=g.createRadialGradient(c,c,40,c,c,540);q.addColorStop(0,'#17614a');q.addColorStop(.6,'#10503c');q.addColorStop(1,'#0a3226');g.fillStyle=q;g.fillRect(0,0,1024,1024);let sd=7;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};for(let i=0;i<60000;i++){g.fillStyle=`rgba(${rn()<.5?'255,255,220':'0,10,5'},${.02+rn()*.05})`;g.fillRect(rn()*1024,rn()*1024,1+rn()*2.5,.7)}
  const ring=(r,w,a=1)=>{g.globalAlpha=a;g.strokeStyle=GOLD;g.lineWidth=w;g.beginPath();g.arc(c,c,r*k,0,7);g.stroke();g.globalAlpha=1};ring(.578,2.2,.85);ring(.569,.9,.6);ring(.158,2,.85);ring(.150,.8,.55);
- g.save();g.translate(c,c);g.fillStyle=GOLD;g.globalAlpha=.8;g.font='700 21px pf';g.textAlign='center';const ar=(s,r,a0)=>{const w=[...s].map(h=>g.measureText(h).width+4.5),T=w.reduce((a,b)=>a+b,0);let a=a0-T/2/r;[...s].forEach((h,i)=>{a+=w[i]/2/r;g.save();g.rotate(a);g.translate(0,-r);g.fillText(h,0,0);g.restore();a+=w[i]/2/r})};ar('THE AURORA',.172*k,0);ar('CLOSEST TO TWENTY-ONE',.172*k,Math.PI);
+ g.save();g.translate(c,c);g.fillStyle=GOLD;g.globalAlpha=.8;g.font='700 21px pf';g.textAlign='center';const ar=(s,r,a0)=>{const w=[...s].map(h=>g.measureText(h).width+4.5),T=w.reduce((a,b)=>a+b,0);let a=a0-T/2/r;[...s].forEach((h,i)=>{a+=w[i]/2/r;g.save();g.rotate(a);g.translate(0,-r);g.fillText(h,0,0);g.restore();a+=w[i]/2/r})};ar('NO CHEATING',.172*k,0);ar('CLOSEST TO TWENTY-ONE',.172*k,Math.PI);
  // the monkey crown in the middle
  g.globalAlpha=.55;g.beginPath();g.moveTo(-46,26);g.lineTo(-58,-26);g.lineTo(-26,-4);g.lineTo(0,-42);g.lineTo(26,-4);g.lineTo(58,-26);g.lineTo(46,26);g.closePath();g.fill();g.restore();
  const card=(w=.100,h=.121)=>{g.beginPath();g.roundRect(-w/2*k,-h/2*k,w*k,h*k,7);g.stroke()};g.strokeStyle=GOLD;
- for(const a of[1.69,Math.PI,-1.69])for(const s of[-1,1]){g.save();g.translate(c,c);g.rotate(-a);g.translate(s*.054*k,.405*k);g.globalAlpha=.55;g.lineWidth=1.6;card();g.restore()}
+ for(const a of[1.69,Math.PI,-1.69])for(const s of[-1,1]){g.save();g.translate(c,c);g.rotate(-a);g.translate(s*.054*k,-0+.395*k);g.globalAlpha=.55;g.lineWidth=1.6;card();g.restore()}
  for(const s of[-1,1]){g.save();g.translate(X(s*.054),Z(.462));g.globalAlpha=.9;g.lineWidth=2.4;card();g.restore()}
  g.save();g.translate(X(.335),Z(.345));g.globalAlpha=.6;g.lineWidth=1.8;card();g.restore();
  // the line
- g.strokeStyle='#ffd98a';g.lineWidth=4;g.beginPath();g.moveTo(X(-.20),Z(.335));g.lineTo(X(.20),Z(.335));g.stroke();g.fillStyle='#ffd98a';g.textAlign='center';g.font='400 17.5px cs';g.fillText('toss your cards past the line to show them',c,Z(.335)+20)};
+ g.strokeStyle='#ffd98a';g.lineWidth=4;g.beginPath();g.moveTo(X(-.12),Z(.335));g.lineTo(X(.25),Z(.335));g.stroke();g.fillStyle='#ffd98a';g.textAlign='center';g.font='400 19px cs';g.fillText('toss your cards past here to show',X(.065),Z(.335)+21)};
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}),p=await b.newPage({viewport:{width:2048,height:2048}});await p.setContent(page);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(300);await p.addScriptTag({content:'window.LIB='+lib.toString()});
 const out=async(f,a,n)=>{await p.evaluate(f,a);await p.waitForTimeout(50);await sharp(await p.screenshot()).resize(1024,1024,{kernel:'lanczos3'}).webp({quality:90}).toFile('site/data/tex/'+n+'.webp')};
 await out(felt,0,29);for(const L of[0,1,2])await out(cards,L,30+L);await b.close();
