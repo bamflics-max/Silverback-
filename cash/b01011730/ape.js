@@ -134,3 +134,5 @@ export async function crowd(n){const j=await(await fetch('data/ape.json')).json(
   for(const p of prop)if(p.on)don(HT[p.hat-1],p.m.elements,0,PZ,p.tint,0,99);for(const t of HT){t.q.instanceCount=Math.min(HN,t.k);t.h.visible=t.k>0;if(t.k)for(const q in t.A)t.A[q].needsUpdate=true}};const PZ=new Float32Array([0,0,1,0]);
  m.userData={im,col,an,sh,fm,farMesh,pack,wear,cape,tint,prop,hats:hj.hats.map(h=>h[0])};return m}
 export const NF=N;export {lin,SIDE};
+// where a bone has taken somebody in the crowd: from one frame to another, u of the way
+export function boneAt(r0,r1,u,j,m){const D=poseTex.image.data,W=poseTex.image.width*4,a=Math.round(r0)*W+j*12,b=Math.round(r1)*W+j*12,e=m.elements;for(let r=0;r<3;r++)for(let c=0;c<4;c++){const p=D[a+r*4+c],q=D[b+r*4+c];e[c*4+r]=p+(q-p)*u}e[3]=e[7]=e[11]=0;e[15]=1;return m}

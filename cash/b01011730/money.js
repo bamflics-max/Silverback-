@@ -128,7 +128,7 @@ export function repair(c,n){if(n)give(-n);c.wreck=false;c.hp=1;X.noise(c.p,{g:.5
 /* ---------- jobs ---------- */
 export let job=null;export const loot=[];let bags=null;const TR=[];export const cops=[];let boardM=null;
 const JOBS={ice:{n:'The Ice Box',d:'Smash the cases, be gone in 60 seconds.',pay:'about $22,000',col:'#9fe9ff'},rig:{n:'The Armored Truck',d:'It circles the highway. Hit it until the doors give.',pay:'about $40,000',col:'#ff8a2a'},bank:{n:'First Atlantic',d:'Drill the vault. Empty it. Outrun everybody.',pay:'about $120,000',col:'#ffd27a'}};
-function jobs(){const g=PL.garage;Object.keys(JOBS).forEach((k,i)=>{const q=JOBS[k];zone({id:'job_'+k,p:wpos(g,g.board[0]+.45,-6-i*2.1,1.25),r:.85,up:.75,title:q.n,sub:()=>q.d+'\nPays about '+money(JB.pay(k))+'.',act:'Hold trigger to start',when:()=>!job&&JB.open(k)&&!JB.wait(k),paid(){start(k)}})});
+function jobs(){const g=PL.garage;Object.keys(JOBS).forEach((k,i)=>{const q=JOBS[k];zone({id:'job_'+k,p:wpos(g,g.board[0]+.45,-6-i*2.1,1.25),r:.85,up:.75,title:q.n,sub:()=>JB.open(k)?q.d+'\nPays about '+money(JB.pay(k))+'.':'Locked. Do '+JB.need(k)+' first.\nPress Y for your phone, then Jobs.',act:()=>JB.open(k)?JB.wait(k)?'Ready in '+JB.wait(k)+' seconds':'Hold trigger to start':'Locked',when:()=>!job,paid(){JB.begin(k)}})});
  for(let i=0;i<4;i++){const c=T.make('lamina',{paint:i%2?[.78,.79,.80]:[.012,.013,.02],trim:.02,cop:true});c.solid=false;c.st='away';c.p.y=-60;cops.push(c)}const q=PL.bank;keep.tell=[-4.2,0,4.2].map((u,i)=>{const w=wpos(q,u,-10.5,0);return PE.hire('keeper',w.x,q.y+.48,w.z,q.a,'idle',{shirt:['#2b3f8f','#f2eee4','#2b3f8f'][i]})});
  bags=new Many(part('i_bag'),12);bags.m.layers.set(1);scene.add(bags.m)}
 const say2=(a,l,t=5,c='#fff')=>toast(a,l,t,c);

@@ -6,6 +6,7 @@ export const LIST=[['owe','They owe Marco','Three people won\'t pay him back. Fi
 const ix=k=>LIST.findIndex(l=>l[0]===k),dn=k=>st.done&&st.done[k]||0;
 export const mult=k=>1+.25*Math.min(dn(k),8),pay=k=>Math.round(LIST[ix(k)][3]*mult(k)/100)*100;
 export const open=k=>{const i=ix(k);return i===0||dn(LIST[i-1][0])>0||dn(k)>0};
+export const need=k=>{let i=ix(k);while(i>0&&!dn(LIST[i-1][0]))i--;return LIST[i][1]};
 export const next=()=>{const l=LIST.find(l=>!dn(l[0]));return l?l[0]:null};
 export const wait=k=>Math.max(0,Math.ceil((9e4-(Date.now()-(st.jobs[k]||0)))/1000));
 export const rows=()=>{const f=LIST.findIndex(l=>!dn(l[0])),top=f<0?LIST.length:Math.min(LIST.length,f+2);return LIST.map((l,i)=>({k:l[0],n:l[1],d:l[2],p:pay(l[0]),c:l[4],open:open(l[0]),done:dn(l[0]),wait:wait(l[0]),i})).slice(0,top).slice(-6)};
