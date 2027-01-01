@@ -10,3 +10,8 @@
 - **three.js** (MIT). The deck, the money, the table and the other sounds were made for this game.
 
 The money, the players and every name in it are made up.
+
+Jewelry added in January 2027, cut down and recolored for this game:
+- Chronograph Watch by Darmstadt Graphics Group GmbH, CC BY 4.0 (Khronos glTF Sample Assets; logos removed)
+- Duck by Sony, SCEA Shared Source License 1.0 (Khronos glTF Sample Assets)
+- Skull, Suzanne and Toy Car, CC0 (Khronos glTF Sample Assets)
