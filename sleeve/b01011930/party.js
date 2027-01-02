@@ -11,7 +11,7 @@ export function close(){const up=Math.round(st.cash-START);P.on=false;P.G=null;I
 const layout=()=>{for(let r=1;r<N;r++){const a=OP[r-1],t=r*2*PI/N;T.sitAt(a,-Math.sin(t)*.98,Math.cos(t)*.98,T.SEAT.y);a.o=2*PI-a.yaw;a.in=true;T.gone(a,false);a.cards=[];a.prize=null;a.sus=0;a.lean=a.ln=0;a.sz0=a.sz0||a.sz;a.sz=a.sz0*.93;a.bare=1;a.money=START}};
 // give the regulars their own clothes back
 function bring(){OP.forEach((a,i)=>{const b=BOTS[['pearl','duke','benny','marco'][i]];a.id=['pearl','duke','benny','marco'][i];a.n=b.n;a.sz=a.sz0||a.sz;a.o=[-1.69,PI,1.69,0][i];a.he=i?'him':'her';a.a.un.uFurC.value.copy(AP.lin(b.fur));a.a.un.uHand.value.copy(AP.lin(b.hand));a.a.un.uEar.value.copy(AP.lin(b.hand));if(a.gm0){for(const g of a.gm||[])I.scene.remove(g.m);a.gm=a.gm0;a.gm0=null;for(const g of a.gm)I.scene.add(g.m)}LK.hat(a,b.hat,I.scene)})}
-const spare=()=>{const u=P.G.s.map(s=>s&&s.bot),k=pick(Object.keys(BOTS).filter(k=>!u.includes(k)));return{n:BOTS[k].n,bot:k,brain:BOTS[k].brain,pid:null,look:null}};
+const spare=(also=[])=>{const u=[...P.G.s.map(s=>s&&s.bot),...also],k=pick(Object.keys(BOTS).filter(k=>!u.includes(k)));return{n:BOTS[k].n,bot:k,brain:BOTS[k].brain,pid:null,look:null}};
 const prize=()=>{const r=Math.random(),t=r<.03?5:r<.10?4:r<.25?3:r<.55?2:1;return pick(Object.keys(ICE).filter(k=>ICE[k].t===t))};
 // can this one see what that one's hands are doing
 const spots=s=>{if(s===P.me)return[I.HL[0],I.HL[1]];const a=op(s);return a.human&&a.wh?a.wh:a.hp};
@@ -21,7 +21,7 @@ export function join(pid,d){const G=P.G;if(!G)return-1;const mine=G.s.findIndex(
 export function drop(pid){const G=P.G;if(!G)return;const i=G.s.findIndex(s=>s&&s.pid===pid);if(i<0)return;const n=G.s[i].n;G.put(i,spare());G.s[i].next=G.t+2;if(G.ph==='play')G.s[i].done=G.s[i].done||false;out({t:'left',s:i,n})}
 export const snapFor=i=>P.G.snap(i);
 // whoever was running it got up, so now it's you
-export function takeOver(c){const was=P.ph;P.host=true;I.newRun();T.clear();I.POT.length=0;S.ph='wait';P.ph='wait';const G=P.G=new Game(out,{sees,prize});G.hn=Math.max(0,c.hn-1);c.seats.forEach((d,i)=>{const b=d?d.bot?{n:BOTS[d.bot].n,bot:d.bot,brain:BOTS[d.bot].brain,pid:null,look:null}:{n:d.n,look:d.look,pid:d.pid,bot:null}:spare();if(d)b.cash=d.cash+(['play','show','call','trial'].includes(was)?P.ante:0);G.put(i,b);if(d&&d.pid&&i!==P.me)G.s[i].away=G.t+12});G.end=G.t+4;tell('',['The host left, so this table\'s yours now.'],3)}
+export function takeOver(c){const was=P.ph;P.host=true;I.newRun();T.clear();I.POT.length=0;S.ph='wait';P.ph='wait';const G=P.G=new Game(out,{sees,prize});G.hn=Math.max(0,c.hn-1);c.seats.forEach((d,i)=>{const b=d?d.bot?{n:BOTS[d.bot].n,bot:d.bot,brain:BOTS[d.bot].brain,pid:null,look:null}:{n:d.n,look:d.look,pid:d.pid,bot:null}:spare(c.seats.map(q=>q&&q.bot));if(d)b.cash=d.cash+(['play','show','call','trial'].includes(was)?P.ante:0);G.put(i,b);if(d&&d.pid&&i!==P.me)G.s[i].away=G.t+12});G.end=G.t+4;tell('',['The host left, so this table\'s yours now.'],3)}
 /* ---------- what you do ---------- */
 export function act(a){if(P.G)P.G.act(P.me,a);else if(P.net)P.net.up({a})}
 export const fromSeat=(pid,a)=>{const i=P.G?P.G.s.findIndex(s=>s&&s.pid===pid):-1;if(i>=0)P.G.act(i,a)};
