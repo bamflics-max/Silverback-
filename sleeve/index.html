@@ -1,23 +1,26 @@
 <!DOCTYPE html>
-<html lang="en"><head><base href="b01011957/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Up Your Sleeve</title><link rel="icon" href="data/icon.png"><link rel="apple-touch-icon" href="data/icon.png"><link rel="manifest" href="app.webmanifest"><meta name="description" content="A VR card game. One of you is cheating."><meta property="og:title" content="Up Your Sleeve"><meta property="og:description" content="A VR card game. One of you is cheating.">
+<html lang="en"><head><base href="b01012057/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dirty Hands</title><link rel="icon" href="data/icon.png"><link rel="apple-touch-icon" href="data/icon.png"><link rel="manifest" href="app.webmanifest"><meta name="description" content="A VR card game. One of you is cheating."><meta property="og:title" content="Dirty Hands"><meta property="og:description" content="A VR card game. One of you is cheating.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 @font-face{font-family:brand;src:url(data/brand.woff2) format('woff2');font-display:swap}
-html,body{margin:0;height:100%;background:#0c0e0d;color:#fbf6f2;font-family:"Space Grotesk","Helvetica Neue",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;background:#0c0a09;color:#18120f;font-family:"Space Grotesk","Helvetica Neue",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
 canvas{position:fixed;inset:0}
-#top{position:fixed;left:0;right:0;top:0;padding:calc(18px + env(safe-area-inset-top)) 22px 70px;background:linear-gradient(rgba(12,8,6,.97),rgba(12,8,6,.93) 64%,rgba(12,8,6,0));pointer-events:none;text-shadow:0 1px 16px rgba(10,5,20,.75)}
-#top .l{display:flex;align-items:center;gap:0;margin:-6px 0 0 -16px}#top canvas{position:static;width:112px;height:112px;flex:none}#top b{display:block;font:400 42px/1.02 brand,Georgia,serif;color:#fbf3df}
-#sub{display:block;margin-top:4px;font-size:16px;color:#e4dbe6;max-width:32ch;line-height:1.35}
-#go{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:66px;padding:0 44px;border:0;border-radius:14px;background:#e0b45a;color:#1a1206;font:700 24px "Space Grotesk","Helvetica Neue",sans-serif;letter-spacing:-.02em}
-#mic{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#1d1b18;color:#e9dfcf;font:500 17px "Space Grotesk","Helvetica Neue",sans-serif;white-space:nowrap}#mic.on{background:#1f4a33;color:#d6ffe4}
-#net{position:fixed;left:16px;right:16px;bottom:calc(182px + env(safe-area-inset-bottom));text-align:center;font-size:15px;color:#e4dbe6;text-shadow:0 1px 12px #000}#net[data-r="2"]{color:#a9f0c0}#net[data-r="0"]{color:#ffb7a4}
-#go[disabled]{background:#26241f;color:#a89f8c}
-#ph{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-#ph button{min-height:52px;padding:0 20px;border:0;border-radius:12px;background:#fbf6f2;color:#140d1c;font:700 17px "Space Grotesk","Helvetica Neue",sans-serif}[hidden]{display:none!important}
+#top{position:fixed;inset:0;background:#eee3cb url(data/paper.webp) center/cover;transition:opacity .5s}
+#top.off{opacity:0;pointer-events:none}
+#in{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);align-items:center;padding:3vh 6vw 3vh 4vw;gap:2vw;box-sizing:border-box}
+#hand{position:relative;justify-self:end;width:min(44vw,86vh);aspect-ratio:1}
+#hand i{position:absolute;inset:0;background:url(data/hand.webp) center/contain no-repeat;opacity:.13}
+#hand i+i{opacity:1;clip-path:inset(calc(100% - var(--k,0%)) 0 0 0);transition:clip-path .35s}
+#nm{display:block;width:min(40vw,62vh);aspect-ratio:900/520;background:url(data/name.webp) left center/contain no-repeat;text-indent:-999em;overflow:hidden}
+#sub{display:block;margin:1.6vh 0 3.2vh .4vw;font-size:clamp(17px,2.5vh,24px);font-weight:500;line-height:1.35;color:#4a3b30;max-width:26ch}
+#go{display:block;white-space:nowrap;min-height:76px;padding:0 54px;border:0;border-radius:4px;background:#18120f;color:#f3e8cf;font:400 clamp(30px,4.6vh,42px)/1 brand,Georgia,serif}
+#go[disabled]{background:none;color:#7a685a;padding:0;font-size:26px}
+#mic{display:block;margin-top:18px;min-height:48px;padding:0;border:0;background:none;color:#4a3b30;font:500 18px "Space Grotesk","Helvetica Neue",sans-serif;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}#mic.on{color:#1d6b3f}
+#net{margin-top:6px;font-size:15px;color:#7a685a}
+@media(max-aspect-ratio:1/1){#in{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;justify-items:center;padding:4vh 7vw;gap:0;text-align:center}#hand{justify-self:center;width:min(78vw,46vh)}#nm{width:min(70vw,44vh);background-position:center;margin:0 auto}#sub{margin:1.4vh auto 3vh}#go,#mic{margin-left:auto;margin-right:auto}}
+[hidden]{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head>
-<body><div id="top"><div class="l"><canvas id="mk" width="336" height="336"></canvas><b>Up Your<br>Sleeve</b></div><span id="sub">Shuffling</span></div>
-<div id="net" hidden></div>
-<button id="mic" hidden>Turn on your mic</button>
-<button id="go" disabled>Loading</button>
+<body><div id="top"><div id="in"><div id="hand"><i></i><i></i></div><div><b id="nm">Dirty Hands</b><span id="sub">Closest to 21 takes the pot. One of you is cheating.</span>
+<button id="go" disabled>Shuffling</button><button id="mic" hidden>Turn on your mic</button><div id="net" hidden></div></div></div></div>
 <script type="module" src="game.js"></script></body></html>
