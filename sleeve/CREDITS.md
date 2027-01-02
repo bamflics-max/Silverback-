@@ -15,3 +15,5 @@ Jewelry added in January 2027, cut down and recolored for this game:
 - Chronograph Watch by Darmstadt Graphics Group GmbH, CC BY 4.0 (Khronos glTF Sample Assets; logos removed)
 - Duck by Sony, SCEA Shared Source License 1.0 (Khronos glTF Sample Assets)
 - Skull, Suzanne and Toy Car, CC0 (Khronos glTF Sample Assets)
+
+- **PeerJS** (MIT), by the PeerJS authors: connects headsets to each other. https://peerjs.com

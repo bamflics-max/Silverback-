@@ -4,14 +4,14 @@ export const K=1.45;                                // how much bigger the city'
 export const BALLS=[],CARS=[];                      // people {x,y,z,r,on}; cars are boxes that can turn
 const Q={hit:false,d:0,nx:0,ny:1,nz:0,kind:0,car:null,ball:null},G=8,grid=new Map(),O={},H={};
 export function buildSolid(){grid.clear();W.SOLID.forEach((b,i)=>{for(let x=Math.floor(b[0]/G);x<=Math.floor(b[3]/G);x++)for(let z=Math.floor(b[2]/G);z<=Math.floor(b[5]/G);z++){const k=x*4096+z;let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(i)}})}
-let best,bnx,bny,bnz,bk,bc,bb;
+let ONLY=null;export const only=l=>{ONLY=l};let best,bnx,bny,bnz,bk,bc,bb;
 function boxTest(px,py,pz,x0,y0,z0,x1,y1,z1,kind){const cx=px<x0?x0:px>x1?x1:px,cy=py<y0?y0:py>y1?y1:py,cz=pz<z0?z0:pz>z1?z1:pz,dx=px-cx,dy=py-cy,dz=pz-cz,d2=dx*dx+dy*dy+dz*dz;
  if(d2>1e-10){const d=Math.sqrt(d2);if(d<best){best=d;bnx=dx/d;bny=dy/d;bnz=dz/d;bk=kind;bc=bb=null;return true}return false}
  const a=px-x0,b=x1-px,c=py-y0,e=y1-py,f=pz-z0,g=z1-pz,m=Math.min(a,b,c,e,f,g);if(-m<best){best=-m;bnx=bny=bnz=0;if(m===a)bnx=-1;else if(m===b)bnx=1;else if(m===c)bny=-1;else if(m===e)bny=1;else if(m===f)bnz=-1;else bnz=1;bk=kind;bc=bb=null;return true}return false}
 // a wall that runs along the highway, worked out in across-and-up
 function rail(d,y,d0,y0,d1,y1,rx,rz,kind){const cx=d<d0?d0:d>d1?d1:d,cy=y<y0?y0:y>y1?y1:y,dx=d-cx,dy=y-cy,q=Math.hypot(dx,dy);let n,ny,D;if(q>1e-5){D=q;n=dx/q;ny=dy/q}else{const a=d-d0,b=d1-d,c=y1-y;const m=Math.min(a,b,c);D=-m;n=m===a?-1:m===b?1:0;ny=m===c&&n===0?1:0}if(D<best){best=D;bnx=n*rx;bny=ny;bnz=n*rz;bk=kind;bc=bb=null;return true}return false}
 export const groundY=(x,z,y)=>W.groundY(x,z,y);
-export function nearest(px,py,pz,r,skip){best=r;let hit=false;const g=W.groundY(px,pz,py+.25);
+export function nearest(px,py,pz,r,skip){best=r;let hit=false;if(ONLY){for(const b of ONLY)if(px>b[0]-best&&px<b[3]+best&&py>b[1]-best&&py<b[4]+best&&pz>b[2]-best&&pz<b[5]+best&&boxTest(px,py,pz,b[0],b[1],b[2],b[3],b[4],b[5],b[6]||0))hit=true;Q.hit=hit;Q.d=best;Q.nx=bnx;Q.ny=bny;Q.nz=bnz;Q.kind=bk;Q.car=null;Q.ball=null;return Q}const g=W.groundY(px,pz,py+.25);
  if(py-g<best&&g>-5){best=py-g;bnx=0;bny=1;bnz=0;bk=0;bc=bb=null;hit=true}
  W.hwNear(px,pz,O);if(Math.abs(O.d)<22+r){const yd=W.hwY(px,pz),y=py-yd;if(y>-1.6-r&&y<1.1+r){W.hwAt(O.s,H);const rx=-H.dz,rz=H.dx;if(rail(O.d,y,-.5,-1.5,.5,1.05,rx,rz,0))hit=true;for(const s of[1,-1])if(!W.gapAt(O.s,s,H)&&(s>0?rail(O.d,y,20.5,-1.5,20.85,1.0,rx,rz,0):rail(O.d,y,-20.85,-1.5,-20.5,1.0,rx,rz,0)))hit=true;if(y<-.2&&rail(O.d,y,-20.85,-1.5,20.85,-.25,rx,rz,0))hit=true}}
  if(Math.abs(pz)<196)for(let i=px>0?4:0,e=i+4;i<e;i++){const q=W.RAMPS[i],t=pz*q.g;const rw=W.rampW(q,pz);if(Math.abs(px-q.x)>rw+.4+r||t<20||t>Math.abs(q.z2))continue;const y=py-W.rampY(q,pz);for(const s of[-1,1]){if(t>Math.abs(q.z1)-2&&s*(q.x<0?q.x+680:q.x-250)<0)continue;const a=q.x+s*rw,b=q.x+s*(rw+.3);if(rail(px,y,Math.min(a,b),-20,Math.max(a,b),.95,1,0,0))hit=true}}

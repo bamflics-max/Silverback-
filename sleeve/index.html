@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><base href="b01011858/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Up Your Sleeve</title><link rel="icon" href="data:,">
+<html lang="en"><head><base href="b01011924/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Up Your Sleeve</title><link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 html,body{margin:0;height:100%;background:#0c0e0d;color:#fbf6f2;font-family:"Space Grotesk","Helvetica Neue",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -8,11 +8,13 @@ canvas{position:fixed;inset:0}
 #top b{display:block;font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1}
 #sub{display:block;margin-top:8px;font-size:16px;color:#e4dbe6;max-width:32ch;line-height:1.35}
 #go{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:66px;padding:0 44px;border:0;border-radius:14px;background:#e0b45a;color:#1a1206;font:700 24px "Space Grotesk","Helvetica Neue",sans-serif;letter-spacing:-.02em}
+#mic{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#1d1b18;color:#e9dfcf;font:500 17px "Space Grotesk","Helvetica Neue",sans-serif;white-space:nowrap}#mic.on{background:#1f4a33;color:#d6ffe4}
 #go[disabled]{background:#26241f;color:#a89f8c}
 #ph{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #ph button{min-height:52px;padding:0 20px;border:0;border-radius:12px;background:#fbf6f2;color:#140d1c;font:700 17px "Space Grotesk","Helvetica Neue",sans-serif}[hidden]{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head>
 <body><div id="top"><b>Up Your Sleeve</b><span id="sub">Shuffling</span></div>
+<button id="mic" hidden>Turn on your mic for friends</button>
 <button id="go" disabled>Loading</button>
 <script type="module" src="game.js"></script></body></html>
