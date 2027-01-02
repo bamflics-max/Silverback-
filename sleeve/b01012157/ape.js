@@ -25,14 +25,14 @@ vec3 cloth(int t,vec3 c,vec3 p){float u=p.z,v=p.y,a=max(fwidth(v)+fwidth(u),.001
 in vec3 vP,vN;in vec2 vU;in float vH;flat in float vT;flat in vec4 vC;in float vK,vY,vSh;flat in vec4 vS;uniform sampler2D tFace,tFur;uniform vec3 uHand,uEar;out vec4 o;
 void main(){vec3 n=normalize(vN);vec3 a;int t=int(vT+.5);if(t==2){a=texture(tFace,vU).rgb;if(vC.a>.5)a=vec3(dot(a,vec3(.3,.6,.1)))*vC.rgb*1.6;}
  else{float f=texture(tFur,vU).r/.412;vec3 h=vC.a>.5?vC.rgb:uHand;if(t==0){float m=smoothstep(.35,.8,vH);a=mix(vC.rgb,h,m)*mix(f,1.,.55*m);}else{float e=smoothstep(1.,1.3,vY);a=mix(vC.rgb*f,(vC.a>.5?vC.rgb:uEar)*mix(f,1.,.75),e);}
-  if(vS.w>.5&&(t==0||vS.w>3.5&&vY<1.)){float q=smoothstep(.46,.54,vSh);vec3 c=vS.rgb;int ty=int(vS.w+.5);if(ty==2)c=mix(c,vec3(.85),step(.5,fract(vY*3.1)));if(ty==3)c*=vY>.62?.45:1.;if(ty>3)c=cloth(ty,c,vQ*.5);a=mix(a,c*(.86+.14*f)*(1.-.35*(1.-smoothstep(.54,.62,vSh))),q);}}
+  if(vS.w>.5&&(t==0||t==1&&vY<1.)){float q=t==1?1.:smoothstep(.46,.54,vSh);vec3 c=vS.rgb;int ty=int(vS.w+.5);if(ty==2)c=mix(c,vec3(.85),step(.5,fract(vY*3.1)));if(ty==3)c*=vY>.62?.45:1.;if(ty>3)c=cloth(ty,c,vQ*.5);a=mix(a,c*(.86+.14*f)*(1.-.35*(1.-smoothstep(.54,.62,vSh))),q);}}
  vec3 e=normalize(vP-cameraPosition);vec3 c=lit(a,vP,n);c+=skyc(reflect(e,n))*pow(1.-max(0.,-dot(e,n)),3.)*(vC.a>.5?.5:.12)*uDim;
  if(vK>0.){c=mix(c,lit(vec3(.3,.27,.25),vP,n),smoothstep(0.,.3,vK));c+=vec3(1.,.36,.08)*1.3*smoothstep(0.,.06,vK)*(1.-smoothstep(.06,.5,vK));}
  o=vec4(fin(c,vP),1.);}`;
 const texs={};
 async function img(u,srgb,rep){const b=await(await fetch(u)).blob(),m=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),t=new THREE.Texture(m);t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=2;t.needsUpdate=true;return t}
 function handOf(j,w){const h=i=>i>7.5&&i<23.5||i>26.5&&i<42.5?1:0;return h(j[0])*w[0]+h(j[1])*w[1]+h(j[2])*w[2]+h(j[3])*w[3]}
-const TOR=new Set([0,1,2,5,24]),UPA=new Set([6,25]),FOA=new Set([7,26]);function shirtOf(j,w,long){let s=0;for(let i=0;i<4;i++)if(TOR.has(j[i])||UPA.has(j[i])||long&&FOA.has(j[i]))s+=w[i];return s}
+const TOR=new Set([0,1,2,5,24]),UPA=new Set([6,25]),FOA=new Set([7,26]);function shirtOf(j,w,long){let s=0;for(let i=0;i<4;i++)if(TOR.has(j[i])||UPA.has(j[i])||long&&FOA.has(j[i]))s+=w[i];if(long){let o=0;for(let i=0;i<4;i++)if(j[i]===3||j[i]===4||j[i]>7.5&&j[i]<23.5||j[i]>26.5)o+=w[i];s=Math.max(s,1-o)}return s}
 export async function loadApe(){[texs.face,texs.fur]=await Promise.all([img('data/tex/face.webp',true),img('data/tex/fur.webp',false,true)]);
  const g=await new GLTFLoader().loadAsync('models/ape.glb'),model=g.scene,root=new THREE.Group(),hold=new THREE.Group(),B=APE.B,R=APE.R;let face=null;hold.add(model);hold.rotation.y=-Math.PI/2;root.add(hold);
  const ms=[];model.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isSkinnedMesh)ms.push(o)});

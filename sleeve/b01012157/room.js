@@ -9,12 +9,13 @@ export function pendant(I,c='#0f4a37',y0=0,H=3.15){
  // the lamp over the table
  lathe(I,[[.06,2.06],[.16,2.04],[.27,1.98],[.335,1.90],[.345,1.865]],'#0f4a37',{st:ST.GLOSS,n:44});lathe(I,[[.05,2.03],[.15,2.01],[.26,1.95],[.325,1.885],[.338,1.865]],'#ffe7c0',{st:ST.GLOW,k:5,f:-1,n:44});lathe(I,[[.338,1.862],[.352,1.868],[.350,1.882],[.338,1.884]],BR,{st:ST.GLOSS,f:-1,n:44});I.cyl(0,2.06,0,.022,H-2.06,BR,{n:10,st:ST.GLOSS,open:1});I.cyl(0,1.93,0,.055,.06,'#fff3da',{n:14,st:ST.GLOW,k:5});
 }
+export function deck(I,x,y,z){I.box(x-.042,y,z-.0525,x+.042,y+.017,z+.0525,'#e9e2d0',L.WORDS);const u=.4,v=.5,W=.2,Hh=.25;I.quad([x-.042,y+.0174,z+.0525],[x+.042,y+.0174,z+.0525],[x+.042,y+.0174,z-.0525],[x-.042,y+.0174,z-.0525],[0,1,0],[[u+.004,v+Hh-.004],[u+W-.004,v+Hh-.004],[u+W-.004,v+.004],[u+.004,v+.004]],'#ffffff',32)}
 export function table(I,o){
  // the table: felt you can read, a padded rail, a heavy foot
  {const n=56,b=I.n,C=[255,255,255];I.v(0,TBL,0,0,1,0,.5,.5,C,o.felt,0);for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,x=Math.cos(a)*(RT+.01),z=Math.sin(a)*(RT+.01);I.v(x,TBL,z,0,1,0,x/1.24+.5,z/1.24+.5,C,o.felt,0)}for(let i=0;i<n;i++)I.x.push(b,b+i+2,b+i+1);
   lathe(I,[[.598,TBL-.004],[.606,TBL+.018],[.624,TBL+.034],[.655,TBL+.041],[.690,TBL+.034],[.712,TBL+.012],[.716,TBL-.016],[.704,TBL-.040]],o.rail,{st:ST.GLOSS,n:64});lathe(I,[[.704,TBL-.040],[.708,TBL-.052],[.690,TBL-.058]],BR,{st:ST.GLOSS,n:64});lathe(I,[[.690,TBL-.058],[.680,TBL-.13],[.60,TBL-.145],[.20,TBL-.15],[.13,TBL-.20],[.105,.34],[.14,.20],[.34,.08],[.36,.03],[.36,0]],o.wood,{l:o.wl??L.WOOD,n:40,ru:3})}
- // the deck
- I.box(.335-.042,TBL,.345-.0525,.335+.042,TBL+.017,.345+.0525,'#e9e2d0',L.WORDS);{const u=.4,v=.5,W=.2,Hh=.25;I.quad([.335-.042,TBL+.0174,.345+.0525],[.335+.042,TBL+.0174,.345+.0525],[.335+.042,TBL+.0174,.345-.0525],[.335-.042,TBL+.0174,.345-.0525],[0,1,0],[[u+.004,v+Hh-.004],[u+W-.004,v+Hh-.004],[u+W-.004,v+.004],[u+.004,v+.004]],'#ffffff',32)}
+ // the deck. in a real room it's its own piece, because it moves over when there are five of you
+ if(o.deck)deck(I,.335,TBL,.345);
  // a glass of something for the two who drink
  for(const[x,z]of[[-.47,-.30],[.15,-.50]]){lathe(I,[[.026,TBL+.003],[.030,TBL+.004],[.033,TBL+.075],[.030,TBL+.075],[.027,TBL+.01]],'#d9d2c4',{st:ST.GLOSS,n:18,f:-1,x,z});I.cyl(x*0+x,TBL+.006,z,.0285,.034,'#c0742a',{n:16,st:ST.GLOSS})}
 }
