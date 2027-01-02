@@ -12,13 +12,13 @@ export const TABLES=['The Aurora','The Penthouse','The Yacht','The Roof','The Va
 export const face=a=>{RA=a;RQ.setFromAxisAngle(Y,a);RI.copy(RQ).invert()};
 let scene=null,G0=null,now=0;
 // the big table (party.js) plugs in here
-export const MP={use(){},human(){},aim(){},grab(){},finger(){},tick(){},glow(){},wear(){},draw(){},chip(){},can(){return 0},sign(){return 0},allin(){}};
+export const MP={use(){},human(){},aim(){},grab(){},finger(){},tick(){},glow(){},wear(){},draw(){},chip(){},can(){return 0},why(){},fold(){},allin(){}};
 /* ---------- time that belongs to the game ---------- */
 let run=0;const W8=[];const sleep=s=>{const r=run;return new Promise((y,n)=>W8.push({t:now+s,y,n,r}))},until=f=>{const r=run;return new Promise((y,n)=>W8.push({f,y,n,r}))};
 function timers(){for(let i=W8.length-1;i>=0;i--){const w=W8[i];if(w.r!==run){W8.splice(i,1);w.n('stop');continue}if(w.f?w.f():now>=w.t){W8.splice(i,1);w.y()}}}
 /* ---------- cards ---------- */
 const CARDS=[];const val=c=>c.r===1?11:Math.min(10,c.r);export const total=l=>{let t=0,a=0;for(const c of l){t+=val(c);if(c.r===1)a++}while(t>21&&a){t-=10;a--}return t};const score=l=>{const t=total(l);return t>21?0:t};
-function cardGeo(i){const J=new Join(64),uv=(id)=>{const l=30+(id/20|0),q=id%20,x=q%5*.2,y=(q/5|0)*.25;return[l,x+.003,y+.003,.194,.244]},w=CW/2,h=CH/2,r=.006,P=[];for(const[cx,cy,a]of[[w-r,h-r,0],[-w+r,h-r,1],[-w+r,-h+r,2],[w-r,-h+r,3]])for(let k=0;k<=3;k++){const g=(a+k/3)*PI/2;P.push([cx+Math.cos(g)*r,cy+Math.sin(g)*r])}for(const s of[1,-1]){const[l,x,y,W,H]=uv(s>0?i:52),b=J.n;for(const p of P)J.v(p[0],p[1],s*.0003,0,0,s,s>0?x+(p[0]/CW+.5)*W:x+(.5-p[0]/CW)*W,y+(.5-p[1]/CH)*H,[255,255,255],l,ST.LIT);for(let k=1;k<P.length-1;k++)if(s>0)J.x.push(b,b+k,b+k+1);else J.x.push(b,b+k+1,b+k)}return J.geo()}
+export function cardGeo(i){const J=new Join(64),uv=(id)=>{const l=30+(id/20|0),q=id%20,x=q%5*.2,y=(q/5|0)*.25;return[l,x+.003,y+.003,.194,.244]},w=CW/2,h=CH/2,r=.006,P=[];for(const[cx,cy,a]of[[w-r,h-r,0],[-w+r,h-r,1],[-w+r,-h+r,2],[w-r,-h+r,3]])for(let k=0;k<=3;k++){const g=(a+k/3)*PI/2;P.push([cx+Math.cos(g)*r,cy+Math.sin(g)*r])}for(const s of[1,-1]){const[l,x,y,W,H]=uv(s>0?i:52),b=J.n;for(const p of P)J.v(p[0],p[1],s*.0003,0,0,s,s>0?x+(p[0]/CW+.5)*W:x+(.5-p[0]/CW)*W,y+(.5-p[1]/CH)*H,[255,255,255],l,ST.LIT);for(let k=1;k<P.length-1;k++)if(s>0)J.x.push(b,b+k,b+k+1);else J.x.push(b,b+k+1,b+k)}return J.geo()}
 const DN=(th=0)=>new THREE.Quaternion().setFromAxisAngle(Y,th).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1,0,0),V(0,0,-1),V(0,-1,0)))),UP=(th=0)=>new THREE.Quaternion().setFromAxisAngle(Y,th).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(1,0,0),V(0,0,-1),V(0,1,0))));
 function go(c,p,q,d=.34,arc=.10,dl=0){c.h=-1;c.sl=-1;c.m.visible=true;c.tw={t:-dl,d,p0:c.p.clone(),q0:c.q.clone(),p1:p.clone(),q1:q.clone(),a:arc}}
 const snap=(p,g=.30)=>{const w=toW(p,V());X.noise(w,{g,f:3600,f2:1500,d:.05,type:'bandpass',q:1.3,ref:1.6});X.noise(w,{g:g*.5,f:900,f2:400,d:.03,ref:1.6})};
@@ -180,15 +180,15 @@ const mineTot=()=>total([...S.tb,...held(0),...held(1)]);
 function reach(i,p){if(S.ph==='wait'||S.ph==='over')return null;let b=null,bd=9;const hit=(d,r,o)=>{if(d<r&&d<bd){bd=d;b=o}},open=false;
  if(!S.done)for(const c of S.tb)if(!c.tw)hit(c.p.distanceTo(p),.115,{k:'c'});if(!SWP[1-i])for(const c of held(1-i))hit(c.p.distanceTo(p)*1.2,.085,{k:'h',c});
  if(open)for(const a of act())for(const c of a.cards)if(!c.tw)hit(c.p.distanceTo(p),.095,{k:'o',a,c});if(0)for(const c of[...S.show,...S.mk])if(!c.tw&&c.h<0)hit(c.p.distanceTo(p),.095,{k:'o',a:null,c});
- if(S.mp?MP.can('hit'):S.ph==='me'&&!S.done&&mineTot()<21)hit(Math.hypot(p.x-DECK.x,p.z-DECK.z,(p.y-TBL-.03)*.8),.105,{k:'d'});
+ if(S.mp?['me','opp'].includes(S.ph)&&!S.done:S.ph==='me'&&!S.done&&mineTot()<21)hit(Math.hypot(p.x-DECK.x,p.z-DECK.z,(p.y-TBL-.03)*.8),.105,{k:'d'});
  if((S.mp?MP.can('chip'):S.ph!=='accuse')&&st.cash>=(S.mp?1:S.unit))hit(Math.hypot((p.x-PILE.x)*.75,(p.z-PILE.z)*.8,Math.max(0,p.y-TBL-Math.min(8,Math.ceil(cntMe()/2))*.0362-.05)),.115,{k:'m'});
- if(dark()&&(!S.mp||S.ab==='dark'))for(const a of act())if(a.money>=S.unit)hit(Math.hypot(zone(p,opile(a,t4)),Math.max(0,p.y-TBL-Math.ceil(cntOf(a)/2)*.0362-.05)),.11,{k:'p',a});
- if(dark()&&(!S.mp||S.ab==='dark')&&S.pot>=S.unit&&POT.length)hit(Math.hypot(p.x,p.z,Math.max(0,p.y-TBL-.10)),.10,{k:'p',a:null});return b}
+ if(dark()&&(!S.mp||S.dkMe))for(const a of act())if(a.money>=S.unit)hit(Math.hypot(zone(p,opile(a,t4)),Math.max(0,p.y-TBL-Math.ceil(cntOf(a)/2)*.0362-.05)),.11,{k:'p',a});
+ if(dark()&&(!S.mp||S.dkMe)&&S.pot>=S.unit&&POT.length)hit(Math.hypot(p.x,p.z,Math.max(0,p.y-TBL-.10)),.10,{k:'p',a:null});return b}
 function take(i,h,p,r){if(!r)return;const k=r.k;
  if(k==='c'){S.tb.forEach((c,q)=>put(c,i,q));S.tb=[];snap(p,.22);buzz(h,.45,24);if(!st.t1){st.t1=1;save()}}
  else if(k==='h'){put(r.c,i);held(1-i).forEach((c,q)=>c.hi=q);snap(p,.2);buzz(h,.4,20)}
  else if(k==='o'){const{a,c}=r,L=a?a.cards:S.show.includes(c)?S.show:S.mk;L.splice(L.indexOf(c),1);put(c,i);c.own='me';c.dl=0;snap(p,.24);buzz(h,.55,30);for(const b of act()){const f=notice(b,S.ph==='muck'?30:b===a?78:50,p);if(f>.5)say(b,'eye',.7)}}
- else if(k==='d'&&S.mp)MP.draw(i,h);
+ else if(k==='d'&&S.mp)MP.can('hit')?MP.draw(i,h):MP.why();
  else if(k==='d'){const c=draw();if(!c)return;c.own='me';c.p.copy(DECK);c.q.copy(DN());put(c,i);snap(p,.24);buzz(h,.5,24);if(S.ph==='me')got(c);if(S.ph==='mydeal'){c.dl=1;c.dt=S.dealt=now}else if(S.ph==='me')S.need++;else for(const a of act())if(notice(a,38,DECK)>.5)say(a,'eye',.6)}
  else if(k==='m'){B.start(i).src='me';buzz(h,.5,34);X.noise(h.last,{g:.2,f:3200,f2:1200,d:.08,type:'bandpass',q:1.5,ref:1.5})}
  else if(k==='p'&&S.mp)MP.grab(r.a,h);
@@ -209,6 +209,7 @@ function drop(i,h,p,mine){const v=toL(t3.copy(h.pv||h.vel).add(O),V()),sp=Math.h
  const out=p.z<LINE-.02||v.z<-1.1;
  if(0&&['opp','me','accuse'].includes(ph)&&!S.done){const c=mine[0];if(ph!=='accuse'&&Math.hypot(p.x-DECK.x,p.z-DECK.z)<.095){onDeck(c);c.top=1;snap(p,.2);for(const b of act())if(notice(b,42,p)>.5)say(b,'eye',.6);if(!trick('stack'))UI.toast('',['The next card out is '+name(c)+'.'],2.2);return}
   const a=nearSpot(p);if(a){c.h=-1;c.own=a;a.cards.push(c);relay(a);snap(p,.2);buzz(h,.5,30);for(const b of act())if(notice(b,b===a?70:48,p)>.5)say(b,'eye',.6);if(a.cards.length>a.nd&&ph!=='accuse')UI.toast(a.n+' has one too many',['Now point at '+a.he+'.'],3.4);return}}
+ if(S.mp&&out&&MP.can('fold')){mineBack();MP.fold();return}
  if(out&&ph==='me'&&!S.done&&(!S.mp||MP.can('stay'))){for(const c of mine){c.h=-1;S.show.push(c)}S.show.forEach((c,k)=>go(c,V((k-(S.show.length-1)/2)*.094,TBL+.002+k*.0006,.235),S.mp?DN():UP(),.26,.04));snap(p,.36);return}
  const o=held(1-i);if(o.length&&!SWP[1-i]&&!o[0].dl&&HL[0].distanceTo(HL[1])<.18){mine.forEach((c,k)=>{put(c,1-i,o.length+k)});snap(p,.2);buzz(ME.hands[1-i],.4,20);return}
  if(out&&ph==='opp')UI.toast('',['Not your turn yet.'],1.6);mineBack()}
@@ -231,7 +232,7 @@ function hands(dt){shove(dt);for(let i=0;i<2;i++){const h=ME.hands[i];toL(h.last
   // let go in the middle of a swap: do it as soon as the card's out
   if(!g&&!t&&!cash&&!SWP[i]&&!ug&&mine.length&&now-(h.sw||0)>1.2&&held(i).length)drop(i,h,p,held(i));
   // a knock is a closed fist on the table
-  if(p.y>TBL+.075)h.kup=1;const vy=h.vel.y;if((S.ph==='me'&&!S.done||S.ph==='mydeal')&&g&&!held(i).length&&!B.H[i]&&!SWP[i]&&p.y<TBL+.045&&p.y>TBL-.03&&(h.pv?h.pv.y:vy)<-.45&&Math.hypot(p.x,p.z)<.62&&now>kT){const up=h.kup;h.kup=0;const ok=up&&p.z>.16&&Math.abs(p.x)<.20&&Math.hypot(p.x-PILE.x,p.z-PILE.z)>.15;kT=now+.16;X.thump(h.last,{g:.7,f:190,f2:80,d:.08,ref:2});buzz(h,.8,40);if(ok&&h.k1&&now-h.k1<.8){h.k1=0;kT=now+.9;S.knock++}else if(ok)h.k1=now}}}
+  if(p.y>TBL+.075)h.kup=1;const vy=h.vel.y;if((S.ph==='me'&&!S.done||S.ph==='mydeal'||S.mp&&S.ph==='opp'&&!S.done)&&g&&!held(i).length&&!B.H[i]&&!SWP[i]&&p.y<TBL+.045&&p.y>TBL-.03&&(h.pv?h.pv.y:vy)<-.45&&Math.hypot(p.x,p.z)<.62&&now>kT){const up=h.kup;h.kup=0;const ok=up&&p.z>.16&&Math.abs(p.x)<.20&&Math.hypot(p.x-PILE.x,p.z-PILE.z)>.15;kT=now+.16;X.thump(h.last,{g:.7,f:190,f2:80,d:.08,ref:2});buzz(h,.8,40);if(ok&&h.k1&&now-h.k1<.9){h.k1=0;kT=now+.9;S.ph==='opp'?MP.why():S.knock++}else if(ok)h.k1=now}}}
 /* ---------- where cards are while you hold them ---------- */
 const ax=V(),ay=V(),az=V();
 const FLIP=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),PI);
@@ -247,7 +248,7 @@ function cardsTick(dt){for(const c of CARDS){if(c.tw){const w=c.tw;w.t+=dt;const
  // your number, and the numbers once they're shown
  const mineT=S.done?S.show:[...S.tb,...[0,1].flatMap(i=>held(i)).filter(c=>!c.dl)],kn=st.t1&&mineT.length&&S.ph!=='muck'?total(mineT):0,k=kn+'|'+S.pot+'|'+st.cash+'|'+S.need;if(k!==ik&&info){ik=k;const{g}=info;g.clearRect(0,0,256,128);g.fillStyle=kn>21?'#ff8a72':'#ffe2a6';g.textAlign='center';g.font='700 '+(kn>21?66:104)+'px '+UI.F;if(kn)g.fillText(kn>21?kn+' bust':''+kn,128,kn>21?86:100);info.m.position.x=Math.max(.185,(S.done?2:Math.max(S.need,S.tb.length))*.054+.082);info.t.needsUpdate=true;
   for(const[b,v,c]of[[lab[0],S.pot,'#ffe2a6'],[lab[1],st.cash,'#f3eee6']]){b.g.clearRect(0,0,512,128);b.g.textAlign='center';b.g.font='700 84px '+UI.F;b.g.lineWidth=16;b.g.lineJoin='round';b.g.strokeStyle='rgba(8,9,12,.78)';if(v){b.g.strokeText(money(v),256,92);b.g.fillStyle=c;b.g.fillText(money(v),256,92)}b.t.needsUpdate=true}}
- {const on=(S.ab||S.mp&&S.role)&&['deal','opp','me'].includes(S.ph)&&!S.done,C=CHEATS[S.ab]||['Play it straight','',0],q=on?C[0]+(C[2]>1&&C[2]<9?'   '+S.uses+' left':S.uses||!C[2]?'':'   used'):'';if(q!==abk){abk=q;abl.g.clearRect(0,0,768,80);abl.g.textAlign='center';abl.g.font='700 46px '+UI.F;abl.g.fillStyle=S.uses?'#ffe2a6':'rgba(255,226,166,.45)';abl.g.fillText(q,384,56);abl.t.needsUpdate=true}abl.m.visible=!!q;info.m.visible=true}lab[0].m.visible=S.pot>0&&POT.length>0;lab[0].m.position.set(0,TBL+.065+Math.ceil(POT.length/9)*.036,.02);lab[1].m.visible=true;lab[1].m.position.copy(PU).multiplyScalar(.575).setY(TBL+.062)}
+ {const on=(S.ab||S.mp&&S.role)&&['deal','opp','me'].includes(S.ph)&&!S.done,C=CHEATS[S.ab]||[S.nol||'Play it straight','',0],q=on?C[0]+(C[2]>1&&C[2]<9?'   '+S.uses+' left':S.uses||!C[2]?'':'   used'):'';if(q!==abk){abk=q;abl.g.clearRect(0,0,768,80);abl.g.textAlign='center';abl.g.font='700 46px '+UI.F;abl.g.fillStyle=S.uses?'#ffe2a6':'rgba(255,226,166,.45)';abl.g.fillText(q,384,56);abl.t.needsUpdate=true}abl.m.visible=!!q&&!S.nol;info.m.visible=true}lab[0].m.visible=S.pot>0&&POT.length>0;lab[0].m.position.set(0,TBL+.065+Math.ceil(POT.length/9)*.036,.02);lab[1].m.visible=true;lab[1].m.position.copy(PU).multiplyScalar(.575).setY(TBL+.062)}
 function tag(i,p,s,c){const b=tags[i];if(!s){b.m.visible=false;return}b.g.clearRect(0,0,256,128);b.g.fillStyle='rgba(8,9,12,.8)';b.g.beginPath();b.g.roundRect(28,16,200,96,26);b.g.fill();b.g.fillStyle=c;b.g.font='700 66px '+UI.F;b.g.textAlign='center';b.g.fillText(s,128,87);b.t.needsUpdate=true;b.m.position.copy(p);b.m.visible=true;b.m.scale.setScalar(1)}
 /* ---------- a round ---------- */
 const act=()=>OP.filter(a=>a.in),inHand=()=>act().filter(a=>!a.fold);

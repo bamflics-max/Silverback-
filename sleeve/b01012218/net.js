@@ -1,18 +1,18 @@
 // real people. everybody at a table is connected to one little server that passes messages along (server/rooms.ts). one headset deals
 import {V} from './gfx.js';import * as X from './fx.js';import * as PT from './party.js';import * as T from './table.js';import * as LK from './looks.js';import {st,save} from './state.js';
 export const N={on:false,host:false,pub:false,code:'',room:'',place:0,me:null,hostId:null,ws:null,guests:new Map(),q:[],early:[],mic:null,muted:false,calls:new Map(),mu:new Set(),votes:new Map(),lost:null,kick:null,wait:null,t:0,log:[]};
-const log=(...a)=>{N.log.push(a.join(' '));if(N.log.length>60)N.log.shift();if(window.NETLOG)console.log('NET',...a)},wait=ms=>new Promise(y=>setTimeout(y,ms)),HOME='dirtyhands.higgsfield.app';
-const base=()=>window.ROOMS||'wss://'+(location.hostname.endsWith('.higgsfield.app')?location.host:HOME)+'/room/';
+const log=(...a)=>{N.log.push(a.join(' '));if(N.log.length>60)N.log.shift();if(window.NETLOG)console.log('NET',...a)},wait=ms=>new Promise(y=>setTimeout(y,ms));
+const base=()=>window.ROOMS||(location.protocol==='https:'?'wss://':'ws://')+location.host+'/room/';
 const tok=()=>{if(!st.tok){st.tok=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');save()}return st.tok};
 const raw=s=>{if(N.ws&&N.ws.readyState===1)try{N.ws.send(s)}catch(e){}},send=(to,d)=>raw(to+'|'+JSON.stringify(d));
 const hi=()=>({hi:LK.mine()});
 // call a table. gives back who you are there, {full:1}, or nothing if it can't be reached
 function dial(room){return new Promise(y=>{let ws,d=0;const end=r=>{if(d)return;d=1;clearTimeout(t);y(r)},t=setTimeout(()=>{end(null);try{ws.close()}catch(e){}},8000);try{ws=new WebSocket(base()+room+'?tk='+tok())}catch(e){return end(null)}ws.binaryType='arraybuffer';ws.onerror=()=>end(null);ws.onclose=()=>{end(null);if(N.ws===ws)cut()};
- ws.onmessage=m=>{if(typeof m.data!=='string'){if(N.ws===ws)hear(m.data);return}const s=m.data;if(s[0]==='{'){const c=JSON.parse(s);if(c.id)return end({ws,...c});if(c.full||c.pong)return end(c);if(N.ws===ws)news(c);return}if(N.ws!==ws)return;const k=s.indexOf('|');msg(s.slice(0,k),JSON.parse(s.slice(k+1)))}})}
+ ws.onmessage=m=>{if(typeof m.data!=='string'){if(N.ws===ws)hear(m.data);return}const s=m.data;if(s[0]==='{'){const c=JSON.parse(s);if(c.id)return end({ws,...c});if(c.full||c.pong||c.out)return end(c);if(N.ws===ws)news(c);return}if(N.ws!==ws)return;const k=s.indexOf('|');msg(s.slice(0,k),JSON.parse(s.slice(k+1)))}})}
 // can you get to the server from this wi-fi
 export async function check(){const r=await dial('ping');return r&&r.pong?2:0}
 /* ---------- finding a table ---------- */
-export async function find(kind,code){await close();N.pub=kind==='open';for(let k=1;k<=(N.pub?9:1);k++){const room=N.pub?'open'+k:'f'+code,r=await dial(room);if(!r){log('no answer',room);break}if(r.full){log('full',room);if(N.pub)continue;return{full:1}}
+export async function find(kind,code,three){await close();N.pub=kind!=='friends';N.three=!!three;for(let k=1;k<=(N.pub?9:1);k++){const room=N.pub?(three?'three':'open')+k:(three?'g':'f')+code,r=await dial(room);if(!r){log('no answer',room);break}if(r.out)return{out:1};if(r.full){log('full',room);if(N.pub)continue;return{full:1}}
   Object.assign(N,{on:true,ws:r.ws,me:{id:r.id},hostId:r.host,host:r.host===r.id,code,room,q:[],early:[],t:performance.now()});if(N.host){log('hosting',room);return{host:true}}
   const w=await sit();if(w.host){log('hosting',room);return{host:true}}if(w.place!==undefined){N.place=w.place;log('in',room);return{host:false,place:w.place}}log(w.full?'full':'nobody home',room);await close(true);if(!N.pub&&w.full)return{full:1}}
  await close();return{host:true,alone:1}}
@@ -40,6 +40,8 @@ export function flush(){const q=N.q,e=N.early;N.q=[];N.early=[];if(N.host)for(co
 /* ---------- talking. only ever if you turned your mic on ---------- */
 export async function mic(on){if(!on){if(N.mic)N.mic.getTracks().forEach(t=>t.stop());N.mic=null;if(N.cap){N.cap.forEach(n=>{try{n.disconnect()}catch(e){}});N.cap=null}return false}try{N.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return true}catch(e){N.mic=null;return false}}
 export function mute(m=!N.muted){N.muted=m;return m}
+// tell the door about somebody. three different people in a week and they can't get into the open tables
+export function report(pid){if(!N.mu.has(pid))hush(pid);raw('!r|'+pid)}
 export const quiet=pid=>N.mu.has(pid);
 export function hush(pid){const on=!N.mu.has(pid);on?N.mu.add(pid):N.mu.delete(pid);const o=N.calls.get(pid);if(o)o.g.gain.value=on?0:1.6;if(N.host)vote(N.me.id,pid,on);else send('h',{mu:pid,on});return on}
 // four bits a sample: 8 kilobytes a second, and only while you're talking
