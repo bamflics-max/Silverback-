@@ -1,0 +1,21 @@
+// everything you can win off somebody: what it is, what it's worth, and what it's made of
+import * as THREE from './lib/three.module.min.js';import {V,part,recolor,jewel,join2} from './gfx.js';
+const GOLD='#f2ae3a',ROSE='#ff9f86',PLAT='#dfe6ee',DK='#17181c',ST='#b9bec8';
+const W=(n,v,t,w)=>({n,v,t,w}),C=(n,v,t,c,p)=>p?{n,v,t,c,p}:{n,v,t,c};
+export const ICE={
+ i_chain:C('Gold Rope',8e3,1,[null]),silver:C('Silver Rope',9e3,1,['#cfd6df',1]),i_goldwatch:W('Green Face',12e3,1,()=>part('i_goldwatch')),i_icewatch:W('Ice Watch',15e3,1,()=>part('i_icewatch')),diver:W('Steel Diver',11e3,1,()=>jewel('chrono',[ST,'#0c3b2c','#dfe4ea','#10120f'],6)),
+ duck:C('Diamond Duck',60e3,2,['#ffd24a',1],['duck','#ffe14a',4,0]),chrono:W('Gold Chronograph',75e3,2,()=>jewel('chrono',[GOLD,DK,ST,'#1d2026'],6)),blue:W('Blue Ice',9e4,2,()=>recolor('i_icewatch','#3f8cff',5)),pink:W('Pink Ice',95e3,2,()=>recolor('i_icewatch','#ff7fb4',5)),soda:W('Red and Blue Diver',7e4,2,()=>jewel('chrono',[ST,'#c4132c','#eef2f6','#143a8c'],6)),
+ car:C('Ruby Coupe',3e5,3,[ROSE,1],['car','#ff2f4d',4,1]),deep:W('Platinum Diver',35e4,3,()=>jewel('chrono',[PLAT,'#0f2f6b','#eef3f8','#123a86'],6)),green:W('Emerald Ice',4e5,3,()=>recolor('i_icewatch','#1fd67a',5)),purple:W('Purple Ice',42e4,3,()=>recolor('i_icewatch','#a05cff',5)),gduck:C('Emerald Duck',32e4,3,['#eef4ff',2],['duck','#2fe07f',4,0]),
+ skull:C('Frozen Skull',12e5,4,['#eef4ff',2],['skull','#f4f8ff',4,0]),frost:W('All-Diamond Gold',135e4,4,()=>recolor('i_goldwatch','#ffe9a8',5)),black:W('Black Ice',15e5,4,()=>recolor('i_icewatch','#4a4d5c',5)),rskull:C('Ruby Skull',16e5,4,[ROSE,1],['skull','#ff2446',4,0]),white:W('White Ghost',14e5,4,()=>jewel('chrono',['#ffffff','#ffffff','#e9eef5','#f4f7fb'],6)),
+ monkey:C('The Monkey',6e6,5,['#fff3cf',2],['monkey','#ffffff',4,0]),red:W('Red Gold Chronograph',7e6,5,()=>jewel('chrono',['#ff7a5c','#7a0a16','#ffd9a0','#a10f22'],6)),rainbow:W('Rainbow Ice',8e6,5,rainbow),gmonkey:C('The Gold Monkey',75e5,5,['#ffd24a',1],['monkey','#ffc53a',4,0])};
+// who bets what, at each table: pearl, duke, benny
+export const BETS=[['i_chain','i_goldwatch','i_icewatch'],['duck','chrono','blue'],['car','deep','green'],['skull','frost','black'],['monkey','red','rainbow']];
+export const isChain=id=>!!(ICE[id]&&ICE[id].c);
+function rainbow(){const g=recolor('i_icewatch','#ffffff',5),p=g.attributes.position.array,c=g.attributes.color.array,k=new THREE.Color();for(let i=0;i<p.length/3;i++){k.setHSL(((Math.atan2(p[i*3+1],p[i*3+2])/6.283+1)*1.5+p[i*3]*.35)%1,.95,.56);c[i*4]=k.r*255;c[i*4+1]=k.g*255;c[i*4+2]=k.b*255}return g}
+// a rope with something hanging off it. lying flat; wear.js hangs it on somebody
+function chain(id){const{c,p}=ICE[id];let g=c[0]?recolor('i_chain',c[0],c[1]):part('i_chain');if(!p)return g;const P=g.attributes.position.array,X=g.index.array,keep=[];for(let i=0;i<X.length;i+=3)if(P[X[i]*3+1]>-.245&&P[X[i+1]*3+1]>-.245&&P[X[i+2]*3+1]>-.245)keep.push(X[i],X[i+1],X[i+2]);
+ // drop the old medallion, points and all
+ const map=new Map(),A=g.attributes,ix=new Uint32Array(keep.map(j=>{if(!map.has(j))map.set(j,map.size);return map.get(j)})),pick=(a,n)=>{const r=new a.array.constructor(map.size*n);for(const[o,t]of map)for(let q=0;q<n;q++)r[t*n+q]=a.array[o*n+q];return r},h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.BufferAttribute(pick(A.position,3),3));h.setAttribute('normal',new THREE.BufferAttribute(pick(A.normal,4),4,true));h.setAttribute('uv',new THREE.BufferAttribute(pick(A.uv,2),2));h.setAttribute('color',new THREE.BufferAttribute(pick(A.color,4),4,true));h.setAttribute('info',new THREE.BufferAttribute(pick(A.info,4),4,false));h.setIndex(new THREE.BufferAttribute(ix,1));
+ const[name,col,k,side]=p,d=jewel(name,[col],k),q=d.attributes.position.array,m=d.attributes.normal.array;let lo=[9,9,9],hi=[-9,-9,-9];if(side)for(let i=0;i<q.length/3;i++){const x=q[i*3];q[i*3]=q[i*3+2];q[i*3+2]=-x;const u=m[i*4];m[i*4]=m[i*4+2];m[i*4+2]=-u}for(let i=0;i<q.length;i++){lo[i%3]=Math.min(lo[i%3],q[i]);hi[i%3]=Math.max(hi[i%3],q[i])}
+ const s=.31/Math.max(hi[0]-lo[0],hi[1]-lo[1]),z=s*.70;for(let i=0;i<q.length/3;i++){q[i*3]*=s;q[i*3+1]=-.196+(q[i*3+1]-hi[1])*s;q[i*3+2]=.045+(q[i*3+2]-lo[2])*z}const r=join2(h,d);r.userData.rig=map.size;return r}
+const made={};export const geo=id=>made[id]||(made[id]=isChain(id)?chain(id):ICE[id].w());
