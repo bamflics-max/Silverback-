@@ -12,7 +12,7 @@ export const rollName=()=>A1[Math.random()*A1.length|0]+' '+A2[Math.random()*A2.
 // names only ever come off those two lists, no matter what somebody's headset says
 export const okName=n=>{const[a,b,c]=String(n||'').split(' ');return!c&&A1.includes(a)&&A2.includes(b)?a+' '+b:'A Stranger'};
 const num=(v,l)=>Number.isInteger(v)&&v>=0&&v<l.length?v:0;export const okLook=l=>({h:num(l.h,HATS),s:num(l.s,SUITS),f:num(l.f,FURS),i:(Array.isArray(l.i)?l.i:[]).filter(q=>typeof q==='string'&&ICE[q]).slice(0,4)});
-export function ready(){st.look=Object.assign({hat:0,suit:0,fur:0},st.look||{});st.own=st.own||{};if(!st.name)st.name=rollName();if(st.bank===undefined)st.bank=Math.max(0,Math.round((st.best||0)/1000)*1000);save()}
+export function ready(){st.look=Object.assign({hat:0,suit:0,fur:0},st.look||{});st.own=st.own||{};if(st.up&&st.up.length){st.ice=[...(st.ice||[]),...st.up];st.up=[]}if(!st.name)st.name=rollName();if(st.bank===undefined)st.bank=Math.max(0,Math.round((st.best||0)/1000)*1000);save()}
 export const owns=(k,i)=>{const r=ROWS.find(r=>r[1]===k);return !r[2][i][1]||!!st.own[k+i]};
 // the best of what you've won, for other people to look at
 export const shine=()=>{const o=(st.ice||[]).filter(q=>ICE[q]),by=(a,b)=>ICE[b].v-ICE[a].v;return[...o.filter(q=>!isChain(q)).sort(by).slice(0,3),...o.filter(isChain).sort(by).slice(0,1)]};
